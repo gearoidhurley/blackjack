@@ -1,0 +1,322 @@
+/* ---------- Base ---------- */
+:root {
+  --felt: #0d5c3a;
+  --felt-dark: #073a24;
+  --gold: #e2c26b;
+  --ink: #f4efe2;
+  --muted: rgba(244, 239, 226, 0.65);
+  --red: #c62828;
+  --black: #1a1a1a;
+  --good: #7ee2a8;
+  --bad: #ff8a80;
+  --card-w: 84px;
+  --card-h: 118px;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--ink);
+  background: #04140d;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+/* ---------- Layout ---------- */
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse at 50% 35%, var(--felt) 0%, var(--felt-dark) 75%);
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 24px;
+  background: rgba(0, 0, 0, 0.25);
+  border-bottom: 1px solid rgba(226, 194, 107, 0.25);
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.bankroll {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.bankroll strong {
+  color: var(--ink);
+  font-size: 20px;
+  margin-left: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.table {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 16px;
+}
+
+.dealer-area,
+.player-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.player-hands {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 28px;
+}
+
+.area-label {
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.table-rules {
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--gold);
+  opacity: 0.55;
+  text-align: center;
+}
+
+/* ---------- Hands ---------- */
+.hand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+}
+
+.hand.placeholder {
+  min-width: calc(var(--card-w) * 2);
+  min-height: calc(var(--card-h) + 50px);
+}
+
+.hand.active {
+  border-color: var(--gold);
+  background: rgba(226, 194, 107, 0.08);
+}
+
+.hand-total {
+  min-height: 26px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.hand-cards {
+  display: flex;
+}
+
+/* Overlap cards like a real dealt hand. */
+.hand-cards .card + .card {
+  margin-left: calc(var(--card-w) * -0.55);
+}
+
+.hand-meta {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.hand-outcome {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  color: var(--black);
+  background: var(--ink);
+}
+
+.outcome-win .hand-outcome,
+.outcome-blackjack .hand-outcome {
+  background: var(--good);
+}
+
+.outcome-lose .hand-outcome,
+.outcome-bust .hand-outcome {
+  background: var(--bad);
+}
+
+.outcome-lose .hand-cards,
+.outcome-bust .hand-cards {
+  opacity: 0.6;
+}
+
+/* ---------- Cards ---------- */
+.card {
+  position: relative;
+  width: var(--card-w);
+  height: var(--card-h);
+  border-radius: 8px;
+  background: #fffdf8;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  flex-shrink: 0;
+}
+
+.card.red {
+  color: var(--red);
+}
+
+.card.black {
+  color: var(--black);
+}
+
+.card .corner {
+  position: absolute;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: center;
+}
+
+.card .corner.top {
+  top: 6px;
+  left: 7px;
+}
+
+.card .corner.bottom {
+  bottom: 6px;
+  right: 7px;
+  transform: rotate(180deg);
+}
+
+.card .pip {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 38px;
+}
+
+.card-back {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.12) 0 4px, transparent 4px 8px),
+    linear-gradient(#8e1b2c, #6b1220);
+  border: 4px solid #fffdf8;
+}
+
+/* ---------- Round result ---------- */
+.round-message {
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.round-message.good {
+  color: var(--good);
+}
+
+.round-message.bad {
+  color: var(--bad);
+}
+
+.insurance-note {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* ---------- Controls ---------- */
+.footer {
+  padding: 16px 16px 24px;
+  background: rgba(0, 0, 0, 0.25);
+  border-top: 1px solid rgba(226, 194, 107, 0.25);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
+.prompt {
+  width: 100%;
+  margin: 0 0 4px;
+  text-align: center;
+  color: var(--gold);
+}
+
+.btn {
+  min-width: 110px;
+  padding: 12px 18px;
+  border-radius: 10px;
+  border: 1px solid rgba(226, 194, 107, 0.5);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.05s;
+}
+
+.btn:hover:not(:disabled) {
+  background: rgba(226, 194, 107, 0.18);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.btn.primary {
+  background: var(--gold);
+  color: #2a1f05;
+  border-color: var(--gold);
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: #efd283;
+}
+
+.shoe-info {
+  margin-top: 10px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.reshuffle {
+  color: var(--gold);
+}
