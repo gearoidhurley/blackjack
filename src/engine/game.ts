@@ -59,6 +59,8 @@ export class BlackjackGame {
   lastRoundNet = 0;
   /** True if the shoe was reshuffled before the current round. */
   reshuffledThisRound = false;
+  /** Counts rounds dealt (1 = first round). Lets the screen tell rounds apart. */
+  roundNumber = 0;
 
   private bankrollAtRoundStart = 0;
 
@@ -135,6 +137,7 @@ export class BlackjackGame {
       this.reshuffledThisRound = true;
     }
 
+    this.roundNumber++;
     this.bankrollAtRoundStart = this.bankroll;
     this.bankroll -= bet;
     this.playerHands = [newHand([], bet)];

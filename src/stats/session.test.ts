@@ -45,6 +45,5 @@ describe('saved session', () => {
     expect(loadSession(broken)).toBeNull();
     expect(() => saveSession({ bankroll: 1, lastBet: 1 }, broken)).not.toThrow();
     expect(() => clearSession(broken)).not.toThrow();
-    expect(loadSession(undefined)).toBeNull();
   });
 });

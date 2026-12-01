@@ -1,39 +1,46 @@
 import type { Card, Outcome } from '../../engine';
-import { formatChips, OUTCOME_LABEL } from '../format';
+import { OUTCOME_LABEL } from '../format';
 import { ChipStack } from './Chip';
 import { PlayingCard } from './PlayingCard';
 
+export interface CardItem {
+  id: string;
+  card: Card;
+  faceDown?: boolean;
+  moved?: boolean;
+}
+
 interface Props {
-  cards: Card[];
-  /** How many cards (from the end) to show face down — the dealer's hole card. */
-  hiddenCount?: number;
+  cards: CardItem[];
   totalText: string;
   bet?: number;
   doubled?: boolean;
   active?: boolean;
+  /** Only passed once the animations have finished, so results never appear early. */
   outcome?: Outcome | null;
   payout?: number;
 }
 
-/** A row of cards with the total above and, for the player, the bet and result below. */
-export function HandView({ cards, hiddenCount = 0, totalText, bet, doubled, active, outcome, payout }: Props) {
+/** A row of cards with the total above and, for the player, the chips and result below. */
+export function HandView({ cards, totalText, bet, doubled, active, outcome, payout = 0 }: Props) {
+  const won = outcome === 'win' || outcome === 'blackjack';
+  const lost = outcome === 'lose' || outcome === 'bust';
   return (
     <div className={`hand ${active ? 'active' : ''} ${outcome ? `outcome-${outcome}` : ''}`}>
       <div className="hand-total">{totalText}</div>
       <div className="hand-cards">
-        {cards.map((card, i) => (
-          <PlayingCard key={i} card={card} faceDown={i >= cards.length - hiddenCount} />
+        {cards.map((item) => (
+          // The id includes the round and the card, so each new card gets a fresh
+          // element and its deal-in animation plays exactly once.
+          <PlayingCard key={item.id} card={item.card} faceDown={item.faceDown} moved={item.moved} />
         ))}
       </div>
       {bet !== undefined && (
         <div className="hand-meta">
-          <ChipStack amount={bet} label={doubled ? 'Doubled' : undefined} />
-          {outcome && (
-            <span className="hand-outcome">
-              {OUTCOME_LABEL[outcome]}
-              {payout !== undefined && payout > bet && ` +${formatChips(payout - bet)}`}
-            </span>
-          )}
+          {/* Lost chips slide off to the dealer; winnings slide in from the dealer. */}
+          <ChipStack amount={bet} label={doubled ? 'Doubled' : undefined} stackClass={lost ? 'chips-lost' : ''} />
+          {won && <ChipStack amount={payout - bet} stackClass="chips-won" label="+" />}
+          {outcome && <span className="hand-outcome">{OUTCOME_LABEL[outcome]}</span>}
         </div>
       )}
     </div>

@@ -3,13 +3,18 @@
 // The engine is an ordinary object that changes itself when you call
 // game.hit(), game.stand() etc. React doesn't notice those changes on its own,
 // so every action goes through `act`, which runs the engine method and then
-// bumps a counter. Changing that counter is what tells React "redraw now".
+// tells React to redraw.
 //
-// This hook also holds the bet you're building with chips, and saves your
-// bankroll after every action.
-import { useReducer, useState } from 'react';
+// This hook also:
+//  - holds the bet you're building with chips,
+//  - saves your bankroll after every action,
+//  - runs the animation clock: after each action it builds a timeline
+//    (see animation/schedule.ts) and counts the milliseconds since the action,
+//    so the screen can reveal cards, flips and results at the right moments.
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { BlackjackGame, DEFAULT_RULES, seededRng } from '../engine';
 import { clearSession, loadSession, saveSession } from '../stats/session';
+import { buildSchedule, DEFAULT_TIMING, EMPTY_SCHEDULE, NO_MOTION, snapshot, type Schedule } from './animation/schedule';
 import { canAddChip, maxAllowedBet } from './chips';
 
 /** Optional `?seed=123` in the address makes the shuffle repeatable (handy for testing). */
@@ -18,23 +23,76 @@ function createGame(bankroll?: number): BlackjackGame {
   return new BlackjackGame({ bankroll, ...(seed ? { rng: seededRng(seed) } : {}) });
 }
 
+/** Respect the device's "reduce motion" accessibility setting. */
+export const TIMING =
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ? NO_MOTION
+    : DEFAULT_TIMING;
+
 export function useGame() {
   const [game, setGame] = useState(() => createGame(loadSession()?.bankroll));
   const [pendingBet, setPendingBet] = useState(() => loadSession()?.lastBet ?? DEFAULT_RULES.minBet);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
 
+  // ----- Animation clock -----
+  const [schedule, setSchedule] = useState<Schedule>(EMPTY_SCHEDULE);
+  const [elapsed, setElapsed] = useState(Infinity); // ms since the last action
+  const [bankrollBefore, setBankrollBefore] = useState(game.bankroll);
+  const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  useEffect(() => () => clearInterval(timer.current), []);
+
+  // A plain ~60-per-second timer that reads the real clock each tick. (Not
+  // requestAnimationFrame: browsers pause that in background tabs, which would
+  // leave the game stuck mid-deal. Timers only slow down, and since we read the
+  // real time, the game simply catches up.)
+  const startClock = (totalMs: number) => {
+    clearInterval(timer.current);
+    const start = performance.now();
+    setElapsed(0);
+    timer.current = setInterval(() => {
+      const ms = performance.now() - start;
+      setElapsed(ms);
+      if (ms >= totalMs) clearInterval(timer.current);
+    }, 16);
+  };
+
+  /** True while cards are still moving; buttons and results wait for this. */
+  const busy = elapsed < schedule.totalMs;
+
+  /** Has this card's moment arrived (so it should be on the table)? */
+  const hasStarted = (id: string) => (schedule.delays[id] ?? -Infinity) <= elapsed;
+  /** Has this card mostly landed (so it counts in the total shown)? */
+  const hasLanded = (id: string) => (schedule.delays[id] ?? -Infinity) + TIMING.cardDuration * 0.6 <= elapsed;
+  const isMoved = (id: string) => schedule.moved.includes(id);
+
+  const flip = schedule.flipDelay;
+  /** The hole card is drawn face down until its flip time. */
+  const holeFaceDown = !game.holeCardRevealed || (flip !== null && elapsed < flip);
+  /** The dealer's full total is shown once the flip is half done. */
+  const holeCounted = !holeFaceDown && (flip === null || elapsed >= flip + TIMING.flipDuration / 2);
+
+  // Bets leave the bankroll straight away; winnings only show once the cards finish.
+  const displayBankroll = busy ? Math.min(bankrollBefore, game.bankroll) : game.bankroll;
+
+  // ----- Betting -----
   const betting = game.phase === 'betting' || game.phase === 'roundOver';
   // If you can no longer afford your last bet, start from zero instead.
   const bet = pendingBet <= maxAllowedBet(game.bankroll, game.rules) ? pendingBet : 0;
 
   const act = (action: (game: BlackjackGame) => void) => {
+    if (busy) return; // ignore clicks while cards are moving
+    const before = snapshot(game);
+    setBankrollBefore(game.bankroll);
     action(game);
     saveSession({ bankroll: game.bankroll, lastBet: bet });
+    const next = buildSchedule(before, snapshot(game), TIMING);
+    setSchedule(next);
+    startClock(next.totalMs);
     redraw();
   };
 
   const addChip = (value: number) => {
-    if (betting && canAddChip(bet, value, game.bankroll, game.rules)) setPendingBet(bet + value);
+    if (betting && !busy && canAddChip(bet, value, game.bankroll, game.rules)) setPendingBet(bet + value);
   };
 
   const clearBet = () => setPendingBet(0);
@@ -43,10 +101,31 @@ export function useGame() {
 
   /** Start over with a fresh bankroll and a fresh shoe. */
   const reset = () => {
+    clearInterval(timer.current);
     clearSession();
-    setGame(createGame());
+    const fresh = createGame();
+    setGame(fresh);
+    setSchedule(EMPTY_SCHEDULE);
+    setElapsed(Infinity);
+    setBankrollBefore(fresh.bankroll);
     setPendingBet(DEFAULT_RULES.minBet);
   };
 
-  return { game, act, bet, betting, addChip, clearBet, deal, reset };
+  return {
+    game,
+    act,
+    bet,
+    betting,
+    busy,
+    addChip,
+    clearBet,
+    deal,
+    reset,
+    hasStarted,
+    hasLanded,
+    isMoved,
+    holeFaceDown,
+    holeCounted,
+    displayBankroll,
+  };
 }

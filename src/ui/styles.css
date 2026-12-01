@@ -138,10 +138,6 @@ body {
   display: flex;
 }
 
-/* Overlap cards like a real dealt hand. */
-.hand-cards .card + .card {
-  margin-left: calc(var(--card-w) * -0.55);
-}
 
 .hand-meta {
   display: flex;
@@ -172,29 +168,54 @@ body {
 .outcome-lose .hand-cards,
 .outcome-bust .hand-cards {
   opacity: 0.6;
+  transition: opacity 0.4s;
 }
 
 /* ---------- Cards ---------- */
-.card {
-  position: relative;
+/* A card is a "slot" (size + entry animation) holding an "inner" that can
+   rotate, with a front face and a back face glued back to back. */
+.card-slot {
   width: var(--card-w);
   height: var(--card-h);
-  border-radius: 8px;
-  background: #fffdf8;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(0, 0, 0, 0.15);
   flex-shrink: 0;
+  perspective: 800px;
 }
 
-.card.red {
+.card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform var(--flip-ms, 450ms) ease-in-out;
+}
+
+.card-inner.face-down {
+  transform: rotateY(180deg);
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.card-front {
+  background: #fffdf8;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+.card-front.red {
   color: var(--red);
 }
 
-.card.black {
+.card-front.black {
   color: var(--black);
 }
 
-.card .corner {
+.card-front .corner {
   position: absolute;
   font-size: 15px;
   font-weight: 700;
@@ -202,18 +223,18 @@ body {
   text-align: center;
 }
 
-.card .corner.top {
+.card-front .corner.top {
   top: 6px;
   left: 7px;
 }
 
-.card .corner.bottom {
+.card-front .corner.bottom {
   bottom: 6px;
   right: 7px;
   transform: rotate(180deg);
 }
 
-.card .pip {
+.card-front .pip {
   position: absolute;
   inset: 0;
   display: grid;
@@ -222,10 +243,150 @@ body {
 }
 
 .card-back {
+  transform: rotateY(180deg);
   background:
     repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.12) 0 4px, transparent 4px 8px),
     linear-gradient(#8e1b2c, #6b1220);
   border: 4px solid #fffdf8;
+}
+
+/* Overlap cards like a real dealt hand. */
+.hand-cards .card-slot + .card-slot {
+  margin-left: calc(var(--card-w) * -0.55);
+}
+
+/* ---------- Animations ---------- */
+/* The shoe sits top-right; cards fly in from roughly there.
+   --from-x / --from-y say how far away the shoe is from each area. */
+.table {
+  position: relative;
+}
+
+.shoe {
+  position: absolute;
+  top: 18px;
+  right: 24px;
+  width: 64px;
+  height: 84px;
+  border-radius: 6px 6px 10px 10px;
+  background:
+    linear-gradient(#6b1220, #6b1220) 8px 10px / 48px 70px no-repeat,
+    linear-gradient(160deg, #2a2a2a, #111);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  transform: rotate(-8deg);
+}
+
+.dealer-area {
+  --from-x: 38vw;
+  --from-y: -20px;
+}
+
+.player-area {
+  --from-x: 38vw;
+  --from-y: -320px;
+}
+
+.deal-in {
+  animation: deal-in var(--card-ms, 380ms) cubic-bezier(0.2, 0.8, 0.25, 1) both;
+}
+
+@keyframes deal-in {
+  from {
+    transform: translate(var(--from-x), var(--from-y)) rotate(-25deg) scale(0.9);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* A split card slides sideways into its new hand. */
+.split-in {
+  animation: split-in var(--card-ms, 380ms) ease-out both;
+}
+
+@keyframes split-in {
+  from {
+    transform: translateX(-110px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* Chips drop onto a stack when added. */
+.chip-in-stack {
+  animation: chip-drop 220ms ease-out both;
+}
+
+@keyframes chip-drop {
+  from {
+    transform: translateY(-22px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* Losing chips are swept to the dealer... */
+.chips-lost {
+  animation: chips-lost 650ms 250ms ease-in forwards;
+}
+
+@keyframes chips-lost {
+  to {
+    transform: translateY(-260px) scale(0.7);
+    opacity: 0;
+  }
+}
+
+/* ...and winnings arrive from the dealer. */
+.chips-won {
+  animation: chips-won 650ms ease-out both;
+}
+
+@keyframes chips-won {
+  from {
+    transform: translateY(-260px) scale(0.7);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* Result badges and the round message pop in. */
+.hand-outcome,
+.round-message.show {
+  animation: pop-in 260ms ease-out both;
+}
+
+@keyframes pop-in {
+  from {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* Respect the "reduce motion" accessibility setting. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* ---------- Round result ---------- */

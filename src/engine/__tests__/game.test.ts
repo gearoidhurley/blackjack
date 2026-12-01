@@ -350,6 +350,7 @@ describe('bankroll across several rounds', () => {
     game.startRound(10); game.resolveInsurance(true); results.push(game.lastRoundNet);
 
     expect(results).toEqual([10, -10, 0, 15, 20, -10, 0]);
+    expect(game.roundNumber).toBe(7);
     expect(game.bankroll).toBe(1000 + 10 - 10 + 0 + 15 + 20 - 10 + 0);
   });
 });
