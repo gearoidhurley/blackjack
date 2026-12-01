@@ -1,0 +1,295 @@
+// The game itself: runs one round at a time and keeps the bankroll.
+//
+// Money model (think of it like a brokerage cash account):
+//   - Placing a bet, doubling, splitting or taking insurance MOVES chips from
+//     the bankroll onto the table straight away.
+//   - At settlement, each bet's "payout" is what comes BACK to the bankroll:
+//       lose = 0, push = stake, win = 2x stake, blackjack = stake + 1.5x stake.
+//   So the bankroll is always "chips you could walk away with right now".
+
+import { cardValue, type Card } from './cards';
+import { dealerShouldHit } from './dealer';
+import { handValue, isBlackjack, isBust } from './hand';
+import type { Rng } from './random';
+import { DEFAULT_RULES, type Rules } from './rules';
+import { Shoe } from './shoe';
+
+/** Where we are in a round. The UI shows different buttons for each phase. */
+export type Phase = 'betting' | 'insurance' | 'playerTurn' | 'roundOver';
+
+export type Outcome = 'blackjack' | 'win' | 'push' | 'lose' | 'bust';
+
+export interface PlayerHand {
+  cards: Card[];
+  bet: number;
+  doubled: boolean;
+  /** Hands created by splitting can't count as a natural blackjack. */
+  fromSplit: boolean;
+  /** Split aces get exactly one card each. */
+  splitAces: boolean;
+  done: boolean;
+  outcome: Outcome | null;
+  /** Chips returned to the bankroll when the round settled (stake included). */
+  payout: number;
+}
+
+export interface GameOptions {
+  rules?: Partial<Rules>;
+  /** Supply a specific shoe (tests use Shoe.stacked to choose the cards). */
+  shoe?: Shoe;
+  rng?: Rng;
+  bankroll?: number;
+}
+
+export class BlackjackGame {
+  readonly rules: Rules;
+  readonly shoe: Shoe;
+  bankroll: number;
+  phase: Phase = 'betting';
+
+  playerHands: PlayerHand[] = [];
+  activeHandIndex = 0;
+  dealerCards: Card[] = [];
+  /** False while the dealer's second card is face down. */
+  holeCardRevealed = false;
+
+  insuranceBet = 0;
+  insuranceResult: 'won' | 'lost' | null = null;
+  /** Net profit/loss of the most recent round (negative = lost chips). */
+  lastRoundNet = 0;
+  /** True if the shoe was reshuffled before the current round. */
+  reshuffledThisRound = false;
+
+  private bankrollAtRoundStart = 0;
+
+  constructor(options: GameOptions = {}) {
+    this.rules = { ...DEFAULT_RULES, ...options.rules };
+    this.shoe = options.shoe ?? new Shoe(this.rules.numDecks, this.rules.penetration, options.rng);
+    this.bankroll = options.bankroll ?? this.rules.startingBankroll;
+  }
+
+  // ---------- Read-only helpers for the UI ----------
+
+  get activeHand(): PlayerHand | undefined {
+    return this.playerHands[this.activeHandIndex];
+  }
+
+  get dealerUpCard(): Card | undefined {
+    return this.dealerCards[0];
+  }
+
+  /** Why a bet is not allowed, or null if it's fine. */
+  betError(amount: number): string | null {
+    if (this.phase !== 'betting' && this.phase !== 'roundOver') return 'A round is already in progress';
+    if (!Number.isFinite(amount) || amount <= 0) return 'Bet must be a positive amount';
+    if (amount < this.rules.minBet) return `Minimum bet is ${this.rules.minBet}`;
+    if (amount > this.rules.maxBet) return `Maximum bet is ${this.rules.maxBet}`;
+    if (amount > this.bankroll) return 'Not enough chips';
+    return null;
+  }
+
+  canTakeInsurance(): boolean {
+    return this.phase === 'insurance' && this.bankroll >= this.playerHands[0].bet / 2;
+  }
+
+  canHit(): boolean {
+    const hand = this.activeHand;
+    return this.phase === 'playerTurn' && !!hand && !hand.splitAces;
+  }
+
+  canStand(): boolean {
+    return this.phase === 'playerTurn';
+  }
+
+  canDouble(): boolean {
+    const hand = this.activeHand;
+    if (this.phase !== 'playerTurn' || !hand) return false;
+    if (hand.cards.length !== 2 || hand.splitAces) return false;
+    if (hand.fromSplit && !this.rules.doubleAfterSplit) return false;
+    return this.bankroll >= hand.bet;
+  }
+
+  canSplit(): boolean {
+    const hand = this.activeHand;
+    if (this.phase !== 'playerTurn' || !hand) return false;
+    if (hand.cards.length !== 2) return false;
+    const [a, b] = hand.cards;
+    // Any two ten-value cards (e.g. K + Q) may be split, as in most casinos.
+    if (cardValue(a) !== cardValue(b)) return false;
+    if (this.playerHands.length >= this.rules.maxHands) return false;
+    if (hand.splitAces && !this.rules.resplitAces) return false;
+    return this.bankroll >= hand.bet;
+  }
+
+  // ---------- Actions ----------
+
+  /** Place a bet and deal the opening cards. */
+  startRound(bet: number): void {
+    const error = this.betError(bet);
+    if (error) throw new Error(error);
+
+    // Cut card came out last round? Reshuffle before dealing.
+    this.reshuffledThisRound = false;
+    if (this.shoe.cutCardReached) {
+      this.shoe.shuffle();
+      this.reshuffledThisRound = true;
+    }
+
+    this.bankrollAtRoundStart = this.bankroll;
+    this.bankroll -= bet;
+    this.playerHands = [newHand([], bet)];
+    this.activeHandIndex = 0;
+    this.dealerCards = [];
+    this.holeCardRevealed = false;
+    this.insuranceBet = 0;
+    this.insuranceResult = null;
+    this.lastRoundNet = 0;
+
+    // Casino order: player, dealer (face up), player, dealer (face down).
+    const hand = this.playerHands[0];
+    hand.cards.push(this.shoe.draw());
+    this.dealerCards.push(this.shoe.draw());
+    hand.cards.push(this.shoe.draw());
+    this.dealerCards.push(this.shoe.draw());
+
+    if (this.dealerUpCard!.rank === 'A' && this.rules.offerInsurance) {
+      this.phase = 'insurance';
+      return;
+    }
+    this.afterPeek();
+  }
+
+  /** Answer the insurance question (only asked when the dealer shows an ace). */
+  resolveInsurance(take: boolean): void {
+    if (this.phase !== 'insurance') throw new Error('Insurance is not being offered');
+    if (take) {
+      if (!this.canTakeInsurance()) throw new Error('Not enough chips for insurance');
+      this.insuranceBet = this.playerHands[0].bet / 2;
+      this.bankroll -= this.insuranceBet;
+    }
+    this.afterPeek();
+  }
+
+  hit(): void {
+    if (!this.canHit()) throw new Error('Cannot hit now');
+    this.activeHand!.cards.push(this.shoe.draw());
+    this.autoFinishIfNeeded();
+  }
+
+  stand(): void {
+    if (!this.canStand()) throw new Error('Cannot stand now');
+    this.advanceToNextHand();
+  }
+
+  /** Double the bet, take exactly one more card, and the hand is finished. */
+  double(): void {
+    if (!this.canDouble()) throw new Error('Cannot double now');
+    const hand = this.activeHand!;
+    this.bankroll -= hand.bet;
+    hand.bet *= 2;
+    hand.doubled = true;
+    hand.cards.push(this.shoe.draw());
+    this.advanceToNextHand();
+  }
+
+  /** Split a pair into two hands, each with the original bet. */
+  split(): void {
+    if (!this.canSplit()) throw new Error('Cannot split now');
+    const hand = this.activeHand!;
+    const aces = hand.cards[0].rank === 'A';
+    this.bankroll -= hand.bet;
+
+    const second = newHand([hand.cards.pop()!], hand.bet);
+    second.fromSplit = hand.fromSplit = true;
+    second.splitAces = hand.splitAces = aces;
+    this.playerHands.splice(this.activeHandIndex + 1, 0, second);
+
+    // The hand being played gets its second card now; the new hand gets its
+    // second card when we move on to it.
+    hand.cards.push(this.shoe.draw());
+    this.autoFinishIfNeeded();
+  }
+
+  // ---------- Internals ----------
+
+  /** The dealer checks the hole card for blackjack (only possible with an ace or ten showing). */
+  private afterPeek(): void {
+    const dealerBJ = isBlackjack(this.dealerCards);
+    if (this.insuranceBet > 0) {
+      this.insuranceResult = dealerBJ ? 'won' : 'lost';
+      // Insurance pays 2:1, so a win returns the stake plus twice the stake.
+      if (dealerBJ) this.bankroll += this.insuranceBet * 3;
+    }
+    if (dealerBJ || isBlackjack(this.playerHands[0].cards)) {
+      this.finishRound();
+      return;
+    }
+    this.phase = 'playerTurn';
+  }
+
+  /** Move on automatically when there's no decision left (21, bust, or split aces). */
+  private autoFinishIfNeeded(): void {
+    const hand = this.activeHand!;
+    if (handValue(hand.cards).total >= 21) return this.advanceToNextHand();
+    if (hand.splitAces && hand.cards.length === 2 && !this.canSplit()) return this.advanceToNextHand();
+  }
+
+  private advanceToNextHand(): void {
+    this.activeHand!.done = true;
+    this.activeHandIndex++;
+    const next = this.activeHand;
+    if (!next) return this.finishRound();
+    if (next.cards.length === 1) next.cards.push(this.shoe.draw());
+    this.autoFinishIfNeeded();
+  }
+
+  private finishRound(): void {
+    this.holeCardRevealed = true;
+    const dealerBJ = isBlackjack(this.dealerCards);
+
+    // The dealer only draws if there's a hand still in play that needs beating.
+    const handsInPlay = this.playerHands.some((h) => !isBust(h.cards) && !isNatural(h));
+    if (!dealerBJ && handsInPlay) {
+      while (dealerShouldHit(this.dealerCards, this.rules)) this.dealerCards.push(this.shoe.draw());
+    }
+
+    for (const hand of this.playerHands) {
+      hand.done = true;
+      settleHand(hand, this.dealerCards, dealerBJ, this.rules.blackjackPayout);
+      this.bankroll += hand.payout;
+    }
+    this.lastRoundNet = this.bankroll - this.bankrollAtRoundStart;
+    this.phase = 'roundOver';
+  }
+}
+
+function newHand(cards: Card[], bet: number): PlayerHand {
+  return { cards, bet, doubled: false, fromSplit: false, splitAces: false, done: false, outcome: null, payout: 0 };
+}
+
+function isNatural(hand: PlayerHand): boolean {
+  return !hand.fromSplit && isBlackjack(hand.cards);
+}
+
+/** Decide one hand's result and how many chips come back. Exported for testing. */
+export function settleHand(hand: PlayerHand, dealerCards: Card[], dealerBJ: boolean, blackjackPayout: number): void {
+  const player = handValue(hand.cards).total;
+  const dealer = handValue(dealerCards).total;
+  const natural = isNatural(hand);
+
+  let outcome: Outcome;
+  if (player > 21) outcome = 'bust';
+  else if (natural && dealerBJ) outcome = 'push';
+  else if (natural) outcome = 'blackjack';
+  else if (dealerBJ) outcome = 'lose';
+  else if (dealer > 21 || player > dealer) outcome = 'win';
+  else if (player === dealer) outcome = 'push';
+  else outcome = 'lose';
+
+  hand.outcome = outcome;
+  hand.payout =
+    outcome === 'blackjack' ? hand.bet + hand.bet * blackjackPayout
+    : outcome === 'win' ? hand.bet * 2
+    : outcome === 'push' ? hand.bet
+    : 0;
+}
