@@ -1,5 +1,6 @@
 import type { Card, Outcome } from '../../engine';
 import { formatChips, OUTCOME_LABEL } from '../format';
+import { ChipStack } from './Chip';
 import { PlayingCard } from './PlayingCard';
 
 interface Props {
@@ -11,10 +12,11 @@ interface Props {
   doubled?: boolean;
   active?: boolean;
   outcome?: Outcome | null;
+  payout?: number;
 }
 
 /** A row of cards with the total above and, for the player, the bet and result below. */
-export function HandView({ cards, hiddenCount = 0, totalText, bet, doubled, active, outcome }: Props) {
+export function HandView({ cards, hiddenCount = 0, totalText, bet, doubled, active, outcome, payout }: Props) {
   return (
     <div className={`hand ${active ? 'active' : ''} ${outcome ? `outcome-${outcome}` : ''}`}>
       <div className="hand-total">{totalText}</div>
@@ -25,11 +27,13 @@ export function HandView({ cards, hiddenCount = 0, totalText, bet, doubled, acti
       </div>
       {bet !== undefined && (
         <div className="hand-meta">
-          <span className="hand-bet">
-            Bet {formatChips(bet)}
-            {doubled && ' (doubled)'}
-          </span>
-          {outcome && <span className="hand-outcome">{OUTCOME_LABEL[outcome]}</span>}
+          <ChipStack amount={bet} label={doubled ? 'Doubled' : undefined} />
+          {outcome && (
+            <span className="hand-outcome">
+              {OUTCOME_LABEL[outcome]}
+              {payout !== undefined && payout > bet && ` +${formatChips(payout - bet)}`}
+            </span>
+          )}
         </div>
       )}
     </div>

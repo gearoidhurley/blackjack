@@ -1,12 +1,12 @@
+import { BetPanel } from './components/BetPanel';
+import { ChipStack } from './components/Chip';
 import { Controls } from './components/Controls';
 import { HandView } from './components/HandView';
 import { describeTotal, formatChips } from './format';
 import { useGame } from './useGame';
 
-/** Step 2 uses a fixed bet of the table minimum; step 3 adds chips. */
 export function App() {
-  const { game, act, reset } = useGame();
-  const bet = game.rules.minBet;
+  const { game, act, bet, betting, addChip, clearBet, deal, reset } = useGame();
   const roundOver = game.phase === 'roundOver';
   const dealerHidden = game.dealerCards.length > 0 && !game.holeCardRevealed;
 
@@ -19,8 +19,17 @@ export function App() {
     <div className="app">
       <header className="topbar">
         <h1>Blackjack</h1>
-        <div className="bankroll">
-          Bankroll <strong>{formatChips(game.bankroll)}</strong>
+        <div className="topbar-right">
+          <div className="bankroll">
+            Bankroll <strong>{formatChips(game.bankroll)}</strong>
+          </div>
+          <button
+            className="link-button"
+            disabled={!betting}
+            onClick={() => window.confirm(`Reset your bankroll to ${formatChips(game.rules.startingBankroll)}?`) && reset()}
+          >
+            Reset
+          </button>
         </div>
       </header>
 
@@ -52,10 +61,12 @@ export function App() {
                   doubled={hand.doubled}
                   active={game.phase === 'playerTurn' && i === game.activeHandIndex && game.playerHands.length > 1}
                   outcome={hand.outcome}
+                  payout={hand.payout}
                 />
               ))
             ) : (
-              <div className="hand placeholder" />
+              // Before the first deal: an empty betting circle showing your chips.
+              <div className="bet-spot">{bet > 0 && <ChipStack amount={bet} />}</div>
             )}
           </div>
           <div className="area-label">You</div>
@@ -63,7 +74,11 @@ export function App() {
       </main>
 
       <footer className="footer">
-        <Controls game={game} act={act} bet={bet} onReset={reset} />
+        {betting ? (
+          <BetPanel game={game} bet={bet} onAddChip={addChip} onClear={clearBet} onDeal={deal} onReset={reset} />
+        ) : (
+          <Controls game={game} act={act} />
+        )}
         <div className="shoe-info">
           {game.reshuffledThisRound && <span className="reshuffle">Shoe reshuffled · </span>}
           {game.shoe.cardsRemaining} cards left in the shoe

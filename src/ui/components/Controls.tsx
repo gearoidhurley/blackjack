@@ -4,36 +4,14 @@ import { formatChips } from '../format';
 interface Props {
   game: BlackjackGame;
   act: (action: (game: BlackjackGame) => void) => void;
-  bet: number;
-  onReset: () => void;
 }
 
 /**
- * The action buttons. Which buttons appear depends on the phase, and whether
- * each is enabled comes straight from the engine (game.canHit() etc.), so the
- * screen can never allow a move the rules don't.
+ * The in-round buttons (betting has its own panel). Which buttons appear
+ * depends on the phase, and whether each is enabled comes straight from the
+ * engine (game.canHit() etc.), so the screen can never allow a move the rules don't.
  */
-export function Controls({ game, act, bet, onReset }: Props) {
-  if (game.phase === 'betting' || game.phase === 'roundOver') {
-    const error = game.betError(bet);
-    if (error === 'Not enough chips') {
-      return (
-        <div className="controls">
-          <button className="btn primary" onClick={onReset}>
-            Out of chips: start again
-          </button>
-        </div>
-      );
-    }
-    return (
-      <div className="controls">
-        <button className="btn primary" onClick={() => act((g) => g.startRound(bet))}>
-          Deal ({formatChips(bet)})
-        </button>
-      </div>
-    );
-  }
-
+export function Controls({ game, act }: Props) {
   if (game.phase === 'insurance') {
     const cost = game.playerHands[0].bet / 2;
     return (
