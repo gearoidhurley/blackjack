@@ -1,7 +1,7 @@
 import type { BlackjackGame } from '../../engine';
 import { canAddChip, CHIP_VALUES } from '../chips';
 import { formatChips } from '../format';
-import { Chip, ChipStack } from './Chip';
+import { Chip } from './Chip';
 
 interface Props {
   game: BlackjackGame;
@@ -14,7 +14,7 @@ interface Props {
 
 /** Shown between rounds: build a bet from chips, then deal. */
 export function BetPanel({ game, bet, onAddChip, onClear, onDeal, onReset }: Props) {
-  const { minBet, maxBet } = game.rules;
+  const { minBet } = game.rules;
 
   if (game.bankroll < minBet) {
     return (
@@ -30,10 +30,6 @@ export function BetPanel({ game, bet, onAddChip, onClear, onDeal, onReset }: Pro
   const error = game.betError(bet);
   return (
     <div className="bet-panel">
-      <div className="bet-current">
-        {bet > 0 ? <ChipStack amount={bet} label="Bet" /> : <span className="bet-empty">Tap chips to bet</span>}
-      </div>
-
       <div className="chip-rack" role="group" aria-label="Chips">
         {CHIP_VALUES.map((value) => (
           <button
@@ -53,11 +49,8 @@ export function BetPanel({ game, bet, onAddChip, onClear, onDeal, onReset }: Pro
           Clear
         </button>
         <button className="btn primary" disabled={error !== null} onClick={onDeal}>
-          {bet > 0 ? `Deal ${formatChips(bet)}` : 'Deal'}
+          {bet > 0 ? `Deal ${formatChips(bet)}` : 'Tap chips to bet'}
         </button>
-      </div>
-      <div className="table-limits">
-        Min {minBet} · Max {maxBet}
       </div>
     </div>
   );

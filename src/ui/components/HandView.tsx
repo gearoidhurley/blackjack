@@ -38,8 +38,10 @@ export function HandView({ cards, totalText, bet, doubled, active, outcome, payo
       {bet !== undefined && (
         <div className="hand-meta">
           {/* Lost chips slide off to the dealer; winnings slide in from the dealer. */}
-          <ChipStack amount={bet} label={doubled ? 'Doubled' : undefined} stackClass={lost ? 'chips-lost' : ''} />
-          {won && <ChipStack amount={payout - bet} stackClass="chips-won" label="+" />}
+          <div className="hand-chips">
+            <ChipStack amount={bet} label={doubled ? 'Doubled' : undefined} stackClass={lost ? 'chips-lost' : ''} />
+            {won && <ChipStack amount={payout - bet} stackClass="chips-won" label="+" />}
+          </div>
           {outcome && <span className="hand-outcome">{OUTCOME_LABEL[outcome]}</span>}
         </div>
       )}

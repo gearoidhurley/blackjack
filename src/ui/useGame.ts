@@ -12,15 +12,18 @@
 //    (see animation/schedule.ts) and counts the milliseconds since the action,
 //    so the screen can reveal cards, flips and results at the right moments.
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { BlackjackGame, DEFAULT_RULES, seededRng } from '../engine';
+import { BlackjackGame, DEFAULT_RULES, seededRng, Shoe } from '../engine';
+import { readDevOptions } from './devOptions';
 import { clearSession, loadSession, saveSession } from '../stats/session';
 import { buildSchedule, DEFAULT_TIMING, EMPTY_SCHEDULE, NO_MOTION, snapshot, type Schedule } from './animation/schedule';
 import { canAddChip, maxAllowedBet } from './chips';
 
-/** Optional `?seed=123` in the address makes the shuffle repeatable (handy for testing). */
+/** Testing options from the address bar: ?seed=123, and ?cards=8,10,8 in development (see devOptions.ts). */
 function createGame(bankroll?: number): BlackjackGame {
-  const seed = Number(new URLSearchParams(window.location.search).get('seed'));
-  return new BlackjackGame({ bankroll, ...(seed ? { rng: seededRng(seed) } : {}) });
+  const { seed, stackedCards } = readDevOptions(window.location.search, import.meta.env.DEV);
+  const rng = seed ? seededRng(seed) : undefined;
+  const shoe = stackedCards ? Shoe.stacked(stackedCards, DEFAULT_RULES.numDecks, rng) : undefined;
+  return new BlackjackGame({ bankroll, rng, shoe });
 }
 
 /** Respect the device's "reduce motion" accessibility setting. */

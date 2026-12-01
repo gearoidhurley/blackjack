@@ -70,14 +70,17 @@ export function App() {
           )}
         </section>
 
-        <div className="table-rules">
-          Blackjack pays 3 to 2 · Dealer stands on soft 17 · Insurance pays 2 to 1
-        </div>
+        {/* With 3-4 split hands we need the room, so the rules banner steps aside. */}
+        {game.playerHands.length <= 2 && (
+          <div className="table-rules">
+            Blackjack pays 3 to 2 · Dealer stands on soft 17 · Insurance pays 2 to 1
+          </div>
+        )}
 
         <RoundMessage net={game.lastRoundNet} visible={settled} insurance={game.insuranceResult} busy={busy} />
 
         <section className="player-area">
-          <div className="player-hands">
+          <div className={`player-hands hands-${game.playerHands.length}`}>
             {game.playerHands.length > 0 ? (
               game.playerHands.map((hand, h) => {
                 const items = toItems(hand.cards, (i) => playerSlot(h, i));
@@ -121,6 +124,7 @@ export function App() {
         )}
         <div className="shoe-info">
           {game.reshuffledThisRound && <span className="reshuffle">Shoe reshuffled · </span>}
+          {g.betting && !busy && `Min ${game.rules.minBet} · Max ${game.rules.maxBet} · `}
           {game.shoe.cardsRemaining} cards left in the shoe
         </div>
       </footer>
