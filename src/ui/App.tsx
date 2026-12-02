@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { RANKS, SUITS } from '../engine';
 import { CardFaceContext, traditionalImage } from './cardFace';
 import type { Card } from '../engine';
-import { cardId, dealerSlot, playerSlot } from './animation/schedule';
+import { cardId } from './animation/schedule';
 import { useAnimatedNumber } from './animation/useAnimatedNumber';
 import { BetPanel } from './components/BetPanel';
 import { ChipTray, SpotPile } from './components/Chip';
@@ -33,7 +33,6 @@ export function App() {
     for (const suit of SUITS) for (const rank of RANKS) new Image().src = traditionalImage({ rank, suit });
   }, [settings.cardFace]);
   const { game, bet, busy, timing } = g;
-  const round = game.roundNumber;
   // Chip moves tick the number quickly; hand results count up more slowly.
   const countMs = g.chips.moving ? timing.chipFly : Math.round(700 * speedOf(timing));
   const shownBankroll = useAnimatedNumber(g.displayBankroll, countMs);
@@ -42,10 +41,10 @@ export function App() {
   const pileRef = useRef<HTMLDivElement>(null);
 
   /** Turn engine cards into what's on the table right now: only cards whose moment has come. */
-  const toItems = (cards: Card[], slot: (i: number) => string, faceDownAt = -1): CardItem[] =>
+  const toItems = (cards: Card[], faceDownAt = -1): CardItem[] =>
     cards
       .map((card, i) => {
-        const id = cardId(round, slot(i), card);
+        const id = cardId(card);
         return { id, card, faceDown: i === faceDownAt, moved: g.isMoved(id) };
       })
       .filter((item) => g.hasStarted(item.id));
@@ -57,7 +56,7 @@ export function App() {
   const newBetStarted = g.showSpot && game.playerHands.length > 0;
 
   // Dealer: the hole card (index 1) stays face down until its flip time.
-  const dealerItems = newBetStarted ? [] : toItems(game.dealerCards, dealerSlot, g.holeFaceDown ? 1 : -1);
+  const dealerItems = newBetStarted ? [] : toItems(game.dealerCards, g.holeFaceDown ? 1 : -1);
   const dealerCounted = counted(dealerItems).filter((_, i) => i === 0 || g.holeCounted);
   const dealerTotal = describeTotal(dealerCounted, { finished: g.holeCounted });
 
@@ -151,10 +150,11 @@ export function App() {
           <div className={`player-hands hands-${g.showSpot ? 0 : game.playerHands.length}`}>
             {!g.showSpot ? (
               game.playerHands.map((hand, h) => {
-                const items = toItems(hand.cards, (i) => playerSlot(h, i));
+                const items = toItems(hand.cards);
                 return (
                   <HandView
-                    key={h}
+                    // The hand's permanent ID: a split inserting a hand never re-creates the others.
+                    key={hand.id}
                     cards={items}
                     totalText={describeTotal(counted(items), {
                       canBeBlackjack: !hand.fromSplit,

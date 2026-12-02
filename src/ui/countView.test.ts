@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rigged } from '../engine/__tests__/helpers';
-import { cardId, dealerSlot, playerSlot } from './animation/schedule';
+import { cardId } from './animation/schedule';
 import { countForDisplay } from './countView';
 
 describe('count panel timing', () => {
@@ -22,12 +22,12 @@ describe('count panel timing', () => {
     expect(game.runningCount).toBe(1); // engine: 10(-1) 8(0) 2(+1) 3(+1) 4(+1) 10(-1)
 
     // Moment just after Stand: nothing new has landed, hole not flipped yet.
-    const dealerDraws = new Set([cardId(1, dealerSlot(2), game.dealerCards[2]), cardId(1, dealerSlot(3), game.dealerCards[3])]);
+    const dealerDraws = new Set([cardId(game.dealerCards[2]), cardId(game.dealerCards[3])]);
     const atStart = countForDisplay(game, (id) => !dealerDraws.has(id), false);
     expect(atStart.running).toBe(0); // only 10, 8 and the 2 up-card
 
     // Hole card flipped, dealer's first draw landed, second still in the air.
-    const second = cardId(1, dealerSlot(3), game.dealerCards[3]);
+    const second = cardId(game.dealerCards[3]);
     const midway = countForDisplay(game, (id) => id !== second, true);
     expect(midway.running).toBe(2); // + 3(+1) + 4(+1)
 
@@ -39,7 +39,7 @@ describe('count panel timing', () => {
     const game = rigged(['10', '2'], ['9', '7'], ['5']);
     game.startRound(10);
     game.hit();
-    const newCard = cardId(1, playerSlot(0, 2), game.playerHands[0].cards[2]);
+    const newCard = cardId(game.playerHands[0].cards[2]);
     expect(countForDisplay(game, (id) => id !== newCard, false).running).toBe(game.runningCount - 1);
   });
 });

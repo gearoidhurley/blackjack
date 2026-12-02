@@ -5,9 +5,7 @@ import {
   cardId,
   chooseTiming,
   DEFAULT_TIMING,
-  dealerSlot,
   NO_MOTION,
-  playerSlot,
   snapshot,
   speedOf,
   type Timing,
@@ -25,10 +23,10 @@ describe('animation timeline', () => {
     const [p1, p2] = game.playerHands[0].cards;
     const [d1, d2] = game.dealerCards;
     expect(s.delays).toEqual({
-      [cardId(1, playerSlot(0, 0), p1)]: 0,
-      [cardId(1, dealerSlot(0), d1)]: 100,
-      [cardId(1, playerSlot(0, 1), p2)]: 200,
-      [cardId(1, dealerSlot(1), d2)]: 300,
+      [cardId(p1)]: 0,
+      [cardId(d1)]: 100,
+      [cardId(p2)]: 200,
+      [cardId(d2)]: 300,
     });
     expect(s.flipDelay).toBeNull(); // hole card stays down
     expect(s.totalMs).toBe(300 + 300 + 50);
@@ -51,8 +49,8 @@ describe('animation timeline', () => {
     game.stand();
     const s = buildSchedule(before, snapshot(game), T);
     expect(s.flipDelay).toBe(0);
-    expect(s.delays[cardId(1, dealerSlot(2), game.dealerCards[2])]).toBe(400); // after the flip
-    expect(s.delays[cardId(1, dealerSlot(3), game.dealerCards[3])]).toBe(900); // dealerGap later
+    expect(s.delays[cardId(game.dealerCards[2])]).toBe(400); // after the flip
+    expect(s.delays[cardId(game.dealerCards[3])]).toBe(900); // dealerGap later
     expect(s.totalMs).toBe(900 + 300 + 50);
   });
 
@@ -71,11 +69,49 @@ describe('animation timeline', () => {
     const before = snapshot(game);
     game.split();
     const s = buildSchedule(before, snapshot(game), T);
-    const movedId = cardId(1, playerSlot(1, 0), game.playerHands[1].cards[0]);
-    const newId = cardId(1, playerSlot(0, 1), game.playerHands[0].cards[1]);
+    const movedId = cardId(game.playerHands[1].cards[0]);
+    const newId = cardId(game.playerHands[0].cards[1]);
     expect(s.moved).toEqual([movedId]);
     expect(s.delays[movedId]).toBe(0);
     expect(s.delays[newId]).toBe(100);
+  });
+
+  it('after a split, hitting one hand animates only the new card (never the other hand)', () => {
+    const game = rigged(['8', '8'], ['10', '7'], ['3', '4']);
+    game.startRound(10);
+    game.split(); // hand 1: 8,3   hand 2: 8 (slid across)
+    const before = snapshot(game);
+    game.hit(); // hand 1 gets the 4
+    const s = buildSchedule(before, snapshot(game), T);
+    expect(s.delays).toEqual({ [cardId(game.playerHands[0].cards[2])]: 0 });
+    expect(s.moved).toEqual([]);
+  });
+
+  it('a re-split shifts the later hand along without re-animating its cards', () => {
+    const game = rigged(['8', '8'], ['10', '7'], ['8', '5']);
+    game.startRound(10);
+    game.split(); // hand A: 8,8   hand B: 8
+    const handB = game.playerHands[1];
+    const before = snapshot(game);
+    game.split(); // hand A: 8,5   new hand: 8   hand B (now third): 8
+    expect(game.playerHands[2]).toBe(handB);
+    const s = buildSchedule(before, snapshot(game), T);
+    const slid = cardId(game.playerHands[1].cards[0]);
+    const dealt = cardId(game.playerHands[0].cards[1]);
+    expect(s.moved).toEqual([slid]);
+    expect(Object.keys(s.delays).sort()).toEqual([slid, dealt].sort()); // hand B's card is left alone
+  });
+
+  it('every card and hand keeps its own permanent ID', () => {
+    const game = rigged(['8', '8'], ['10', '7'], ['8', '5']);
+    game.startRound(10);
+    const ids = new Set(game.playerHands[0].cards.map(cardId));
+    game.split();
+    game.split();
+    expect(new Set(game.playerHands.map((h) => h.id)).size).toBe(3);
+    const all = [...game.playerHands.flatMap((h) => h.cards), ...game.dealerCards].map(cardId);
+    expect(new Set(all).size).toBe(all.length); // no two cards share an ID
+    for (const id of ids) expect(all).toContain(id); // the original two kept theirs
   });
 
   it('the same card in the same spot next round still counts as new', () => {

@@ -6,13 +6,14 @@
 // new card should land and when the hole card should flip.
 //
 // This file is plain logic with no React, so it has its own unit tests.
-import type { BlackjackGame, Card } from '../../engine';
+import { cardKey, type BlackjackGame, type Card } from '../../engine';
 
 /** The cards on the table at one moment, as plain data. */
 export interface TableSnapshot {
   round: number;
   dealer: Card[];
-  hands: Card[][];
+  /** Each player hand with its permanent ID, in playing order. */
+  hands: { id: number; cards: Card[] }[];
   holeRevealed: boolean;
 }
 
@@ -92,43 +93,44 @@ export interface Schedule {
 export const EMPTY_SCHEDULE: Schedule = { delays: {}, moved: [], flipDelay: null, totalMs: 0 };
 
 /**
- * A card's identity on the table: round + position + the card itself.
- * The round number means the same card in the same spot next round still counts as new.
+ * A card's identity on the table: its own permanent ID (see cardKey in the
+ * engine). It never depends on where the card sits, so a card keeps the same
+ * ID when hands are split or shifted along, and is never "new" twice.
  */
-export function cardId(round: number, slot: string, card: Card): string {
-  return `${round}:${slot}:${card.rank}${card.suit}`;
+export function cardId(card: Card): string {
+  return `c${cardKey(card)}`;
 }
-
-export const dealerSlot = (i: number) => `d${i}`;
-export const playerSlot = (hand: number, i: number) => `p${hand}-${i}`;
 
 export function snapshot(game: BlackjackGame): TableSnapshot {
   return {
     round: game.roundNumber,
     dealer: [...game.dealerCards],
-    hands: game.playerHands.map((h) => [...h.cards]),
+    hands: game.playerHands.map((h) => ({ id: h.id, cards: [...h.cards] })),
     holeRevealed: game.holeCardRevealed,
   };
 }
 
 interface Placed {
   id: string;
+  /** Which hand it's in (position in playing order), and its place in that hand. */
   hand: number;
   index: number;
+  /** Already on the table, but now in a different hand (slid across by a split). */
+  moved: boolean;
 }
 
-function dealerIds(s: TableSnapshot): string[] {
-  return s.dealer.map((c, i) => cardId(s.round, dealerSlot(i), c));
-}
-
-function playerCards(s: TableSnapshot): Placed[] {
-  return s.hands.flatMap((cards, hand) =>
-    cards.map((c, index) => ({ id: cardId(s.round, playerSlot(hand, index), c), hand, index })),
+function playerCards(s: TableSnapshot): (Placed & { handId: number })[] {
+  return s.hands.flatMap((h, hand) =>
+    h.cards.map((c, index) => ({ id: cardId(c), hand, index, moved: false, handId: h.id })),
   );
 }
 
 export function buildSchedule(before: TableSnapshot, after: TableSnapshot, t: Timing = DEFAULT_TIMING): Schedule {
-  const seen = new Set([...dealerIds(before), ...playerCards(before).map((p) => p.id)]);
+  // Which hand every card was in before the action (dealer cards: -1).
+  const wasIn = new Map<string, number>();
+  for (const c of before.dealer) wasIn.set(cardId(c), -1);
+  for (const p of playerCards(before)) wasIn.set(p.id, p.handId);
+
   const delays: Record<string, number> = {};
   const moved: string[] = [];
 
@@ -140,21 +142,30 @@ export function buildSchedule(before: TableSnapshot, after: TableSnapshot, t: Ti
     next += gap;
   };
 
-  const newDealer = dealerIds(after).filter((id) => !seen.has(id));
-  const newPlayer = playerCards(after).filter((p) => !seen.has(p.id));
+  const newDealer = after.dealer.map(cardId).filter((id) => !wasIn.has(id));
+  // Only cards that are new to the table, or that changed hands: everything
+  // else is already sitting there and must not animate again.
+  const newPlayer: Placed[] = [];
+  for (const p of playerCards(after)) {
+    const from = wasIn.get(p.id);
+    if (from === undefined) newPlayer.push(p);
+    else if (from !== p.handId) newPlayer.push({ ...p, moved: true });
+  }
   const freshDeal = after.round !== before.round;
 
   if (freshDeal) {
-    // Casino order: player, dealer, player, dealer.
-    const [p1, p2] = newPlayer;
+    // Casino order: one card to each spot (right to left), the dealer's up-card,
+    // a second card to each spot, then the dealer's hole card.
+    const firsts = newPlayer.filter((p) => p.index === 0).map((p) => p.id);
+    const seconds = newPlayer.filter((p) => p.index === 1).map((p) => p.id);
     const [d1, d2] = newDealer;
-    for (const id of [p1?.id, d1, p2?.id, d2]) if (id) place(id, t.dealGap);
+    for (const id of [...firsts, d1, ...seconds, d2]) if (id) place(id, t.dealGap);
   } else {
     // Player cards first. Sorting by position in the hand means that on a
     // split the card sliding to the new hand moves before new cards arrive.
     newPlayer.sort((a, b) => a.index - b.index || a.hand - b.hand);
     for (const p of newPlayer) {
-      if (p.index === 0 && p.hand > 0) moved.push(p.id); // created by a split
+      if (p.moved) moved.push(p.id); // slid across by a split
       place(p.id, t.dealGap);
     }
   }

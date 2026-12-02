@@ -50,7 +50,8 @@ export class Shoe {
    */
   static stacked(topCards: Card[], numDecks = 6, rng: Rng = Math.random, penetration = 0.75): Shoe {
     const shoe = new Shoe(numDecks, penetration, rng);
-    shoe.cards = [...topCards, ...shoe.cards];
+    // Copies, so each stacked card is its own object (and gets its own ID).
+    shoe.cards = [...topCards.map((card) => ({ ...card })), ...shoe.cards];
     shoe.cutCardIndex = topCards.length + shoe.cutCardIndex;
     return shoe;
   }

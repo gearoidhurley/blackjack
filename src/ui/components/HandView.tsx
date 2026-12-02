@@ -30,8 +30,8 @@ export function HandView({ cards, totalText, bet, doubled, active, outcome, payo
       <div className="hand-total">{totalText}</div>
       <div className="hand-cards">
         {cards.map((item) => (
-          // The id includes the round and the card, so each new card gets a fresh
-          // element and its deal-in animation plays exactly once.
+          // Each card's own permanent ID: a new card gets a fresh element and its
+          // deal-in animation plays exactly once; cards already here are left alone.
           <PlayingCard key={item.id} card={item.card} faceDown={item.faceDown} moved={item.moved} />
         ))}
       </div>

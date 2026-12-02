@@ -26,3 +26,23 @@ export function createDeck(): Card[] {
   }
   return deck;
 }
+
+/**
+ * A card's own permanent ID, unique across the whole session.
+ *
+ * Every card that comes out of the shoe is its own object (the shoe builds
+ * fresh cards at each shuffle), so we give each object a number the first
+ * time it's asked for and remember it. The screen uses this to tell cards
+ * apart: a card keeps its ID wherever it moves (e.g. to a new hand on a
+ * split), so a card already on the table is never mistaken for a new one.
+ */
+const cardIds = new WeakMap<Card, number>();
+let nextCardId = 1;
+export function cardKey(card: Card): number {
+  let id = cardIds.get(card);
+  if (id === undefined) {
+    id = nextCardId++;
+    cardIds.set(card, id);
+  }
+  return id;
+}

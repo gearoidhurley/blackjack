@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Card } from '../../engine';
 import type { CardFace } from '../../settings/settings';
 import { traditionalImage, useCardFace } from '../cardFace';
@@ -17,7 +18,7 @@ interface Props {
 /**
  * One card. It has a front and a back glued together; turning it face down
  * rotates it 180°, so un-hiding the hole card plays a 3D flip. When the card
- * first appears it plays a "deal in" (or "split in") animation.
+ * first appears it plays a "deal in" (or "split in") animation, once.
  *
  * The front is either drawn with CSS ("Classic") or a picture from the
  * public-domain English-pattern deck ("Traditional").
@@ -26,8 +27,12 @@ export function PlayingCard({ card, faceDown, moved, still, face }: Props) {
   const pageFace = useCardFace();
   const style = face ?? pageFace;
   const suit = SUIT_SYMBOL[card.suit];
+  // How the card arrives is decided once, when it first appears, and never
+  // changes. (If the class changed later, e.g. from "split-in" to "deal-in"
+  // on the next action, the browser would play the animation again.)
+  const [entrance] = useState(still ? '' : moved ? 'split-in' : 'deal-in');
   return (
-    <div className={`card-slot ${still ? '' : moved ? 'split-in' : 'deal-in'}`}>
+    <div className={`card-slot ${entrance}`}>
       <div className={`card-inner ${faceDown ? 'face-down' : ''}`}>
         <div
           className={`card-face card-front ${style} ${isRed(card) ? 'red' : 'black'}`}

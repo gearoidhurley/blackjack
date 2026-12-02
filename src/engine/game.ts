@@ -21,6 +21,8 @@ export type Phase = 'betting' | 'insurance' | 'playerTurn' | 'roundOver';
 export type Outcome = 'blackjack' | 'win' | 'push' | 'lose' | 'bust';
 
 export interface PlayerHand {
+  /** Permanent ID for this hand (unique in the session), so the screen can follow it when hands are inserted by a split. */
+  id: number;
   cards: Card[];
   bet: number;
   doubled: boolean;
@@ -422,8 +424,9 @@ export class BlackjackGame {
   }
 }
 
+let nextHandId = 1;
 function newHand(cards: Card[], bet: number): PlayerHand {
-  return { cards, bet, doubled: false, fromSplit: false, splitAces: false, done: false, outcome: null, payout: 0 };
+  return { id: nextHandId++, cards, bet, doubled: false, fromSplit: false, splitAces: false, done: false, outcome: null, payout: 0 };
 }
 
 function isNatural(hand: PlayerHand): boolean {
