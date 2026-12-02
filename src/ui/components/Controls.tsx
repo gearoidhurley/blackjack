@@ -40,10 +40,22 @@ export function Controls({ game, play, busy = false }: Props) {
       <button className="btn" disabled={busy || !game.canStand()} onClick={() => play('stand')}>
         Stand
       </button>
-      <button className="btn" disabled={busy || !game.canDouble()} onClick={() => play('double')}>
+      {/* Double and Split stay available when you're short of chips: pressing
+          them asks whether to buy in more (or double for less). */}
+      <button
+        className="btn"
+        disabled={busy || !game.doubleAllowedByRules()}
+        onClick={() => play('double')}
+        title={game.doubleAllowedByRules() && !game.canDouble() ? 'Not enough chips: buy in more or double for less' : undefined}
+      >
         Double
       </button>
-      <button className="btn" disabled={busy || !game.canSplit()} onClick={() => play('split')}>
+      <button
+        className="btn"
+        disabled={busy || !game.splitAllowedByRules()}
+        onClick={() => play('split')}
+        title={game.splitAllowedByRules() && !game.canSplit() ? 'Not enough chips: buy in more to split' : undefined}
+      >
         Split
       </button>
     </div>

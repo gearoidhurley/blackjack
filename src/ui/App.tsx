@@ -14,6 +14,7 @@ import { useGame } from './useGame';
 import { speedOf } from './animation/schedule';
 import { SettingsPanel } from './components/SettingsPanel';
 import { BuyInDialog } from './components/BuyInDialog';
+import { ShortOfChipsDialog } from './components/ShortOfChipsDialog';
 import { CountPanel } from './components/CountPanel';
 import { TrainerReview } from './components/TrainerReview';
 import { TrainerScoreView } from './components/TrainerScoreView';
@@ -256,6 +257,16 @@ export function App() {
           </p>
         </section>
       </SettingsPanel>
+
+      {/* Double or split you can't cover: buy in on the spot, double for less, or cancel. */}
+      <ShortOfChipsDialog
+        action={g.shortOf}
+        shortBy={g.shortfall}
+        bankroll={game.bankroll}
+        onBuyIn={g.buyInAndPlay}
+        onDoubleForLess={g.doubleForLess}
+        onCancel={g.cancelShort}
+      />
 
       {/* First visit (or new session): must buy in. Otherwise: optional top-up. */}
       <BuyInDialog

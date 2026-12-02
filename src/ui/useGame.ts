@@ -26,6 +26,7 @@ import {
   type Action,
   type Decision,
   type HandReview,
+  type MidHandFunding,
 } from '../engine';
 import { effectiveUnit } from '../settings/trainerSettings';
 import { clearTrainerScore, loadTrainerScore, saveTrainerScore } from '../stats/trainerScore';
@@ -341,8 +342,15 @@ export function useGame(settings: Settings) {
     resetTrainerScore();
   };
 
-  /** Hit, stand, double, split or answer insurance, noting the decision for the trainer first. */
-  const play = (action: Action) => {
+  // ----- Short of chips to double or split: the popup -----
+  const [shortOf, setShortOf] = useState<'double' | 'split' | null>(null);
+
+  /**
+   * Hit, stand, double, split or answer insurance, noting the decision for the
+   * trainer first. Double or split without enough chips opens the popup
+   * instead; it calls back here with how you chose to pay (`funding`).
+   */
+  const play = (action: Action, funding?: MidHandFunding) => {
     if (busy) return;
     const dealerUp = game.dealerUpCard;
     if (!dealerUp) return;
@@ -359,20 +367,39 @@ export function useGame(settings: Settings) {
     }
     const hand = game.activeHand;
     if (!hand) return;
+    if (action === 'double' || action === 'split') {
+      const allowed = action === 'double' ? game.doubleAllowedByRules() : game.splitAllowedByRules();
+      if (!allowed) return;
+      if (!funding && game.shortfall > 0) {
+        setShortOf(action); // ask how to pay for it
+        return;
+      }
+    }
     decisions.current.push({
       cards: [...hand.cards],
       dealerUp,
       action,
-      canDouble: game.canDouble(),
-      canSplit: game.canSplit(),
+      // What the rules allow: short of chips you can always buy in (or double
+      // for less), so the trainer still expects the right double or split.
+      canDouble: game.doubleAllowedByRules(),
+      canSplit: game.splitAllowedByRules(),
       ...count,
     });
+    setShortOf(null);
     act((g) => {
       if (action === 'hit') g.hit();
       else if (action === 'stand') g.stand();
-      else if (action === 'double') g.double();
-      else g.split();
+      else if (action === 'double') g.double(funding);
+      else g.split(funding);
     });
+  };
+
+  /** From the popup: buy in this many chips, then double or split. */
+  const buyInAndPlay = (amount: number): string | null => {
+    if (!shortOf) return null;
+    if (game.bankroll + amount < game.activeHand!.bet) return `You need at least ${Math.ceil(game.shortfall)} more.`;
+    play(shortOf, { buyIn: amount });
+    return null;
   };
 
   const canRebet = (times: 1 | 2) =>
@@ -400,6 +427,12 @@ export function useGame(settings: Settings) {
     showSpot: game.playerHands.length === 0 || betStarted,
     deal,
     play,
+    /** Double or split you couldn't cover: the popup is open for this play (or null). */
+    shortOf,
+    shortfall: game.shortfall,
+    buyInAndPlay,
+    doubleForLess: () => play('double', { forLess: true }),
+    cancelShort: () => setShortOf(null),
     /** The dealer is shuffling a fresh shoe (shown briefly between hands). */
     shuffling,
     /** The trainer's review of the last hand: shown after it, until you start your next bet. */

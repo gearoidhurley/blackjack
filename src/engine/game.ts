@@ -46,6 +46,17 @@ export interface GameOptions {
   totalBoughtIn?: number;
 }
 
+/**
+ * How a double or split is paid for when your bankroll can't cover it:
+ * buy in more chips on the spot, or (doubles only) double for less.
+ */
+export interface MidHandFunding {
+  /** Chips to buy in first; must bring the bankroll up to what's needed. */
+  buyIn?: number;
+  /** Double with whatever's left in the bankroll (doubles only). */
+  forLess?: boolean;
+}
+
 /** The split-ace table rules. */
 export type SplitAceRules = Pick<Rules, 'hitSplitAces' | 'resplitAces'>;
 
@@ -241,16 +252,23 @@ export class BlackjackGame {
     return this.phase === 'playerTurn';
   }
 
-  canDouble(): boolean {
+  /** Do the table rules allow a double right now (ignoring whether you can afford it)? */
+  doubleAllowedByRules(): boolean {
     const hand = this.activeHand;
     if (this.phase !== 'playerTurn' || !hand) return false;
     if (hand.cards.length !== 2) return false;
     if (hand.splitAces && !this.rules.hitSplitAces) return false;
     if (hand.fromSplit && !this.rules.doubleAfterSplit) return false;
-    return this.bankroll >= hand.bet;
+    return true;
   }
 
-  canSplit(): boolean {
+  /** Allowed by the rules and you can cover it from your bankroll. */
+  canDouble(): boolean {
+    return this.doubleAllowedByRules() && this.bankroll >= this.activeHand!.bet;
+  }
+
+  /** Do the table rules allow a split right now (ignoring whether you can afford it)? */
+  splitAllowedByRules(): boolean {
     const hand = this.activeHand;
     if (this.phase !== 'playerTurn' || !hand) return false;
     if (hand.cards.length !== 2) return false;
@@ -259,7 +277,19 @@ export class BlackjackGame {
     if (cardValue(a) !== cardValue(b)) return false;
     if (this.playerHands.length >= this.rules.maxHands) return false;
     if (hand.splitAces && !this.rules.resplitAces) return false;
-    return this.bankroll >= hand.bet;
+    return true;
+  }
+
+  /** Allowed by the rules and you can cover it from your bankroll. */
+  canSplit(): boolean {
+    return this.splitAllowedByRules() && this.bankroll >= this.activeHand!.bet;
+  }
+
+  /** How many more chips you'd need to double or split the hand being played (0 = you can cover it). */
+  get shortfall(): number {
+    const hand = this.activeHand;
+    if (this.phase !== 'playerTurn' || !hand) return 0;
+    return Math.max(0, hand.bet - this.bankroll);
   }
 
   // ---------- Actions ----------
@@ -330,21 +360,27 @@ export class BlackjackGame {
     this.advanceToNextHand();
   }
 
-  /** Double the bet, take exactly one more card, and the hand is finished. */
-  double(): void {
-    if (!this.canDouble()) throw new Error('Cannot double now');
+  /**
+   * Double the bet, take exactly one more card, and the hand is finished.
+   * Short of chips? Pass { buyIn } to buy in more first, or { forLess: true }
+   * to double with whatever you have left.
+   */
+  double(funding: MidHandFunding = {}): void {
+    if (!this.doubleAllowedByRules()) throw new Error('Cannot double now');
     const hand = this.activeHand!;
-    this.bankroll -= hand.bet;
-    hand.bet *= 2;
+    const stake = this.fundMidHand(hand.bet, funding);
+    this.bankroll -= stake;
+    hand.bet += stake;
     hand.doubled = true;
     hand.cards.push(this.shoe.draw());
     this.advanceToNextHand();
   }
 
-  /** Split a pair into two hands, each with the original bet. */
-  split(): void {
-    if (!this.canSplit()) throw new Error('Cannot split now');
+  /** Split a pair into two hands, each with the original bet. Short of chips? Pass { buyIn }. */
+  split(funding: Pick<MidHandFunding, 'buyIn'> = {}): void {
+    if (!this.splitAllowedByRules()) throw new Error('Cannot split now');
     const hand = this.activeHand!;
+    this.fundMidHand(hand.bet, funding);
     const aces = hand.cards[0].rank === 'A';
     this.bankroll -= hand.bet;
 
@@ -360,6 +396,33 @@ export class BlackjackGame {
   }
 
   // ---------- Internals ----------
+
+  /**
+   * Make sure a double or split of `needed` chips can be paid for, and return
+   * the stake to add. Everything is checked before anything changes.
+   *  - No funding: you must already have the chips.
+   *  - buyIn: chips bought in mid-hand. This is the ONLY way to buy in during
+   *    a hand. They count in the session's total bought in.
+   *  - forLess: the stake is whatever is left in the bankroll.
+   */
+  private fundMidHand(needed: number, { buyIn, forLess }: MidHandFunding): number {
+    if (buyIn !== undefined) {
+      if (!Number.isFinite(buyIn) || buyIn <= 0) throw new Error('Buy-in must be a positive amount');
+      if (this.bankroll + buyIn < needed) throw new Error(`You need at least ${needed - this.bankroll} more`);
+      this.bankroll += buyIn;
+      this.totalBoughtIn += buyIn;
+      // Chips you bought aren't winnings: the round's result leaves them out.
+      this.bankrollAtRoundStart += buyIn;
+      return needed;
+    }
+    if (forLess) {
+      const stake = Math.min(needed, this.bankroll);
+      if (stake <= 0) throw new Error('No chips left to double with');
+      return stake;
+    }
+    if (this.bankroll < needed) throw new Error('Not enough chips');
+    return needed;
+  }
 
   /** The dealer checks the hole card for blackjack (only possible with an ace or ten showing). */
   private afterPeek(): void {
