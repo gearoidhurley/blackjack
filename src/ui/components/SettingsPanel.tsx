@@ -368,8 +368,9 @@ function TrainerSection({ settings, onChange, tableMinimum }: TrainerProps) {
         <span className="switch-text">Review each hand</span>
       </label>
       <p className="settings-hint">
-        After each hand: your decisions checked against basic strategy for this table&rsquo;s rules (plus count plays
-        when the count is on), and your bet checked against the betting ramp below.
+        After each hand you made a mistake in: your decisions checked against basic strategy for this table&rsquo;s
+        rules plus count plays at the true count of each decision, and (with the count on) your bet checked against
+        the betting ramp below. Perfect hands show nothing.
       </p>
 
       <form className="limits-form trainer-form" onSubmit={submit} noValidate>
