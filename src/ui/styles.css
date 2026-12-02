@@ -765,6 +765,11 @@ button {
   }
 }
 
+/* Chips in the betting circle and in your stack arrive by flying, not dropping. */
+.chip-in-stack.landed {
+  animation: none;
+}
+
 /* Losing chips are swept to the dealer... */
 .chips-lost {
   animation: chips-lost calc(650ms * var(--speed, 1)) calc(250ms * var(--speed, 1)) ease-in forwards;
@@ -1523,4 +1528,72 @@ dialog.buy-in::backdrop {
   margin: 0;
   font-size: 13px;
   color: var(--bad);
+}
+
+/* =====================================================================
+   Your chips (bottom-left of the table) and chips flying to the circle.
+   ===================================================================== */
+.chip-tray {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: clamp(8px, 2vh, 18px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.chip-tray-columns {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  min-height: 42px;
+}
+
+.chip-tray-empty {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(226, 194, 107, 0.35);
+}
+
+.chip-tray-label {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Flying chips are drawn above everything, positioned on the screen itself. */
+.chip-flights {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.flying-chip {
+  position: fixed;
+  line-height: 0;
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.45));
+  will-change: transform;
+}
+
+/* On small phones the label goes, and the stack sits a little tighter. */
+@media (max-width: 420px), (max-height: 500px) and (orientation: landscape) {
+  .chip-tray-label {
+    display: none;
+  }
+
+  .chip-tray-columns {
+    min-height: 0;
+  }
+}
+
+/* Three or four split hands fill a phone's table: your chip stack steps aside until the hand is over. */
+@media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
+  .table:has(.hands-3, .hands-4) .chip-tray {
+    display: none;
+  }
 }

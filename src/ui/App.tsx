@@ -1,11 +1,12 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { RANKS, SUITS } from '../engine';
 import { CardFaceContext, traditionalImage } from './cardFace';
 import type { Card } from '../engine';
 import { cardId, dealerSlot, playerSlot } from './animation/schedule';
 import { useAnimatedNumber } from './animation/useAnimatedNumber';
 import { BetPanel } from './components/BetPanel';
-import { ChipStack } from './components/Chip';
+import { ChipTray, SpotPile } from './components/Chip';
+import { ChipFlights } from './components/ChipFlights';
 import { Controls } from './components/Controls';
 import { HandView, type CardItem } from './components/HandView';
 import { describeTotal, formatChips } from './format';
@@ -31,7 +32,12 @@ export function App() {
   }, [settings.cardFace]);
   const { game, bet, busy, timing } = g;
   const round = game.roundNumber;
-  const shownBankroll = useAnimatedNumber(g.displayBankroll, Math.round(700 * speedOf(timing)));
+  // Chip moves tick the number quickly; hand results count up more slowly.
+  const countMs = g.chips.moving ? timing.chipFly : Math.round(700 * speedOf(timing));
+  const shownBankroll = useAnimatedNumber(g.displayBankroll, countMs);
+  // Your chip stack and the betting circle's pile: where flying chips start and end.
+  const trayRef = useRef<HTMLDivElement>(null);
+  const pileRef = useRef<HTMLDivElement>(null);
 
   /** Turn engine cards into what's on the table right now: only cards whose moment has come. */
   const toItems = (cards: Card[], slot: (i: number) => string, faceDownAt = -1): CardItem[] =>
@@ -45,8 +51,11 @@ export function App() {
   /** Cards that have landed and are face up, used for the total shown above a hand. */
   const counted = (items: CardItem[]) => items.filter((it) => g.hasLanded(it.id) && !it.faceDown).map((it) => it.card);
 
+  // Once you start your next bet, last hand's cards and result are cleared away.
+  const newBetStarted = g.showSpot && game.playerHands.length > 0;
+
   // Dealer: the hole card (index 1) stays face down until its flip time.
-  const dealerItems = toItems(game.dealerCards, dealerSlot, g.holeFaceDown ? 1 : -1);
+  const dealerItems = newBetStarted ? [] : toItems(game.dealerCards, dealerSlot, g.holeFaceDown ? 1 : -1);
   const dealerCounted = counted(dealerItems).filter((_, i) => i === 0 || g.holeCounted);
   const dealerTotal = describeTotal(dealerCounted, { finished: g.holeCounted });
 
@@ -125,11 +134,11 @@ export function App() {
           </div>
         )}
 
-        <RoundMessage net={game.lastRoundNet} visible={settled} insurance={game.insuranceResult} busy={busy} />
+        <RoundMessage net={game.lastRoundNet} visible={settled && !newBetStarted} insurance={newBetStarted ? null : game.insuranceResult} busy={busy} />
 
         <section className="player-area">
-          <div className={`player-hands hands-${game.playerHands.length}`}>
-            {game.playerHands.length > 0 ? (
+          <div className={`player-hands hands-${g.showSpot ? 0 : game.playerHands.length}`}>
+            {!g.showSpot ? (
               game.playerHands.map((hand, h) => {
                 const items = toItems(hand.cards, (i) => playerSlot(h, i));
                 return (
@@ -149,20 +158,31 @@ export function App() {
                 );
               })
             ) : (
-              // Before the first deal: an empty betting circle showing your chips.
-              <div className="bet-spot">{bet > 0 && <ChipStack amount={bet} />}</div>
+              // Between hands: the betting circle with the chips you've put in it.
+              <div className="bet-spot">
+                <SpotPile chips={g.chips.onSpot} pileRef={pileRef} />
+              </div>
             )}
           </div>
           <div className="area-label">You</div>
         </section>
+
+        {!g.needsBuyIn && <ChipTray amount={g.displayBankroll} trayRef={trayRef} />}
       </main>
+
+      <ChipFlights flights={g.chips.flying} duration={timing.chipFly} stack={trayRef} pile={pileRef} />
 
       <footer className="footer">
         {g.needsBuyIn ? null : g.betting && !busy ? (
           <BetPanel
             game={game}
             bet={bet}
+            moving={g.chips.moving}
+            lastBet={g.lastBet}
+            canRebet={g.canRebet}
+            fromRebet={g.fromRebet}
             onAddChip={g.addChip}
+            onRebet={g.rebet}
             onClear={g.clearBet}
             onDeal={g.deal}
             onBuyIn={() => setBuyInOpen(true)}

@@ -2,11 +2,14 @@
 // The data is checked carefully when loading: it could be missing, from an
 // older version, or edited by hand.
 import { DEFAULT_RULES } from '../engine';
+import { CHIP_VALUES, type ChipValue } from '../ui/chips';
 import { browserStorage, readJsonObject, removeKey, writeJson, type ReadStorage, type WriteStorage } from '../storage';
 
 export interface SavedSession {
   bankroll: number;
   lastBet: number;
+  /** The chips that made up the last bet, in the order placed (for Rebet). */
+  lastBetChips?: ChipValue[];
   /** Everything bought in this session. */
   totalBoughtIn: number;
 }
@@ -16,11 +19,24 @@ export const SESSION_KEY = 'blackjack.session.v1';
 export function loadSession(storage: ReadStorage | undefined = browserStorage()): SavedSession | null {
   const data = readJsonObject(SESSION_KEY, storage);
   if (!data) return null;
-  const { bankroll, lastBet, totalBoughtIn } = data;
+  const { bankroll, lastBet, totalBoughtIn, lastBetChips } = data;
   if (!isNonNegativeNumber(bankroll) || !isNonNegativeNumber(lastBet)) return null;
   // Saves from before buy-ins existed have no total: everyone started with 1,000 then.
   const boughtIn = isNonNegativeNumber(totalBoughtIn) ? totalBoughtIn : DEFAULT_RULES.startingBankroll;
-  return { bankroll, lastBet, totalBoughtIn: boughtIn };
+  const session: SavedSession = { bankroll, lastBet, totalBoughtIn: boughtIn };
+  // The chip list is only trusted if every chip is real and they add up to the last bet.
+  if (isChipList(lastBetChips) && lastBetChips.reduce((a, b) => a + b, 0) === lastBet) {
+    session.lastBetChips = lastBetChips;
+  }
+  return session;
+}
+
+function isChipList(value: unknown): value is ChipValue[] {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every((v) => (CHIP_VALUES as readonly unknown[]).includes(v))
+  );
 }
 
 export function saveSession(session: SavedSession, storage: WriteStorage | undefined = browserStorage()): void {

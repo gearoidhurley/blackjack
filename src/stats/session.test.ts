@@ -23,6 +23,22 @@ describe('saved session', () => {
     expect(loadSession(storage)).toEqual({ bankroll: 1255, lastBet: 85, totalBoughtIn: 1000 });
   });
 
+  it('remembers the chips that made up the last bet, for Rebet', () => {
+    const storage = fakeStorage();
+    saveSession({ bankroll: 940, lastBet: 60, lastBetChips: [25, 25, 5, 5], totalBoughtIn: 1000 }, storage);
+    expect(loadSession(storage)?.lastBetChips).toEqual([25, 25, 5, 5]);
+  });
+
+  it("drops a chip list that's damaged or doesn't add up to the last bet", () => {
+    const bad = [[25, 25], [25, 25, 7, 3], 'lots', []];
+    for (const lastBetChips of bad) {
+      const storage = fakeStorage({
+        [SESSION_KEY]: JSON.stringify({ bankroll: 940, lastBet: 60, lastBetChips, totalBoughtIn: 1000 }),
+      });
+      expect(loadSession(storage)).toEqual({ bankroll: 940, lastBet: 60, totalBoughtIn: 1000 });
+    }
+  });
+
   it('returns null when nothing is saved', () => {
     expect(loadSession(fakeStorage())).toBeNull();
   });
