@@ -1815,10 +1815,16 @@ dialog.buy-in::backdrop {
   gap: 6px;
 }
 
-.review-perfect {
-  color: var(--good);
+.review-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(255, 215, 0, 0.18);
+  color: var(--gold, #f5c542);
+  font-size: 0.8em;
   font-weight: 700;
-  font-size: 16px;
+  vertical-align: 1px;
 }
 
 .review-mistake {
@@ -1827,14 +1833,6 @@ dialog.buy-in::backdrop {
 
 .review-mistake::marker {
   color: var(--bad);
-}
-
-.review-good {
-  color: var(--good);
-}
-
-.review-note {
-  color: var(--muted);
 }
 
 /* Narrower screens (phones, tablets upright): the review sits across the top

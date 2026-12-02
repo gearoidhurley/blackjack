@@ -17,9 +17,7 @@ export const EMPTY_SCORE: TrainerScore = { decisions: 0, correctDecisions: 0, be
 /** The score after adding one hand's review. */
 export function addToScore(score: TrainerScore, review: HandReview): TrainerScore {
   const mistakes = { ...score.mistakes };
-  for (const line of [...review.mistakes, ...review.countPlays]) {
-    if (line.mistake) mistakes[line.mistake] = (mistakes[line.mistake] ?? 0) + 1;
-  }
+  for (const line of review.mistakes) mistakes[line.mistake] = (mistakes[line.mistake] ?? 0) + 1;
   const judged = review.bet.judged && review.bet.check;
   return {
     decisions: score.decisions + review.decisions,

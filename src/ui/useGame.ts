@@ -172,7 +172,8 @@ export function useGame(settings: Settings) {
       startTrueCount: start.trueCount,
       ramp: { unit: effectiveUnit(settings.betUnit, start.minBet), maxUnits: settings.betSpread },
     });
-    setReview(result);
+    // Only mistakes are shown: a perfect hand gets no panel at all.
+    setReview(result.hasMistakes ? result : null);
     const score = addToScore(trainerScore, result);
     setTrainerScore(score);
     saveTrainerScore(score);
@@ -314,7 +315,8 @@ export function useGame(settings: Settings) {
     if (busy) return;
     const dealerUp = game.dealerUpCard;
     if (!dealerUp) return;
-    const trueCount = settings.showCount ? game.trueCount : null;
+    // The game always tracks the count, so count plays are judged even with the count panel hidden.
+    const trueCount = game.trueCount;
     if (action === 'insurance' || action === 'no-insurance') {
       if (game.phase !== 'insurance') return;
       const cards = [...game.playerHands[0].cards];
