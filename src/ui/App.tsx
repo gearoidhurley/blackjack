@@ -60,6 +60,8 @@ export function App() {
   const dealerTotal = describeTotal(dealerCounted, { finished: g.holeCounted });
 
   const settled = game.phase === 'roundOver' && !busy;
+  const betProblem = bet > 0 && !g.chips.moving ? game.betError(bet) : null;
+  const betHint = betProblem ?? (bet === 0 ? `Table minimum ${formatChips(game.rules.minBet)}` : '');
   const betweenHands = g.betting && !busy;
   // Up or down for the session. During a hand (and while its cards are still
   // landing) it stays at where you stood before the hand: a bet on the table
@@ -158,9 +160,16 @@ export function App() {
                 );
               })
             ) : (
-              // Between hands: the betting circle with the chips you've put in it.
-              <div className="bet-spot">
-                <SpotPile chips={g.chips.onSpot} pileRef={pileRef} />
+              // Between hands: the betting circle, your chips in it, and your stake in big numbers.
+              <div className="bet-spot-wrap">
+                <div className="bet-spot">
+                  <SpotPile chips={g.chips.onSpot} pileRef={pileRef} />
+                  <div className="bet-amount" aria-live="polite">
+                    Bet: {formatChips(g.chips.staked)}
+                  </div>
+                </div>
+                {/* Why Deal is greyed out, e.g. below the table minimum. */}
+                <div className={`bet-hint ${betProblem ? 'problem' : ''}`}>{betHint}</div>
               </div>
             )}
           </div>
@@ -178,11 +187,12 @@ export function App() {
             game={game}
             bet={bet}
             moving={g.chips.moving}
+            showRebetMenu={g.showRebetMenu}
             lastBet={g.lastBet}
             canRebet={g.canRebet}
-            fromRebet={g.fromRebet}
             onAddChip={g.addChip}
             onRebet={g.rebet}
+            onNewBet={g.startNewBet}
             onClear={g.clearBet}
             onDeal={g.deal}
             onBuyIn={() => setBuyInOpen(true)}

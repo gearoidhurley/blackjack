@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import type { Flight } from '../animation/chipMotion';
-import { Chip } from './Chip';
+import { Chip, PILE_MAX } from './Chip';
 
 /** Size of a small chip (see .chip.small in styles.css) and the gap between chips in a pile. */
 const CHIP = 26;
@@ -22,7 +22,8 @@ function centre(el: Element | null): Point | null {
 function pileSpot(pile: Element | null, index: number): Point | null {
   if (!pile) return null;
   const r = pile.getBoundingClientRect();
-  return { x: r.left + r.width / 2, y: r.bottom - CHIP / 2 - index * PILE_STEP };
+  const level = Math.min(index, PILE_MAX - 1); // a full pile stops growing
+  return { x: r.left + r.width / 2, y: r.bottom - CHIP / 2 - level * PILE_STEP };
 }
 
 interface Props {

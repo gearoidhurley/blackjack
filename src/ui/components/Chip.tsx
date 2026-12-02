@@ -46,8 +46,8 @@ export function ChipStack({ amount, label, stackClass = '' }: StackProps) {
   );
 }
 
-/** Taller than this and the pile just stops growing (the amount is written beside it). */
-export const PILE_MAX = 16;
+/** Taller than this and the pile just stops growing (the stake is written underneath). */
+export const PILE_MAX = 10;
 
 /**
  * The chips in the betting circle, exactly as placed (bottom first). The pile
@@ -55,18 +55,14 @@ export const PILE_MAX = 16;
  */
 export function SpotPile({ chips, pileRef }: { chips: ChipValue[]; pileRef: Ref<HTMLDivElement> }) {
   const shown = chips.slice(0, PILE_MAX);
-  const amount = chips.reduce((a, b) => a + b, 0);
   return (
-    <div className="chip-stack-wrap spot-pile">
-      <div ref={pileRef} className="chip-stack" style={{ height: 26 + Math.max(0, shown.length - 1) * 4 }}>
-        {shown.map((value, i) => (
-          // No drop-in here: these chips arrive by flying in.
-          <span key={i} className="chip-in-stack landed" style={{ bottom: i * 4 }}>
-            <Chip value={value} small />
-          </span>
-        ))}
-      </div>
-      {amount > 0 && <span className="chip-stack-label">{formatChips(amount)}</span>}
+    <div ref={pileRef} className="chip-stack spot-pile" style={{ height: 26 + Math.max(0, shown.length - 1) * 4 }}>
+      {shown.map((value, i) => (
+        // No drop-in here: these chips arrive by flying in.
+        <span key={i} className="chip-in-stack landed" style={{ bottom: i * 4 }}>
+          <Chip value={value} small />
+        </span>
+      ))}
     </div>
   );
 }

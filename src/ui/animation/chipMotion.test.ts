@@ -75,6 +75,25 @@ describe('the bankroll shown while chips move', () => {
   });
 });
 
+describe('the stake shown on the betting spot', () => {
+  const placed = queueChips([25, 5, 5], 0, [], T, 1); // leave at 0, 100, 200
+
+  it('goes up as each chip sets off, matching the bankroll going down', () => {
+    for (const [now, stake] of [[-1, 0], [0, 25], [150, 30], [10_000, 35]] as const) {
+      const p = chipPicture(placed, [], now);
+      expect(p.staked).toBe(stake);
+      expect(p.staked).toBe(p.awayFromStack); // nothing is lost in between
+    }
+  });
+
+  it('goes down as each chip lifts off on its way home', () => {
+    const back = returnChips(placed, 10_000, T, 10); // leave at 10000, 10100, 10200
+    expect(chipPicture([], back, 9_999).staked).toBe(35);
+    expect(chipPicture([], back, 10_000).staked).toBe(30); // top 5 lifted off
+    expect(chipPicture([], back, 10_200).staked).toBe(0);
+  });
+});
+
 describe('Rebet', () => {
   const last: ChipValue[] = [25, 25, 5, 5];
 

@@ -8,35 +8,40 @@ interface Props {
   bet: number;
   /** Chips are still flying: Deal and Clear wait for them to land. */
   moving: boolean;
-  /** Last hand's bet, for the Rebet buttons (0 = none yet). */
+  /** After a hand, before your next bet: offer New bet / Rebet / Rebet x2. */
+  showRebetMenu: boolean;
+  /** Last hand's bet, for the Rebet button. */
   lastBet: number;
   canRebet: (times: 1 | 2) => boolean;
-  /** The chips in the circle came from Rebet, so Clear reads "New bet". */
-  fromRebet: boolean;
   onAddChip: (value: ChipValue) => void;
   onRebet: (times: 1 | 2) => void;
+  onNewBet: () => void;
   onClear: () => void;
   onDeal: () => void;
   onBuyIn: () => void;
 }
 
-/** Shown between rounds: build a bet from chips (or Rebet), then deal. */
+/**
+ * Shown between rounds. Right after a hand: the chips plus New bet / Rebet.
+ * Once you start betting (any of those, or a chip), the menu closes and it's
+ * just your chips, Clear and Deal.
+ */
 export function BetPanel(props: Props) {
-  const { game, bet, moving, lastBet, canRebet, fromRebet, onAddChip, onRebet, onClear, onDeal, onBuyIn } = props;
+  const { game, bet, moving, showRebetMenu, lastBet, canRebet } = props;
   const { minBet } = game.rules;
 
   if (game.bankroll < minBet && bet === 0) {
     return (
       <div className="bet-panel">
         <p className="prompt">You're out of chips.</p>
-        <button className="btn primary" onClick={onBuyIn}>
+        <button className="btn primary" onClick={props.onBuyIn}>
           Buy in more
         </button>
       </div>
     );
   }
 
-  const error = game.betError(bet);
+  const ready = bet > 0 && !moving && game.betError(bet) === null;
   const cantCover = "You can't cover that bet right now";
   return (
     <div className="bet-panel">
@@ -46,7 +51,7 @@ export function BetPanel(props: Props) {
             key={value}
             className="chip-button"
             disabled={!canAddChip(bet, value, game.bankroll, game.rules)}
-            onClick={() => onAddChip(value)}
+            onClick={() => props.onAddChip(value)}
             aria-label={`Add ${value} chip`}
           >
             <Chip value={value} />
@@ -54,16 +59,16 @@ export function BetPanel(props: Props) {
         ))}
       </div>
 
-      {/* Say why Deal is greyed out, e.g. after the minimum was raised. */}
-      {bet > 0 && !moving && error && <p className="bet-hint">{error}</p>}
       <div className="controls">
-        {bet === 0 && lastBet > 0 ? (
-          // Empty circle after a hand: put last hand's chips back out.
+        {showRebetMenu ? (
           <>
+            <button className="btn" onClick={props.onNewBet}>
+              New bet
+            </button>
             <button
               className="btn primary"
               disabled={!canRebet(1)}
-              onClick={() => onRebet(1)}
+              onClick={() => props.onRebet(1)}
               title={canRebet(1) ? 'Same chips as last hand' : cantCover}
             >
               Rebet {formatChips(lastBet)}
@@ -71,7 +76,7 @@ export function BetPanel(props: Props) {
             <button
               className="btn"
               disabled={!canRebet(2)}
-              onClick={() => onRebet(2)}
+              onClick={() => props.onRebet(2)}
               title={canRebet(2) ? 'Last hand’s chips, twice' : cantCover}
             >
               Rebet ×2
@@ -79,10 +84,11 @@ export function BetPanel(props: Props) {
           </>
         ) : (
           <>
-            <button className="btn" disabled={bet === 0 || moving} onClick={onClear}>
-              {fromRebet ? 'New bet' : 'Clear'}
+            <button className="btn" disabled={bet === 0 || moving} onClick={props.onClear}>
+              Clear
             </button>
-            <button className="btn primary" disabled={error !== null || moving} onClick={onDeal}>
+            {/* Greyed out until the bet is within the table limits and the chips have landed. */}
+            <button className="btn primary" disabled={!ready} onClick={props.onDeal}>
               {bet > 0 ? `Deal ${formatChips(bet)}` : 'Tap chips to bet'}
             </button>
           </>

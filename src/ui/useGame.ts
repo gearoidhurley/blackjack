@@ -113,9 +113,11 @@ export function useGame(settings: Settings) {
   const betting = game.phase === 'betting' || game.phase === 'roundOver';
   const [placed, setPlaced] = useState<ChipMove[]>([]); // the bet being built, in order
   const [returning, setReturning] = useState<ChipMove[]>([]); // chips on their way home after Clear
-  const [fromRebet, setFromRebet] = useState(false);
-  /** After a hand, the old cards stay until you start your next bet. */
-  const [spotOpen, setSpotOpen] = useState(false);
+  /**
+   * Have you started your next bet (a chip, Rebet or New bet)? Until then,
+   * last hand's cards and result stay up with the New bet / Rebet menu.
+   */
+  const [betStarted, setBetStarted] = useState(false);
   const nextChipId = useRef(1);
   const [now, setNow] = useState(() => performance.now());
 
@@ -191,7 +193,7 @@ export function useGame(settings: Settings) {
       nextChipId.current += moves.length;
       return [...prev, ...moves];
     });
-    setSpotOpen(true);
+    setBetStarted(true);
     setNow(t);
   };
 
@@ -201,14 +203,17 @@ export function useGame(settings: Settings) {
       const soFar = sumChips(prev.map((m) => m.value));
       return canAddChip(soFar, value, game.bankroll, game.rules) ? [value] : null;
     });
-    setFromRebet(false);
   };
 
   /** Rebet (times 1) or Rebet x2: last hand's exact chips, in the same order. */
   const rebet = (times: 1 | 2) => {
     if (!betting || busy || bet > 0) return;
     sendChips((prev) => (prev.length > 0 ? null : rebetChips(lastChips, times, game.bankroll, game.rules)));
-    setFromRebet(true);
+  };
+
+  /** New bet: clear last hand away and start from an empty circle. */
+  const startNewBet = () => {
+    if (betting && !busy) setBetStarted(true);
   };
 
   /** Clear / New bet: the chips go back to your stack. */
@@ -219,7 +224,6 @@ export function useGame(settings: Settings) {
     nextChipId.current += back.length;
     setReturning(back);
     setPlaced([]);
-    setFromRebet(false);
     setNow(t);
   };
 
@@ -232,8 +236,7 @@ export function useGame(settings: Settings) {
     // The chips now belong to the hand on the table.
     setPlaced([]);
     setReturning([]);
-    setFromRebet(false);
-    setSpotOpen(false);
+    setBetStarted(false);
   };
 
   /** End this session: clear the bankroll, fresh shoe, and ask for a new buy-in. */
@@ -248,8 +251,7 @@ export function useGame(settings: Settings) {
     setLastChips([]);
     setPlaced([]);
     setReturning([]);
-    setFromRebet(false);
-    setSpotOpen(false);
+    setBetStarted(false);
   };
 
   const canRebet = (times: 1 | 2) =>
@@ -268,11 +270,13 @@ export function useGame(settings: Settings) {
     canRebet,
     /** What last hand's bet was (0 = none yet). */
     lastBet: sumChips(lastChips),
-    fromRebet,
+    startNewBet,
+    /** Between hands, before you've started your next bet: show New bet / Rebet. */
+    showRebetMenu: betting && !busy && !betStarted && bet === 0 && lastChips.length > 0,
     /** Where every chip is right now: in the circle, or in the air. */
     chips,
     /** Show the betting circle (rather than last hand's cards). */
-    showSpot: game.playerHands.length === 0 || spotOpen,
+    showSpot: game.playerHands.length === 0 || betStarted,
     deal,
     buyIn,
     needsBuyIn,

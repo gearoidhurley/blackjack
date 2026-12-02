@@ -88,6 +88,11 @@ export interface ChipPicture {
   flying: Flight[];
   /** Chips that have left your stack and aren't back yet: the bankroll shows this much less. */
   awayFromStack: number;
+  /**
+   * The stake shown on the betting spot: chips that have set off for the
+   * circle and haven't started back. Stake + bankroll shown always add up.
+   */
+  staked: number;
   /** Is any chip still waiting or moving? (Deal waits for this.) */
   moving: boolean;
 }
@@ -117,6 +122,10 @@ export function chipPicture(placed: readonly ChipMove[], returning: readonly Chi
     sumChips(placed.filter((m) => m.leaveAt <= now).map((m) => m.value)) +
     sumChips(returning.filter((m) => m.landAt > now).map((m) => m.value));
 
+  const staked =
+    sumChips(placed.filter((m) => m.leaveAt <= now).map((m) => m.value)) +
+    sumChips(stillOnSpot.map((m) => m.value));
+
   const moving = [...placed, ...returning].some((m) => m.landAt > now);
-  return { onSpot, flying, awayFromStack, moving };
+  return { onSpot, flying, awayFromStack, staked, moving };
 }
