@@ -9,7 +9,8 @@ import { ChipStack } from './components/Chip';
 import { Controls } from './components/Controls';
 import { HandView, type CardItem } from './components/HandView';
 import { describeTotal, formatChips } from './format';
-import { TIMING, useGame } from './useGame';
+import { useGame } from './useGame';
+import { speedOf } from './animation/schedule';
 import { SettingsPanel } from './components/SettingsPanel';
 import { BuyInDialog } from './components/BuyInDialog';
 import { CountPanel } from './components/CountPanel';
@@ -28,9 +29,9 @@ export function App() {
     if (settings.cardFace !== 'traditional') return;
     for (const suit of SUITS) for (const rank of RANKS) new Image().src = traditionalImage({ rank, suit });
   }, [settings.cardFace]);
-  const { game, bet, busy } = g;
+  const { game, bet, busy, timing } = g;
   const round = game.roundNumber;
-  const shownBankroll = useAnimatedNumber(g.displayBankroll, TIMING.cardDuration > 0 ? 700 : 0);
+  const shownBankroll = useAnimatedNumber(g.displayBankroll, Math.round(700 * speedOf(timing)));
 
   /** Turn engine cards into what's on the table right now: only cards whose moment has come. */
   const toItems = (cards: Card[], slot: (i: number) => string, faceDownAt = -1): CardItem[] =>
@@ -71,8 +72,10 @@ export function App() {
 
   // Hand animation timings come from one place (schedule.ts) so CSS and code agree.
   const motionVars = {
-    '--card-ms': `${TIMING.cardDuration}ms`,
-    '--flip-ms': `${TIMING.flipDuration}ms`,
+    '--card-ms': `${timing.cardDuration}ms`,
+    '--flip-ms': `${timing.flipDuration}ms`,
+    // Other CSS animations (chips, result badges) scale with this: 1, 0.5 or 0.
+    '--speed': speedOf(timing),
   } as CSSProperties;
 
   return (

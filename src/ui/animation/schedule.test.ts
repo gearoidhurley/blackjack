@@ -1,9 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { rigged } from '../../engine/__tests__/helpers';
-import { buildSchedule, cardId, dealerSlot, NO_MOTION, playerSlot, snapshot, type Timing } from './schedule';
+import {
+  buildSchedule,
+  cardId,
+  chooseTiming,
+  DEFAULT_TIMING,
+  dealerSlot,
+  NO_MOTION,
+  playerSlot,
+  snapshot,
+  speedOf,
+  type Timing,
+} from './schedule';
 
 // Round numbers make the expected times easy to check by eye.
-const T: Timing = { dealGap: 100, dealerGap: 500, cardDuration: 300, flipDuration: 400, resultPause: 50 };
+const T: Timing = { dealGap: 100, dealerGap: 500, cardDuration: 300, flipDuration: 400, resultPause: 50, chipFly: 200, chipGap: 50 };
 
 describe('animation timeline', () => {
   it('opening deal goes player, dealer, player, dealer', () => {
@@ -84,5 +95,25 @@ describe('animation timeline', () => {
     game.stand();
     const s = buildSchedule(before, snapshot(game), NO_MOTION);
     expect(s.totalMs).toBe(0);
+  });
+});
+
+describe('animation speed', () => {
+  it('normal speed by default', () => {
+    expect(chooseTiming({ reduceMotion: false, fast: false })).toEqual(DEFAULT_TIMING);
+  });
+
+  it('Fast animations halves every timing, cards and chips alike', () => {
+    const fast = chooseTiming({ reduceMotion: false, fast: true });
+    for (const key of Object.keys(DEFAULT_TIMING) as (keyof Timing)[]) {
+      expect(fast[key]).toBe(Math.round(DEFAULT_TIMING[key] / 2));
+    }
+    expect(speedOf(fast)).toBe(0.5);
+  });
+
+  it("the device's reduce-motion setting wins over Fast animations", () => {
+    expect(chooseTiming({ reduceMotion: true, fast: true })).toEqual(NO_MOTION);
+    expect(chooseTiming({ reduceMotion: true, fast: false })).toEqual(NO_MOTION);
+    expect(speedOf(NO_MOTION)).toBe(0);
   });
 });

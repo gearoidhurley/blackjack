@@ -148,6 +148,24 @@ export function SettingsPanel({ open, onClose, settings, onChange, shoe, limitsN
           </p>
         </section>
 
+        <section className="settings-section">
+          <h3>Animations</h3>
+          <label className="switch">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={settings.fastAnimations}
+              onChange={(e) => onChange({ fastAnimations: e.target.checked })}
+            />
+            <span className="switch-track" aria-hidden="true" />
+            <span className="switch-text">Fast animations</span>
+          </label>
+          <p className="settings-hint">
+            Cards, chips and results move in half the time. If your device is set to reduce motion, everything is
+            instant either way.
+          </p>
+        </section>
+
         <TableLimitsSection
           key={open ? 'open' : 'closed'} // reset the boxes each time the panel opens
           saved={settings}

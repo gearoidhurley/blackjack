@@ -751,7 +751,7 @@ button {
 
 /* Chips drop onto a stack when added. */
 .chip-in-stack {
-  animation: chip-drop 220ms ease-out both;
+  animation: chip-drop calc(220ms * var(--speed, 1)) ease-out both;
 }
 
 @keyframes chip-drop {
@@ -767,7 +767,7 @@ button {
 
 /* Losing chips are swept to the dealer... */
 .chips-lost {
-  animation: chips-lost 650ms 250ms ease-in forwards;
+  animation: chips-lost calc(650ms * var(--speed, 1)) calc(250ms * var(--speed, 1)) ease-in forwards;
 }
 
 @keyframes chips-lost {
@@ -779,7 +779,7 @@ button {
 
 /* ...and winnings arrive from the dealer. */
 .chips-won {
-  animation: chips-won 650ms ease-out both;
+  animation: chips-won calc(650ms * var(--speed, 1)) ease-out both;
 }
 
 @keyframes chips-won {
@@ -796,7 +796,7 @@ button {
 /* Result badges and the round message pop in. */
 .hand-outcome,
 .round-message.show {
-  animation: pop-in 260ms ease-out both;
+  animation: pop-in calc(260ms * var(--speed, 1)) ease-out both;
 }
 
 @keyframes pop-in {

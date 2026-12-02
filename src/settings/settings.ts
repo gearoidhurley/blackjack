@@ -1,4 +1,4 @@
-// Player settings: card design, shoe setup and the counting panel.
+// Player settings: card design, shoe setup, the counting panel, animation speed and table limits.
 // Saved in the browser so they survive a refresh.
 import { browserStorage, readJsonObject, writeJson, type ReadStorage, type WriteStorage } from '../storage';
 import { isValidTableLimits } from './tableLimits';
@@ -22,6 +22,8 @@ export interface Settings {
   penetration: number;
   cardFace: CardFace;
   showCount: boolean;
+  /** Animations in half the time. */
+  fastAnimations: boolean;
   /** Table limits; changes apply from the next hand. */
   minBet: number;
   maxBet: number;
@@ -32,6 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   penetration: 0.75,
   cardFace: 'classic',
   showCount: false,
+  fastAnimations: false,
   minBet: 10,
   maxBet: 500,
 };
@@ -64,6 +67,7 @@ export function loadSettings(storage: ReadStorage | undefined = browserStorage()
         : d.penetration,
     cardFace: pick(CARD_FACES.some((f) => f.id === data.cardFace), data.cardFace, d.cardFace),
     showCount: pick(typeof data.showCount === 'boolean', data.showCount, d.showCount),
+    fastAnimations: pick(typeof data.fastAnimations === 'boolean', data.fastAnimations, d.fastAnimations),
     // The two limits only make sense together, so they're checked as a pair.
     ...(isValidTableLimits(data.minBet, data.maxBet)
       ? { minBet: data.minBet, maxBet: data.maxBet as number }

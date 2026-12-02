@@ -16,7 +16,7 @@ import { BlackjackGame, seededRng, Shoe } from '../engine';
 import type { Settings } from '../settings/settings';
 import { readDevOptions } from './devOptions';
 import { clearSession, loadSession, saveSession, type SavedSession } from '../stats/session';
-import { buildSchedule, DEFAULT_TIMING, EMPTY_SCHEDULE, NO_MOTION, snapshot, type Schedule } from './animation/schedule';
+import { buildSchedule, chooseTiming, EMPTY_SCHEDULE, snapshot, type Schedule } from './animation/schedule';
 import { canAddChip, maxAllowedBet } from './chips';
 
 /**
@@ -40,17 +40,17 @@ function createGame(settings: Settings, saved?: SavedSession | null): BlackjackG
 }
 
 /** Respect the device's "reduce motion" accessibility setting (or ?motion=off while developing). */
-export const TIMING =
+const REDUCE_MOTION: boolean =
   typeof window !== 'undefined' &&
   (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
-    readDevOptions(window.location.search, import.meta.env.DEV).noMotion)
-    ? NO_MOTION
-    : DEFAULT_TIMING;
+    readDevOptions(window.location.search, import.meta.env.DEV).noMotion) === true;
 
 export function useGame(settings: Settings) {
   const [game, setGame] = useState(() => createGame(settings, loadSession()));
   const [pendingBet, setPendingBet] = useState(() => loadSession()?.lastBet ?? settings.minBet);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
+  // Normal, fast, or instant (reduce motion). Worked out each render, so the setting applies at once.
+  const timing = chooseTiming({ reduceMotion: REDUCE_MOTION, fast: settings.fastAnimations });
 
   // ----- Animation clock -----
   const [schedule, setSchedule] = useState<Schedule>(EMPTY_SCHEDULE);
@@ -97,14 +97,14 @@ export function useGame(settings: Settings) {
   /** Has this card's moment arrived (so it should be on the table)? */
   const hasStarted = (id: string) => (schedule.delays[id] ?? -Infinity) <= elapsed;
   /** Has this card mostly landed (so it counts in the total shown)? */
-  const hasLanded = (id: string) => (schedule.delays[id] ?? -Infinity) + TIMING.cardDuration * 0.6 <= elapsed;
+  const hasLanded = (id: string) => (schedule.delays[id] ?? -Infinity) + timing.cardDuration * 0.6 <= elapsed;
   const isMoved = (id: string) => schedule.moved.includes(id);
 
   const flip = schedule.flipDelay;
   /** The hole card is drawn face down until its flip time. */
   const holeFaceDown = !game.holeCardRevealed || (flip !== null && elapsed < flip);
   /** The dealer's full total is shown once the flip is half done. */
-  const holeCounted = !holeFaceDown && (flip === null || elapsed >= flip + TIMING.flipDuration / 2);
+  const holeCounted = !holeFaceDown && (flip === null || elapsed >= flip + timing.flipDuration / 2);
 
   // Bets leave the bankroll straight away; winnings only show once the cards finish.
   const displayBankroll = busy ? Math.min(bankrollBefore, game.bankroll) : game.bankroll;
@@ -120,7 +120,7 @@ export function useGame(settings: Settings) {
     setBankrollBefore(game.bankroll);
     action(game);
     save(bet);
-    const next = buildSchedule(before, snapshot(game), TIMING);
+    const next = buildSchedule(before, snapshot(game), timing);
     setSchedule(next);
     startClock(next.totalMs);
     redraw();
@@ -170,6 +170,7 @@ export function useGame(settings: Settings) {
 
   return {
     game,
+    timing,
     act,
     bet,
     betting,

@@ -27,6 +27,10 @@ export interface Timing {
   flipDuration: number;
   /** Short pause after the last card before results show. */
   resultPause: number;
+  /** How long one chip takes to travel between your stack and the betting circle. */
+  chipFly: number;
+  /** Gap between chips when several move one after another. */
+  chipGap: number;
 }
 
 export const DEFAULT_TIMING: Timing = {
@@ -35,9 +39,44 @@ export const DEFAULT_TIMING: Timing = {
   cardDuration: 380,
   flipDuration: 450,
   resultPause: 150,
+  chipFly: 320,
+  chipGap: 110,
 };
 
-export const NO_MOTION: Timing = { dealGap: 0, dealerGap: 0, cardDuration: 0, flipDuration: 0, resultPause: 0 };
+export const NO_MOTION: Timing = {
+  dealGap: 0,
+  dealerGap: 0,
+  cardDuration: 0,
+  flipDuration: 0,
+  resultPause: 0,
+  chipFly: 0,
+  chipGap: 0,
+};
+
+/** "Fast animations" runs everything in half the time. */
+export const FAST_FACTOR = 0.5;
+
+/** Every timing multiplied by `factor` (0.5 = twice as fast). */
+export function scaleTiming(timing: Timing, factor: number): Timing {
+  const scaled = { ...timing };
+  for (const key of Object.keys(scaled) as (keyof Timing)[]) scaled[key] = Math.round(timing[key] * factor);
+  return scaled;
+}
+
+/**
+ * The timing to use. The device's "reduce motion" setting always wins
+ * (everything instant); otherwise normal speed, or half the time when the
+ * player has switched on Fast animations.
+ */
+export function chooseTiming({ reduceMotion, fast }: { reduceMotion: boolean; fast: boolean }): Timing {
+  if (reduceMotion) return NO_MOTION;
+  return fast ? scaleTiming(DEFAULT_TIMING, FAST_FACTOR) : DEFAULT_TIMING;
+}
+
+/** How fast animations run compared with normal: 1, 0.5 (fast) or 0 (none). Used by CSS. */
+export function speedOf(timing: Timing): number {
+  return timing.cardDuration / DEFAULT_TIMING.cardDuration;
+}
 
 export interface Schedule {
   /** Start time (ms after the action) for each newly appearing card, by card id. */
