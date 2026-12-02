@@ -354,8 +354,9 @@ button {
   width: calc(var(--card-base) * 0.72);
   height: calc(var(--card-base) * 0.95);
   border-radius: 6px 6px 10px 10px;
+  /* The card peeking out of the shoe uses your chosen card-back colour. */
   background:
-    linear-gradient(#6b1220, #6b1220) 12% 12% / 76% 82% no-repeat,
+    var(--back-base) 12% 12% / 76% 82% no-repeat,
     linear-gradient(160deg, #2a2a2a, #111);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
   transform: rotate(-8deg);
@@ -1247,4 +1248,105 @@ dialog.buy-in::backdrop {
   margin: 0;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+/* =====================================================================
+   Card counting: switch + panel in the table's top-left corner
+   (mirroring the shoe on the right).
+   ===================================================================== */
+.count-corner {
+  position: absolute;
+  top: clamp(8px, 2vh, 18px);
+  left: max(12px, env(safe-area-inset-left));
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.3);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* The real checkbox is invisible but still receives clicks and keyboard focus. */
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.switch-track {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+  transition: background 0.15s;
+}
+
+.switch-track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+.switch input:checked + .switch-track {
+  background: var(--gold);
+}
+
+.switch input:checked + .switch-track::after {
+  transform: translateX(16px);
+}
+
+.switch input:focus-visible + .switch-track {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.count-panel {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px 12px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(226, 194, 107, 0.3);
+  font-size: 13px;
+}
+
+.count-panel dt {
+  color: var(--muted);
+}
+
+.count-panel dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.count-panel dd.good {
+  color: var(--good);
+}
+
+.count-panel dd.bad {
+  color: var(--bad);
 }

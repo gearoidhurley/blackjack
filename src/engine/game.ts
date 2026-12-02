@@ -8,6 +8,7 @@
 //   So the bankroll is always "chips you could walk away with right now".
 
 import { cardValue, type Card } from './cards';
+import { decksRemaining, hiLoCount, hiLoValue, trueCount } from './count';
 import { dealerShouldHit } from './dealer';
 import { handValue, isBlackjack, isBust } from './hand';
 import type { Rng } from './random';
@@ -67,6 +68,8 @@ export class BlackjackGame {
   roundNumber = 0;
 
   private bankrollAtRoundStart = 0;
+  /** Which shuffle the current hole card came from (so the count knows whether it's in the count's shoe). */
+  private holeCardShuffle = -1;
 
   constructor(options: GameOptions = {}) {
     this.rules = { ...DEFAULT_RULES, ...options.rules };
@@ -89,6 +92,31 @@ export class BlackjackGame {
   /** Profit (+) or loss (-) for the session: bankroll minus everything bought in. */
   get sessionResult(): number {
     return this.bankroll - this.totalBoughtIn;
+  }
+
+  // ---------- Card counting (Hi-Lo) ----------
+
+  /**
+   * Running count of every card you've seen since the last shuffle.
+   * The dealer's face-down card isn't seen yet, so it's left out until revealed.
+   * A reshuffle starts the count again from zero.
+   */
+  get runningCount(): number {
+    let count = hiLoCount(this.shoe.dealtSinceShuffle());
+    const hole = this.dealerCards[1];
+    if (hole && !this.holeCardRevealed && this.holeCardShuffle === this.shoe.shuffleCount) {
+      count -= hiLoValue(hole);
+    }
+    return count;
+  }
+
+  get decksRemaining(): number {
+    return decksRemaining(this.shoe.cardsRemaining);
+  }
+
+  /** Running count divided by decks remaining. */
+  get trueCount(): number {
+    return trueCount(this.runningCount, this.shoe.cardsRemaining);
   }
 
   /** Buying more chips is only allowed between hands. */
@@ -182,6 +210,7 @@ export class BlackjackGame {
     this.dealerCards.push(this.shoe.draw());
     hand.cards.push(this.shoe.draw());
     this.dealerCards.push(this.shoe.draw());
+    this.holeCardShuffle = this.shoe.shuffleCount;
 
     if (this.dealerUpCard!.rank === 'A' && this.rules.offerInsurance) {
       this.phase = 'insurance';

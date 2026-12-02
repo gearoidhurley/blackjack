@@ -10,6 +10,8 @@ import { describeTotal, formatChips } from './format';
 import { TIMING, useGame } from './useGame';
 import { SettingsPanel } from './components/SettingsPanel';
 import { BuyInDialog } from './components/BuyInDialog';
+import { CountPanel } from './components/CountPanel';
+import { countForDisplay } from './countView';
 import { useSettings } from '../settings/useSettings';
 
 export function App() {
@@ -86,6 +88,11 @@ export function App() {
 
       <main className="table">
         <div className="shoe" aria-hidden="true" />
+        <CountPanel
+          show={settings.showCount}
+          onToggle={(showCount) => updateSettings({ showCount })}
+          view={countForDisplay(game, g.hasLanded, g.holeCounted)}
+        />
 
         <section className="dealer-area">
           <div className="area-label">Dealer</div>
