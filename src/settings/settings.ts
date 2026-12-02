@@ -1,7 +1,8 @@
-// Player settings: card design, shoe setup, the counting panel, animation speed and table limits.
+// Player settings: card design, shoe setup, the counting panel, the trainer, animation speed and table limits.
 // Saved in the browser so they survive a refresh.
 import { browserStorage, readJsonObject, writeJson, type ReadStorage, type WriteStorage } from '../storage';
 import { isValidTableLimits } from './tableLimits';
+import { isValidBetUnit, SPREAD_OPTIONS } from './trainerSettings';
 
 export const DECK_OPTIONS = [1, 2, 4, 6, 8] as const;
 export type DeckCount = (typeof DECK_OPTIONS)[number];
@@ -24,6 +25,12 @@ export interface Settings {
   showCount: boolean;
   /** Animations in half the time. */
   fastAnimations: boolean;
+  /** Review each hand after it finishes. */
+  trainer: boolean;
+  /** Trainer bet unit in chips; null = the table minimum. */
+  betUnit: number | null;
+  /** Trainer maximum bet, in units. */
+  betSpread: number;
   /** Table limits; changes apply from the next hand. */
   minBet: number;
   maxBet: number;
@@ -35,6 +42,9 @@ export const DEFAULT_SETTINGS: Settings = {
   cardFace: 'classic',
   showCount: false,
   fastAnimations: false,
+  trainer: false,
+  betUnit: null,
+  betSpread: 8,
   minBet: 10,
   maxBet: 500,
 };
@@ -68,6 +78,9 @@ export function loadSettings(storage: ReadStorage | undefined = browserStorage()
     cardFace: pick(CARD_FACES.some((f) => f.id === data.cardFace), data.cardFace, d.cardFace),
     showCount: pick(typeof data.showCount === 'boolean', data.showCount, d.showCount),
     fastAnimations: pick(typeof data.fastAnimations === 'boolean', data.fastAnimations, d.fastAnimations),
+    trainer: pick(typeof data.trainer === 'boolean', data.trainer, d.trainer),
+    betUnit: pick(isValidBetUnit(data.betUnit), data.betUnit, d.betUnit),
+    betSpread: pick((SPREAD_OPTIONS as readonly unknown[]).includes(data.betSpread), data.betSpread, d.betSpread),
     // The two limits only make sense together, so they're checked as a pair.
     ...(isValidTableLimits(data.minBet, data.maxBet)
       ? { minBet: data.minBet, maxBet: data.maxBet as number }

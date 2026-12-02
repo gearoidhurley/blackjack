@@ -17,14 +17,14 @@ describe('settings', () => {
 
   it('round-trips through storage (survives a refresh)', () => {
     const storage = fakeStorage();
-    const mine = { numDecks: 2, penetration: 0.6, cardFace: 'traditional', showCount: true, fastAnimations: true, minBet: 25, maxBet: 1000 } as const;
+    const mine = { numDecks: 2, penetration: 0.6, cardFace: 'traditional', showCount: true, fastAnimations: true, trainer: true, betUnit: 25, betSpread: 12, minBet: 25, maxBet: 1000 } as const;
     saveSettings(mine, storage);
     expect(loadSettings(storage)).toEqual(mine);
   });
 
   it('replaces only the bad fields with defaults', () => {
     const storage = fakeStorage({
-      [SETTINGS_KEY]: JSON.stringify({ numDecks: 3, penetration: 0.8, cardFace: 'neon', cardBack: 'green', showCount: 'yes', fastAnimations: 1, minBet: 50, maxBet: 20 }),
+      [SETTINGS_KEY]: JSON.stringify({ numDecks: 3, penetration: 0.8, cardFace: 'neon', cardBack: 'green', showCount: 'yes', fastAnimations: 1, trainer: 'on', betUnit: 2.5, betSpread: 7, minBet: 50, maxBet: 20 }),
     });
     expect(loadSettings(storage)).toEqual({
       numDecks: 6, // 3 isn't an option
@@ -32,6 +32,9 @@ describe('settings', () => {
       cardFace: 'classic', // unknown style
       showCount: false, // not a true/false
       fastAnimations: false, // not a true/false
+      trainer: false, // not a true/false
+      betUnit: null, // not a whole number
+      betSpread: 8, // not one of the choices
       minBet: 10, // max below min: both limits fall back together
       maxBet: 500,
     });
@@ -50,7 +53,7 @@ describe('settings', () => {
   });
 
   it('older saves (from before Fast animations) keep normal speed', () => {
-    const { fastAnimations: _, ...old } = DEFAULT_SETTINGS;
+    const { fastAnimations: _, trainer: _t, betUnit: _u, betSpread: _s, ...old } = DEFAULT_SETTINGS;
     const storage = fakeStorage({ [SETTINGS_KEY]: JSON.stringify({ ...old, showCount: true }) });
     expect(loadSettings(storage)).toEqual({ ...DEFAULT_SETTINGS, showCount: true, fastAnimations: false });
   });
