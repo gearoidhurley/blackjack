@@ -822,36 +822,15 @@ button {
 }
 
 /* =====================================================================
-   Card designs (chosen in Settings). The page gets classes like
-   "face-large back-blue"; these only change how cards look.
+   Card designs. The page gets a class like "face-classic"; it only changes
+   how cards look.
    ===================================================================== */
 
-/* Card backs: each sets a pattern, a base colour and a border colour. */
-:root,
-.back-red {
+/* The card back: one standard casino-red design. */
+:root {
   --back-pattern: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.12) 0 4px, transparent 4px 8px);
   --back-base: linear-gradient(#8e1b2c, #6b1220);
   --back-border: #fffdf8;
-}
-
-.back-blue {
-  --back-pattern:
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.16) 0 2px, transparent 2px 9px),
-    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.16) 0 2px, transparent 2px 9px);
-  --back-base: linear-gradient(#1f4fa3, #14306b);
-  --back-border: #fffdf8;
-}
-
-.back-green {
-  --back-pattern: radial-gradient(circle, rgba(255, 255, 255, 0.22) 1.5px, transparent 2px) 0 0 / 8px 8px;
-  --back-base: linear-gradient(#1f6b45, #124530);
-  --back-border: #fffdf8;
-}
-
-.back-black {
-  --back-pattern: repeating-linear-gradient(90deg, rgba(226, 194, 107, 0.28) 0 1px, transparent 1px 6px);
-  --back-base: linear-gradient(#222, #0d0d0d);
-  --back-border: #e2c26b;
 }
 
 /* Large index: big rank and suit in the corner, easy to read on a phone. */
@@ -1025,14 +1004,6 @@ dialog.settings::backdrop {
 .option:focus-within {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
-}
-
-.back-swatch {
-  width: 18px;
-  height: 26px;
-  border-radius: 3px;
-  background: var(--back-pattern), var(--back-base);
-  border: 2px solid var(--back-border);
 }
 
 .settings-note {

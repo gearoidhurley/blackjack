@@ -1,7 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { Card, Shoe } from '../../engine';
 import {
-  CARD_BACKS,
   CARD_FACES,
   DECK_OPTIONS,
   PENETRATION_MAX,
@@ -53,7 +52,7 @@ export function SettingsPanel({ open, onClose, settings, onChange, shoe, childre
   return (
     <dialog
       ref={dialog}
-      className={`settings face-${settings.cardFace} back-${settings.cardBack}`}
+      className={`settings face-${settings.cardFace}`}
       aria-labelledby="settings-title"
       onClose={onClose}
       // Clicking the dimmed area outside the panel closes it.
@@ -87,22 +86,6 @@ export function SettingsPanel({ open, onClose, settings, onChange, shoe, childre
                   onChange={() => onChange({ cardFace: f.id })}
                 />
                 {f.name}
-              </label>
-            ))}
-          </fieldset>
-
-          <fieldset className="option-group">
-            <legend>Card back</legend>
-            {CARD_BACKS.map((b) => (
-              <label key={b.id} className={`option ${settings.cardBack === b.id ? 'selected' : ''}`}>
-                <input
-                  type="radio"
-                  name="card-back"
-                  checked={settings.cardBack === b.id}
-                  onChange={() => onChange({ cardBack: b.id })}
-                />
-                <span className={`back-swatch back-${b.id}`} aria-hidden="true" />
-                {b.name}
               </label>
             ))}
           </fieldset>

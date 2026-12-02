@@ -67,7 +67,7 @@ export function App() {
   } as CSSProperties;
 
   return (
-    <div className={`app face-${settings.cardFace} back-${settings.cardBack}`} style={motionVars}>
+    <div className={`app face-${settings.cardFace}`} style={motionVars}>
       <header className="topbar">
         <h1>Blackjack</h1>
         <div className="topbar-right">

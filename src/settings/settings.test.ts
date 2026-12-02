@@ -17,7 +17,7 @@ describe('settings', () => {
 
   it('round-trips through storage (survives a refresh)', () => {
     const storage = fakeStorage();
-    const mine = { numDecks: 2, penetration: 0.6, cardFace: 'four-colour', cardBack: 'blue', showCount: true } as const;
+    const mine = { numDecks: 2, penetration: 0.6, cardFace: 'four-colour', showCount: true } as const;
     saveSettings(mine, storage);
     expect(loadSettings(storage)).toEqual(mine);
   });
@@ -30,9 +30,13 @@ describe('settings', () => {
       numDecks: 6, // 3 isn't an option
       penetration: 0.8,
       cardFace: 'classic', // unknown style
-      cardBack: 'green',
       showCount: false, // not a true/false
     });
+  });
+
+  it('ignores settings that no longer exist (the old card-back choice)', () => {
+    const storage = fakeStorage({ [SETTINGS_KEY]: JSON.stringify({ ...DEFAULT_SETTINGS, cardBack: 'blue' }) });
+    expect(loadSettings(storage)).toEqual(DEFAULT_SETTINGS);
   });
 
   it('ignores corrupted data', () => {

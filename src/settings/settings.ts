@@ -16,19 +16,10 @@ export const CARD_FACES = [
 ] as const;
 export type CardFace = (typeof CARD_FACES)[number]['id'];
 
-export const CARD_BACKS = [
-  { id: 'red', name: 'Casino red' },
-  { id: 'blue', name: 'Royal blue' },
-  { id: 'green', name: 'Forest green' },
-  { id: 'black', name: 'Black & gold' },
-] as const;
-export type CardBack = (typeof CARD_BACKS)[number]['id'];
-
 export interface Settings {
   numDecks: DeckCount;
   penetration: number;
   cardFace: CardFace;
-  cardBack: CardBack;
   showCount: boolean;
 }
 
@@ -36,7 +27,6 @@ export const DEFAULT_SETTINGS: Settings = {
   numDecks: 6,
   penetration: 0.75,
   cardFace: 'classic',
-  cardBack: 'red',
   showCount: false,
 };
 
@@ -52,7 +42,8 @@ export function normalisePenetration(value: number): number {
 
 /**
  * Load settings. Each field is checked on its own: a damaged or out-of-date
- * value falls back to its default without throwing away the others.
+ * value falls back to its default without throwing away the others. Fields
+ * that no longer exist (such as the old card-back choice) are ignored.
  */
 export function loadSettings(storage: ReadStorage | undefined = browserStorage()): Settings {
   const data = readJsonObject(SETTINGS_KEY, storage);
@@ -66,7 +57,6 @@ export function loadSettings(storage: ReadStorage | undefined = browserStorage()
         ? normalisePenetration(data.penetration)
         : d.penetration,
     cardFace: pick(CARD_FACES.some((f) => f.id === data.cardFace), data.cardFace, d.cardFace),
-    cardBack: pick(CARD_BACKS.some((b) => b.id === data.cardBack), data.cardBack, d.cardBack),
     showCount: pick(typeof data.showCount === 'boolean', data.showCount, d.showCount),
   };
 }
