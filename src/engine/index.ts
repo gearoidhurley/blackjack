@@ -7,3 +7,4 @@ export * from './hand';
 export * from './random';
 export * from './rules';
 export * from './shoe';
+export * from './strategy';
