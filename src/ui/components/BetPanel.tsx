@@ -9,19 +9,19 @@ interface Props {
   onAddChip: (value: number) => void;
   onClear: () => void;
   onDeal: () => void;
-  onReset: () => void;
+  onBuyIn: () => void;
 }
 
 /** Shown between rounds: build a bet from chips, then deal. */
-export function BetPanel({ game, bet, onAddChip, onClear, onDeal, onReset }: Props) {
+export function BetPanel({ game, bet, onAddChip, onClear, onDeal, onBuyIn }: Props) {
   const { minBet } = game.rules;
 
   if (game.bankroll < minBet) {
     return (
       <div className="bet-panel">
         <p className="prompt">You're out of chips.</p>
-        <button className="btn primary" onClick={onReset}>
-          Start again with {formatChips(game.rules.startingBankroll)}
+        <button className="btn primary" onClick={onBuyIn}>
+          Buy in more
         </button>
       </div>
     );

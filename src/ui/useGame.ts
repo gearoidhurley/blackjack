@@ -15,7 +15,7 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import { BlackjackGame, DEFAULT_RULES, seededRng, Shoe } from '../engine';
 import type { Settings } from '../settings/settings';
 import { readDevOptions } from './devOptions';
-import { clearSession, loadSession, saveSession } from '../stats/session';
+import { clearSession, loadSession, saveSession, type SavedSession } from '../stats/session';
 import { buildSchedule, DEFAULT_TIMING, EMPTY_SCHEDULE, NO_MOTION, snapshot, type Schedule } from './animation/schedule';
 import { canAddChip, maxAllowedBet } from './chips';
 
@@ -24,12 +24,19 @@ import { canAddChip, maxAllowedBet } from './chips';
  * Testing options from the address bar: ?seed=123, and ?cards=8,10,8 in
  * development (see devOptions.ts).
  */
-function createGame(settings: Settings, bankroll?: number): BlackjackGame {
+function createGame(settings: Settings, saved?: SavedSession | null): BlackjackGame {
   const { numDecks, penetration } = settings;
   const { seed, stackedCards } = readDevOptions(window.location.search, import.meta.env.DEV);
   const rng = seed ? seededRng(seed) : undefined;
   const shoe = stackedCards ? Shoe.stacked(stackedCards, numDecks, rng, penetration) : undefined;
-  return new BlackjackGame({ bankroll, rng, shoe, rules: { numDecks, penetration } });
+  // No saved session = a new player with no chips yet: the buy-in screen shows.
+  return new BlackjackGame({
+    bankroll: saved?.bankroll ?? 0,
+    totalBoughtIn: saved?.totalBoughtIn ?? 0,
+    rng,
+    shoe,
+    rules: { numDecks, penetration },
+  });
 }
 
 /** Respect the device's "reduce motion" accessibility setting. */
@@ -39,7 +46,7 @@ export const TIMING =
     : DEFAULT_TIMING;
 
 export function useGame(settings: Settings) {
-  const [game, setGame] = useState(() => createGame(settings, loadSession()?.bankroll));
+  const [game, setGame] = useState(() => createGame(settings, loadSession()));
   const [pendingBet, setPendingBet] = useState(() => loadSession()?.lastBet ?? DEFAULT_RULES.minBet);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
 
@@ -101,11 +108,33 @@ export function useGame(settings: Settings) {
     const before = snapshot(game);
     setBankrollBefore(game.bankroll);
     action(game);
-    saveSession({ bankroll: game.bankroll, lastBet: bet });
+    save(bet);
     const next = buildSchedule(before, snapshot(game), TIMING);
     setSchedule(next);
     startClock(next.totalMs);
     redraw();
+  };
+
+  function save(lastBet: number) {
+    saveSession({ bankroll: game.bankroll, lastBet, totalBoughtIn: game.totalBoughtIn });
+  }
+
+  /** True until the player has bought in for this session. */
+  const needsBuyIn = game.totalBoughtIn === 0;
+
+  /** Add chips between hands. Returns an error message if it isn't allowed right now. */
+  const buyIn = (amount: number): string | null => {
+    if (busy || !game.canBuyIn()) return 'You can only buy in between hands.';
+    try {
+      game.buyIn(amount);
+    } catch (e) {
+      return e instanceof Error ? e.message : 'Could not buy in.';
+    }
+    setBankrollBefore(game.bankroll);
+    // Save the bet you've chosen (not `bet`, which may have been cut to 0 while you had no chips).
+    save(pendingBet);
+    redraw();
+    return null;
   };
 
   const addChip = (value: number) => {
@@ -116,11 +145,11 @@ export function useGame(settings: Settings) {
 
   const deal = () => act((g) => g.startRound(bet));
 
-  /** Start over with a fresh bankroll and a fresh shoe. */
-  const reset = () => {
+  /** End this session: clear the bankroll, fresh shoe, and ask for a new buy-in. */
+  const newSession = () => {
     clearInterval(timer.current);
     clearSession();
-    const fresh = createGame(settings);
+    const fresh = createGame(settings, null);
     setGame(fresh);
     setSchedule(EMPTY_SCHEDULE);
     setElapsed(Infinity);
@@ -137,7 +166,9 @@ export function useGame(settings: Settings) {
     addChip,
     clearBet,
     deal,
-    reset,
+    buyIn,
+    needsBuyIn,
+    newSession,
     hasStarted,
     hasLanded,
     isMoved,

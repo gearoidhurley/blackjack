@@ -1086,3 +1086,165 @@ input[type='range'] {
   font-size: 13px;
   color: var(--muted);
 }
+
+/* =====================================================================
+   Bankroll, session result and buy-in
+   ===================================================================== */
+.bankroll {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.15;
+}
+
+.session-result {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.session-result.good {
+  color: var(--good);
+}
+
+.session-result.bad {
+  color: var(--bad);
+}
+
+.pill-button {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(226, 194, 107, 0.5);
+  background: rgba(226, 194, 107, 0.12);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pill-button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* On narrow phones the top bar is tight: drop the word "Bankroll". */
+@media (max-width: 420px) {
+  .bankroll-label {
+    display: none;
+  }
+
+  .topbar-right {
+    gap: 8px;
+  }
+
+  .pill-button {
+    padding: 0 10px;
+  }
+}
+
+dialog.buy-in {
+  width: min(400px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid rgba(226, 194, 107, 0.4);
+  border-radius: 16px;
+  background: #0b2a1c;
+  color: var(--ink);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+}
+
+dialog.buy-in::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.buy-in-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 22px 20px 20px;
+}
+
+.buy-in-inner h2 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--gold);
+}
+
+.buy-in-text {
+  margin: 0 0 8px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.buy-in-label {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.buy-in-input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 2px solid rgba(226, 194, 107, 0.45);
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--ink);
+  /* 16px+ stops iPhones zooming the page when the field is tapped. */
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.buy-in-input:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
+.buy-in-input.invalid {
+  border-color: var(--bad);
+}
+
+.buy-in-hint,
+.buy-in-error {
+  min-height: 1.3em;
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+.buy-in-hint {
+  color: var(--muted);
+}
+
+.buy-in-error {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.btn.danger {
+  border-color: rgba(255, 138, 128, 0.6);
+  color: var(--bad);
+  max-width: none;
+  margin-bottom: 8px;
+}
+
+.session-stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 0 0 14px;
+  font-size: 15px;
+}
+
+.session-stats dt {
+  color: var(--muted);
+}
+
+.session-stats dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

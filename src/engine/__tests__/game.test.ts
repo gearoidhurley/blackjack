@@ -326,6 +326,55 @@ describe('insurance', () => {
   });
 });
 
+describe('buy-in', () => {
+  it('adds chips and tracks the total bought in', () => {
+    const game = new BlackjackGame({ bankroll: 0, totalBoughtIn: 0 });
+    game.buyIn(500);
+    expect(game.bankroll).toBe(500);
+    expect(game.totalBoughtIn).toBe(500);
+    game.buyIn(250);
+    expect(game.bankroll).toBe(750);
+    expect(game.totalBoughtIn).toBe(750);
+    expect(game.sessionResult).toBe(0);
+  });
+
+  it('session result shows whether you are up or down', () => {
+    const game = rigged(['10', '9'], ['10', '7'], [], { bankroll: 300 });
+    expect(game.totalBoughtIn).toBe(300);
+    game.startRound(100);
+    expect(game.bankrollBeforeRound).toBe(300); // what the screen shows mid-hand
+    game.stand(); // win 100
+    expect(game.sessionResult).toBe(100);
+    game.buyIn(200);
+    expect(game.sessionResult).toBe(100); // buying in doesn't count as winning
+  });
+
+  it('is blocked during a hand, and allowed again once it is over', () => {
+    const game = rigged(['10', '9'], ['A', '7']);
+    game.startRound(10);
+    expect(game.phase).toBe('insurance');
+    expect(game.canBuyIn()).toBe(false);
+    expect(() => game.buyIn(100)).toThrow(/between hands/);
+    game.resolveInsurance(false);
+    expect(game.phase).toBe('playerTurn');
+    expect(() => game.buyIn(100)).toThrow(/between hands/);
+    expect(game.bankroll).toBe(990); // unchanged by the blocked attempts
+    expect(game.totalBoughtIn).toBe(1000);
+    game.stand();
+    expect(game.canBuyIn()).toBe(true);
+    game.buyIn(100);
+    expect(game.totalBoughtIn).toBe(1100);
+  });
+
+  it('rejects zero, negative or non-numeric amounts', () => {
+    const game = new BlackjackGame();
+    expect(() => game.buyIn(0)).toThrow();
+    expect(() => game.buyIn(-5)).toThrow();
+    expect(() => game.buyIn(Number.NaN)).toThrow();
+    expect(game.bankroll).toBe(1000);
+  });
+});
+
 describe('bankroll across several rounds', () => {
   it('stays correct through a win, loss, push, blackjack, double, split and insurance', () => {
     const deal = (p: string[], d: string[], extra: string[] = []) => [p[0], d[0], p[1], d[1], ...extra];

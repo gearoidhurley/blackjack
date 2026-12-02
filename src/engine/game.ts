@@ -39,12 +39,16 @@ export interface GameOptions {
   shoe?: Shoe;
   rng?: Rng;
   bankroll?: number;
+  /** Chips bought in so far this session (defaults to the starting bankroll). */
+  totalBoughtIn?: number;
 }
 
 export class BlackjackGame {
   readonly rules: Rules;
   readonly shoe: Shoe;
   bankroll: number;
+  /** Everything bought in this session, to see if you're up or down. */
+  totalBoughtIn: number;
   phase: Phase = 'betting';
 
   playerHands: PlayerHand[] = [];
@@ -68,12 +72,28 @@ export class BlackjackGame {
     this.rules = { ...DEFAULT_RULES, ...options.rules };
     this.shoe = options.shoe ?? new Shoe(this.rules.numDecks, this.rules.penetration, options.rng);
     this.bankroll = options.bankroll ?? this.rules.startingBankroll;
+    this.totalBoughtIn = options.totalBoughtIn ?? this.bankroll;
   }
 
   // ---------- Read-only helpers for the UI ----------
 
   get activeHand(): PlayerHand | undefined {
     return this.playerHands[this.activeHandIndex];
+  }
+
+  /** The bankroll just before the current (or last) round's bet was placed. */
+  get bankrollBeforeRound(): number {
+    return this.bankrollAtRoundStart;
+  }
+
+  /** Profit (+) or loss (-) for the session: bankroll minus everything bought in. */
+  get sessionResult(): number {
+    return this.bankroll - this.totalBoughtIn;
+  }
+
+  /** Buying more chips is only allowed between hands. */
+  canBuyIn(): boolean {
+    return this.phase === 'betting' || this.phase === 'roundOver';
   }
 
   get dealerUpCard(): Card | undefined {
@@ -124,6 +144,14 @@ export class BlackjackGame {
   }
 
   // ---------- Actions ----------
+
+  /** Add chips to the bankroll. Only between hands; the amount must be positive. */
+  buyIn(amount: number): void {
+    if (!this.canBuyIn()) throw new Error('You can only buy in between hands');
+    if (!Number.isFinite(amount) || amount <= 0) throw new Error('Buy-in must be a positive amount');
+    this.bankroll += amount;
+    this.totalBoughtIn += amount;
+  }
 
   /** Place a bet and deal the opening cards. */
   startRound(bet: number): void {

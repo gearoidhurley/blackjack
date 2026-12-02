@@ -9,11 +9,13 @@ import { HandView, type CardItem } from './components/HandView';
 import { describeTotal, formatChips } from './format';
 import { TIMING, useGame } from './useGame';
 import { SettingsPanel } from './components/SettingsPanel';
+import { BuyInDialog } from './components/BuyInDialog';
 import { useSettings } from '../settings/useSettings';
 
 export function App() {
   const { settings, update: updateSettings } = useSettings();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [buyInOpen, setBuyInOpen] = useState(false);
   const g = useGame(settings);
   const { game, bet, busy } = g;
   const round = game.roundNumber;
@@ -37,6 +39,18 @@ export function App() {
   const dealerTotal = describeTotal(dealerCounted, { finished: g.holeCounted });
 
   const settled = game.phase === 'roundOver' && !busy;
+  const betweenHands = g.betting && !busy;
+  // Up or down for the session. During a hand (and while its cards are still
+  // landing) it stays at where you stood before the hand: a bet on the table
+  // isn't a loss yet, and the result shouldn't run ahead of the cards.
+  const sessionResult = (betweenHands ? game.bankroll : game.bankrollBeforeRound) - game.totalBoughtIn;
+
+  const startNewSession = () => {
+    if (window.confirm('Start a new session? Your bankroll and buy-in total will be cleared.')) {
+      g.newSession();
+      setSettingsOpen(false);
+    }
+  };
 
   // Hand animation timings come from one place (schedule.ts) so CSS and code agree.
   const motionVars = {
@@ -50,14 +64,19 @@ export function App() {
         <h1>Blackjack</h1>
         <div className="topbar-right">
           <div className="bankroll">
-            Bankroll <strong>{formatChips(shownBankroll)}</strong>
+            <div>
+              <span className="bankroll-label">Bankroll</span> <strong>{formatChips(shownBankroll)}</strong>
+            </div>
+            {!g.needsBuyIn && <SessionResult result={sessionResult} boughtIn={game.totalBoughtIn} />}
           </div>
           <button
-            className="link-button"
-            disabled={!g.betting || busy}
-            onClick={() => window.confirm(`Reset your bankroll to ${formatChips(game.rules.startingBankroll)}?`) && g.reset()}
+            className="pill-button"
+            disabled={!betweenHands || g.needsBuyIn}
+            onClick={() => setBuyInOpen(true)}
+            title={betweenHands ? 'Buy in more chips' : 'You can buy in between hands'}
+            aria-label="Buy in more chips"
           >
-            Reset
+            + Buy in
           </button>
           <button className="icon-button" onClick={() => setSettingsOpen(true)} aria-label="Settings" title="Settings">
             ⚙
@@ -117,14 +136,14 @@ export function App() {
       </main>
 
       <footer className="footer">
-        {g.betting && !busy ? (
+        {g.needsBuyIn ? null : g.betting && !busy ? (
           <BetPanel
             game={game}
             bet={bet}
             onAddChip={g.addChip}
             onClear={g.clearBet}
             onDeal={g.deal}
-            onReset={g.reset}
+            onBuyIn={() => setBuyInOpen(true)}
           />
         ) : (
           <Controls game={game} act={g.act} busy={busy} />
@@ -142,8 +161,52 @@ export function App() {
         settings={settings}
         onChange={updateSettings}
         shoe={game.shoe}
+      >
+        <section className="settings-section">
+          <h3>Session</h3>
+          <dl className="session-stats">
+            <dt>Bought in</dt>
+            <dd>{formatChips(game.totalBoughtIn)}</dd>
+            <dt>Bankroll</dt>
+            <dd>{formatChips(g.displayBankroll)}</dd>
+            <dt>Result</dt>
+            <dd>
+              <SessionResult result={sessionResult} boughtIn={game.totalBoughtIn} />
+            </dd>
+          </dl>
+          <button className="btn danger" disabled={!betweenHands} onClick={startNewSession}>
+            Start a new session
+          </button>
+          <p className="settings-hint">
+            {betweenHands
+              ? 'Clears your bankroll and asks for a new buy-in. Your settings are kept.'
+              : 'Available once this hand is over.'}
+          </p>
+        </section>
+      </SettingsPanel>
+
+      {/* First visit (or new session): must buy in. Otherwise: optional top-up. */}
+      <BuyInDialog
+        open={g.needsBuyIn || buyInOpen}
+        mode={g.needsBuyIn ? 'first' : 'more'}
+        onBuyIn={g.buyIn}
+        onClose={() => setBuyInOpen(false)}
+        bankroll={game.bankroll}
       />
     </div>
+  );
+}
+
+/** "Up 150", "Down 40" or "Even", compared with everything bought in. */
+function SessionResult({ result, boughtIn }: { result: number; boughtIn: number }) {
+  const label = result > 0 ? `Up ${formatChips(result)}` : result < 0 ? `Down ${formatChips(-result)}` : 'Even';
+  return (
+    <span
+      className={`session-result ${result > 0 ? 'good' : result < 0 ? 'bad' : ''}`}
+      title={`Bought in for ${formatChips(boughtIn)} this session`}
+    >
+      {label}
+    </span>
   );
 }
 

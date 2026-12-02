@@ -12,10 +12,15 @@ function fakeStorage(initial: Record<string, string> = {}) {
 }
 
 describe('saved session', () => {
-  it('round-trips bankroll and last bet', () => {
+  it('round-trips bankroll, last bet and total bought in', () => {
     const storage = fakeStorage();
-    saveSession({ bankroll: 1012.5, lastBet: 25 }, storage);
-    expect(loadSession(storage)).toEqual({ bankroll: 1012.5, lastBet: 25 });
+    saveSession({ bankroll: 1012.5, lastBet: 25, totalBoughtIn: 1500 }, storage);
+    expect(loadSession(storage)).toEqual({ bankroll: 1012.5, lastBet: 25, totalBoughtIn: 1500 });
+  });
+
+  it('treats an older save (no buy-in total) as 1,000 bought in', () => {
+    const storage = fakeStorage({ [SESSION_KEY]: '{"bankroll":1255,"lastBet":85}' });
+    expect(loadSession(storage)).toEqual({ bankroll: 1255, lastBet: 85, totalBoughtIn: 1000 });
   });
 
   it('returns null when nothing is saved', () => {
@@ -31,7 +36,7 @@ describe('saved session', () => {
 
   it('clear removes the saved session', () => {
     const storage = fakeStorage();
-    saveSession({ bankroll: 500, lastBet: 10 }, storage);
+    saveSession({ bankroll: 500, lastBet: 10, totalBoughtIn: 500 }, storage);
     clearSession(storage);
     expect(loadSession(storage)).toBeNull();
   });
@@ -43,7 +48,7 @@ describe('saved session', () => {
       removeItem: () => { throw new Error('blocked'); },
     };
     expect(loadSession(broken)).toBeNull();
-    expect(() => saveSession({ bankroll: 1, lastBet: 1 }, broken)).not.toThrow();
+    expect(() => saveSession({ bankroll: 1, lastBet: 1, totalBoughtIn: 1 }, broken)).not.toThrow();
     expect(() => clearSession(broken)).not.toThrow();
   });
 });
