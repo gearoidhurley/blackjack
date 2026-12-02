@@ -34,7 +34,7 @@ import type { Settings } from '../settings/settings';
 import { readDevOptions } from './devOptions';
 import { clearSession, loadSession, saveSession, type SavedSession } from '../stats/session';
 import { buildSchedule, chooseTiming, EMPTY_SCHEDULE, snapshot, type Schedule } from './animation/schedule';
-import { canAddChip, chipBreakdown, type ChipValue } from './chips';
+import { canAddChip, chipBreakdown, rackChips, type ChipValue } from './chips';
 
 /**
  * A new game whose shoe uses your saved deck and penetration settings.
@@ -183,9 +183,17 @@ export function useGame(settings: Settings) {
 
   // ----- Several spots: one betting circle each -----
   const spotCount = settings.spots;
-  /** The circle your chips go to (tap a circle to choose it). */
-  const [chosenSpot, setChosenSpot] = useState(0);
-  const selectedSpot = Math.min(chosenSpot, spotCount - 1);
+  /**
+   * With several spots: the chip you've picked from the tray. Tapping a
+   * circle drops one of it there. Until you pick, it's the biggest chip that
+   * isn't over the table minimum (e.g. the 10-minimum table starts on 5).
+   */
+  const [pickedChip, setPickedChip] = useState<ChipValue | null>(null);
+  const rack = rackChips(game.rules);
+  const selectedChip: ChipValue =
+    pickedChip !== null && rack.includes(pickedChip)
+      ? pickedChip
+      : ([...rack].reverse().find((v) => v <= game.rules.minBet) ?? rack[0]);
   const spotIndexes = Array.from({ length: spotCount }, (_, i) => i);
   // Where every chip is right now, circle by circle.
   const spotPictures = spotIndexes.map((i) =>
@@ -284,19 +292,19 @@ export function useGame(settings: Settings) {
     return null;
   };
 
-  /** Room left on the chosen circle: the table maximum, and what your bankroll has after the other spots. */
-  const canAdd = (value: ChipValue, soFar: readonly ChipMove[] = placed) => {
-    const onSpot = sumChips(soFar.filter((m) => m.spot === selectedSpot).map((m) => m.value));
-    const elsewhere = sumChips(soFar.filter((m) => m.spot !== selectedSpot).map((m) => m.value));
+  /** Is there room for this chip on this circle? (The table maximum, and your bankroll after the other circles.) */
+  const canAdd = (value: ChipValue, spot: number, soFar: readonly ChipMove[] = placed) => {
+    const onSpot = sumChips(soFar.filter((m) => m.spot === spot).map((m) => m.value));
+    const elsewhere = sumChips(soFar.filter((m) => m.spot !== spot).map((m) => m.value));
     return canAddChip(onSpot, value, game.bankroll - elsewhere, game.rules);
   };
 
-  const addChip = (value: ChipValue) => {
-    if (!betting || busy) return;
-    const spot = selectedSpot;
+  /** Send one chip from your stack to a circle (spot 0 with a single spot). */
+  const addChip = (value: ChipValue, spot = 0) => {
+    if (!betting || busy || spot >= spotCount) return;
     const t = clockNow();
     setPlaced((prev) => {
-      if (!canAdd(value, prev)) return prev;
+      if (!canAdd(value, spot, prev)) return prev;
       const moves = queueChips([value], t, prev, timing, nextChipId.current, spot);
       nextChipId.current += moves.length;
       return [...prev, ...moves];
@@ -323,8 +331,8 @@ export function useGame(settings: Settings) {
     setNow(t);
   };
 
-  /** Choose which circle your chips go to. */
-  const selectSpot = (spot: number) => setChosenSpot(spot);
+  /** Several spots: tapping a circle drops the picked chip there. */
+  const betOnSpot = (spot: number) => addChip(selectedChip, spot);
 
   /** New bet: clear last hand away and start from an empty circle. */
   const startNewBet = () => {
@@ -351,8 +359,9 @@ export function useGame(settings: Settings) {
     handStart.current = {
       bet,
       trueCount: settings.showCount ? game.trueCount : null,
-      minBet: game.rules.minBet * spotCount,
-      maxBet: game.rules.maxBet * spotCount,
+      // Judged on the circles dealt in: the limits times how many there are.
+      minBet: game.rules.minBet * Math.max(1, bets.filter((b) => b > 0).length),
+      maxBet: game.rules.maxBet * Math.max(1, bets.filter((b) => b > 0).length),
     };
     decisions.current = [];
     setReview(null);
@@ -446,9 +455,8 @@ export function useGame(settings: Settings) {
   const canRebet = (times: 1 | 2) =>
     betting && !busy && bet === 0 && !chips.moving && rebetPlan(lastChips, times, spotCount, game.bankroll, game.rules) !== null;
 
-  /** Why Deal isn't ready yet (a circle still empty, or a limit), or null. */
-  const betProblem =
-    bets.some((b) => b === 0) ? (spotCount > 1 && bet > 0 ? 'Place a bet on every spot' : null) : game.betsError(bets);
+  /** Why Deal isn't ready yet (a bet outside the limits, or more than your bankroll), or null. Empty circles just sit out. */
+  const betProblem = bet === 0 ? null : game.betsError(bets);
 
   return {
     game,
@@ -459,12 +467,17 @@ export function useGame(settings: Settings) {
     /** Each spot's bet. */
     bets,
     spotCount,
-    selectedSpot,
-    selectSpot,
+    /** Several spots: the chip picked in the tray, and picking another. */
+    selectedChip,
+    pickChip: (value: ChipValue) => setPickedChip(value),
+    betOnSpot,
+    /** Can the picked chip go on this circle right now? */
+    canBetOnSpot: (spot: number) => betting && !busy && canAdd(selectedChip, spot),
     betProblem,
-    /** Every spot has a bet within the limits, and the chips have landed. */
+    /** At least one circle has a bet, all bets are within the limits, and the chips have landed. */
     readyToDeal: bet > 0 && betProblem === null && !chips.moving,
-    canAdd: (value: ChipValue) => canAdd(value),
+    /** Can this chip go anywhere (a single spot: on the circle)? Greys out chips in the tray. */
+    canAdd: (value: ChipValue) => spotIndexes.some((spot) => canAdd(value, spot)),
     betting,
     busy,
     addChip,

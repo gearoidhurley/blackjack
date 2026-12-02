@@ -18,7 +18,10 @@ interface Props {
   /** Last hand's bet, for the Rebet button. */
   lastBet: number;
   canRebet: (times: 1 | 2) => boolean;
+  /** One spot: add the chip. Several spots: pick it (then tap a circle). */
   onAddChip: (value: ChipValue) => void;
+  /** Several spots: the chip picked to drop on a circle (undefined with one spot). */
+  pickedChip?: ChipValue;
   onRebet: (times: 1 | 2) => void;
   onNewBet: () => void;
   onClear: () => void;
@@ -54,10 +57,11 @@ export function BetPanel(props: Props) {
         {rackChips(game.rules).map((value) => (
           <button
             key={value}
-            className="chip-button"
+            className={`chip-button ${props.pickedChip === value ? 'picked' : ''}`}
             disabled={!props.canAdd(value)}
             onClick={() => props.onAddChip(value)}
-            aria-label={`Add ${value} chip`}
+            aria-label={props.pickedChip === undefined ? `Add ${value} chip` : `Pick ${value} chip`}
+            aria-pressed={props.pickedChip === undefined ? undefined : props.pickedChip === value}
           >
             <Chip value={value} />
           </button>

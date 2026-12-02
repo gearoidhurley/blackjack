@@ -118,13 +118,15 @@ describe('Rebet with several spots', () => {
     expect(rebetPlan([[25], [5, 5]], 2, 2, 1000, rules)).toEqual([[25, 25], [5, 5, 5, 5]]);
   });
 
-  it("a spot that wasn't played last hand repeats the first spot's bet", () => {
-    expect(rebetPlan([[25, 5]], 1, 3, 1000, rules)).toEqual([[25, 5], [25, 5], [25, 5]]);
+  it('a circle that sat out (or is new) stays empty', () => {
+    expect(rebetPlan([[25], [], [5]], 1, 3, 1000, rules)).toEqual([[25], [], [5]]);
+    expect(rebetPlan([[25, 5]], 1, 3, 1000, rules)).toEqual([[25, 5], [], []]);
+    expect(rebetPlan([[], [], [25]], 1, 1, 1000, rules)).toBeNull(); // nothing left to rebet on one spot
   });
 
   it('must fit the bankroll in total and the table maximum on each spot', () => {
-    expect(rebetPlan([[100]], 1, 3, 299, rules)).toBeNull();
-    expect(rebetPlan([[100]], 1, 3, 300, rules)).not.toBeNull();
+    expect(rebetPlan([[100], [100], [100]], 1, 3, 299, rules)).toBeNull();
+    expect(rebetPlan([[100], [100], [100]], 1, 3, 300, rules)).not.toBeNull();
     expect(rebetPlan([[500]], 2, 1, 5000, rules)).toBeNull(); // 1,000 on one spot
     expect(rebetPlan([], 1, 2, 1000, rules)).toBeNull();
   });

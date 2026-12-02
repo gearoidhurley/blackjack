@@ -15,6 +15,7 @@ import { speedOf } from './animation/schedule';
 import { SettingsPanel } from './components/SettingsPanel';
 import { BuyInDialog } from './components/BuyInDialog';
 import { ShortOfChipsDialog } from './components/ShortOfChipsDialog';
+import { SeatTable } from './components/SeatTable';
 import { CountPanel } from './components/CountPanel';
 import { TrainerReview } from './components/TrainerReview';
 import { TrainerScoreView } from './components/TrainerScoreView';
@@ -67,16 +68,18 @@ export function App() {
     betProblem ??
     (bet === 0
       ? g.spotCount > 1
-        ? `Table minimum ${formatChips(game.rules.minBet)} per spot · tap a circle to bet on it`
+        ? `Pick a chip, then tap a circle · min ${formatChips(game.rules.minBet)} per spot · empty circles sit out`
         : `Table minimum ${formatChips(game.rules.minBet)}`
       : '');
-  /** Hands to fit on the table: sets how small the cards are drawn. */
-  const handsShown = g.showSpot ? g.spotCount : game.playerHands.length;
-  const handsClass = `hands-${Math.min(handsShown, 4)}${handsShown > 4 ? ' hands-many' : ''}`;
-  // Hands grouped by spot, in playing order (the screen lays them out right to left).
-  const spotGroups = [...new Set(game.playerHands.map((h) => h.spot))].map((spot) =>
-    game.playerHands.filter((h) => h.spot === spot),
-  );
+  /**
+   * Seats at the table: while betting, your Spots setting; while a hand is
+   * (or last hand's cards are) on the table, the seats that round was dealt at.
+   * Two or three seats use the casino-style seat layout.
+   */
+  const seats = g.showSpot ? g.spotCount : game.seatCount;
+  const seatLayout = seats > 1;
+  /** Hands to fit on the table (single-spot layout): sets how small the cards are drawn. */
+  const handsShown = g.showSpot ? 1 : game.playerHands.length;
   const betweenHands = g.betting && !busy;
   // Up or down for the session. During a hand (and while its cards are still
   // landing) it stays at where you stood before the hand: a bet on the table
@@ -147,7 +150,7 @@ export function App() {
         </section>
 
         {/* With 3-4 split hands we need the room, so the rules banner steps aside. */}
-        {handsShown <= 2 && (
+        {(seatLayout ? seats <= 2 : handsShown <= 2) && (
           <div className="table-rules">
             Blackjack pays 3 to 2 · Dealer stands on soft 17 · Insurance pays 2 to 1
           </div>
@@ -161,68 +164,63 @@ export function App() {
         <RoundMessage net={game.lastRoundNet} visible={settled && !newBetStarted} insurance={newBetStarted ? null : game.insuranceResult} busy={busy} />
 
         <section className="player-area">
-          {/* Spots are laid out right to left, like a real table: the first spot played is on the right. */}
-          <div className={`player-hands ${handsClass} spots-${g.showSpot ? g.spotCount : spotGroups.length}`}>
-            {!g.showSpot ? (
-              spotGroups.map((hands) => (
-                <div className="spot-hands" key={hands[0].spot}>
-                  {hands.map((hand) => {
-                    const items = toItems(hand.cards);
-                    const playing = game.phase === 'playerTurn' && hand === game.activeHand;
-                    const askedInsurance = game.phase === 'insurance' && !busy && hand === game.insuranceHand;
-                    return (
-                      <HandView
-                        // The hand's permanent ID: a split inserting a hand never re-creates the others.
-                        key={hand.id}
-                        cards={items}
-                        totalText={describeTotal(counted(items), {
-                          canBeBlackjack: !hand.fromSplit,
-                          finished: hand.done && !busy,
-                        })}
-                        bet={hand.bet}
-                        doubled={hand.doubled}
-                        active={game.playerHands.length > 1 && (playing || askedInsurance)}
-                        outcome={settled ? hand.outcome : null}
-                        payout={hand.payout}
-                      />
-                    );
-                  })}
-                </div>
-              ))
+          {seatLayout ? (
+            g.showSpot ? (
+              <SeatTable
+                seats={seats}
+                mode="betting"
+                piles={g.chips.spots}
+                pileRef={(spot) => (el) => void (pileRefs.current[spot] = el)}
+                onBet={g.betOnSpot}
+                canBet={g.canBetOnSpot}
+                chip={g.selectedChip}
+              />
             ) : (
-              // Between hands: a betting circle per spot, its chips, and its stake in big numbers.
-              <>
-                {g.bets.map((_, spot) => {
-                  const picture = g.chips.spots[spot];
-                  const chosen = g.spotCount > 1 && spot === g.selectedSpot;
-                  const circle = (
-                    <>
-                      <SpotPile chips={picture.onSpot} pileRef={(el) => void (pileRefs.current[spot] = el)} />
-                      <div className="bet-amount" aria-live="polite">
-                        {g.spotCount > 1 ? formatChips(picture.staked) : `Bet: ${formatChips(picture.staked)}`}
-                      </div>
-                    </>
+              <SeatTable
+                seats={seats}
+                mode="playing"
+                game={game}
+                busy={busy}
+                settled={settled}
+                items={(hand) => toItems(hand.cards)}
+                totalText={(hand, items) =>
+                  describeTotal(counted(items), { canBeBlackjack: !hand.fromSplit, finished: hand.done && !busy })
+                }
+              />
+            )
+          ) : (
+            <div className={`player-hands hands-${Math.min(handsShown, 4)}`}>
+              {!g.showSpot ? (
+                game.playerHands.map((hand) => {
+                  const items = toItems(hand.cards);
+                  return (
+                    <HandView
+                      // The hand's permanent ID: a split inserting a hand never re-creates the others.
+                      key={hand.id}
+                      cards={items}
+                      totalText={describeTotal(counted(items), {
+                        canBeBlackjack: !hand.fromSplit,
+                        finished: hand.done && !busy,
+                      })}
+                      bet={hand.bet}
+                      doubled={hand.doubled}
+                      active={game.phase === 'playerTurn' && hand === game.activeHand && game.playerHands.length > 1}
+                      outcome={settled ? hand.outcome : null}
+                      payout={hand.payout}
+                    />
                   );
-                  return g.spotCount > 1 ? (
-                    <button
-                      key={spot}
-                      type="button"
-                      className={`bet-spot choosable ${chosen ? 'chosen' : ''}`}
-                      onClick={() => g.selectSpot(spot)}
-                      aria-pressed={chosen}
-                      aria-label={`Spot ${spot + 1}: bet ${formatChips(picture.staked)}${chosen ? ', chips go here' : ''}`}
-                    >
-                      {circle}
-                    </button>
-                  ) : (
-                    <div key={spot} className="bet-spot">
-                      {circle}
-                    </div>
-                  );
-                })}
-              </>
-            )}
-          </div>
+                })
+              ) : (
+                // Between hands: the betting circle, your chips in it, and your stake in big numbers.
+                <div className="bet-spot">
+                  <SpotPile chips={g.chips.spots[0].onSpot} pileRef={(el) => void (pileRefs.current[0] = el)} />
+                  <div className="bet-amount" aria-live="polite">
+                    Bet: {formatChips(g.chips.spots[0].staked)}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
           {g.showSpot && (
             // Why Deal is greyed out, e.g. below the table minimum.
             <div className={`bet-hint ${betProblem ? 'problem' : ''}`}>
@@ -250,7 +248,8 @@ export function App() {
             showRebetMenu={g.showRebetMenu}
             lastBet={g.lastBet}
             canRebet={g.canRebet}
-            onAddChip={g.addChip}
+            onAddChip={g.spotCount > 1 ? g.pickChip : (value) => g.addChip(value)}
+            pickedChip={g.spotCount > 1 ? g.selectedChip : undefined}
             onRebet={g.rebet}
             onNewBet={g.startNewBet}
             onClear={g.clearBet}

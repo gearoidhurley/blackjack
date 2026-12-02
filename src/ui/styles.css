@@ -147,25 +147,6 @@ button {
   gap: calc(var(--card-w) * 0.2);
 }
 
-/* One spot's hands (more than one after a split), also right to left. */
-.spot-hands {
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: flex-start;
-  gap: calc(var(--card-w) * 0.12);
-}
-
-/* Several spots: a faint divider between them so each spot reads as its own place. */
-.player-hands.spots-2 .spot-hands + .spot-hands,
-.player-hands.spots-3 .spot-hands + .spot-hands {
-  padding-right: calc(var(--card-w) * 0.2);
-  border-right: 1px dashed rgba(226, 194, 107, 0.25);
-}
-
-/* Five or more hands (several spots with splits): smaller still. */
-.player-hands.hands-many {
-  --card-w: calc(var(--card-base) * 0.55);
-}
 
 /* Three or four split hands: shrink the player's cards so they all fit. */
 .player-hands.hands-3 {
@@ -188,55 +169,6 @@ button {
 
   .player-hands.hands-4 {
     --card-w: calc(var(--card-base) * 0.55);
-  }
-
-  /* Several spots stay side by side in one row (right to left), with smaller cards. */
-  .player-hands.spots-2.hands-3,
-  .player-hands.spots-2.hands-4,
-  .player-hands.spots-3.hands-3,
-  .player-hands.spots-3.hands-4 {
-    display: flex;
-    gap: 6px;
-  }
-
-  .player-hands.spots-3.hands-3,
-  .player-hands.spots-2.hands-3 {
-    --card-w: calc(var(--card-base) * 0.58);
-  }
-
-  .player-hands.spots-2.hands-4,
-  .player-hands.spots-3.hands-4 {
-    --card-w: calc(var(--card-base) * 0.5);
-  }
-
-  .player-hands.hands-many {
-    --card-w: calc(var(--card-base) * 0.42);
-    gap: 4px;
-  }
-
-  .player-hands.spots-2 .spot-hands + .spot-hands,
-  .player-hands.spots-3 .spot-hands + .spot-hands {
-    padding-right: 4px;
-  }
-
-  /* Several betting circles fill the width: lift them clear of your chip stack. */
-  .player-area:has(.spots-2 .bet-spot, .spots-3 .bet-spot) {
-    padding-bottom: 44px;
-  }
-
-  /* Three betting circles across a phone. */
-  .player-hands.spots-2 .bet-spot {
-    width: 108px;
-    height: 108px;
-  }
-
-  .player-hands.spots-3 .bet-spot {
-    width: 96px;
-    height: 96px;
-  }
-
-  .player-area:has(.spots-2, .spots-3, .hands-many) .area-label {
-    display: none;
   }
 
   /* With 3-4 hands on screen the "You" label is obvious and needs the room. */
@@ -574,29 +506,6 @@ button {
   border-radius: 50%;
   border: 2px solid rgba(226, 194, 107, 0.45);
   box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.25);
-}
-
-/* With several spots, each circle is a button: tap it to send your chips there. */
-.bet-spot.choosable {
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  background: none;
-  cursor: pointer;
-  border-style: dashed;
-  transition: border-color 0.15s, background 0.15s;
-}
-
-.bet-spot.choosable.chosen {
-  border-style: solid;
-  border-color: var(--gold);
-  background: rgba(226, 194, 107, 0.1);
-  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.25), 0 0 0 3px rgba(226, 194, 107, 0.25);
-}
-
-.bet-spot.choosable:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 3px;
 }
 
 .bet-amount {
@@ -1742,7 +1651,7 @@ dialog.buy-in::backdrop {
 
 /* Split hands fill a phone's table: your chip stack steps aside until the hand is over. */
 @media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
-  .table:has(.hands-2 .spot-hands, .hands-3 .spot-hands, .hands-4 .spot-hands, .hands-many) .chip-tray {
+  .table:has(.hands-2, .hands-3, .hands-4) .chip-tray {
     display: none;
   }
 }
@@ -2086,5 +1995,295 @@ dialog.buy-in::backdrop {
 
   .trainer-review h3 {
     margin-top: 6px;
+  }
+}
+
+/* ---------- Several spots: casino-style seats ----------
+   A seat per spot in a gentle arc along the bottom of the table (outer
+   seats a little higher and turned towards the dealer), right to left.
+   Each seat: its cards fanned upward, then its betting circle. */
+.seat-table {
+  --card-w: calc(var(--card-base) * 0.82);
+  --circle: clamp(76px, calc(var(--card-base) * 1.25), 112px);
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: center;
+  align-items: flex-end;
+  gap: clamp(10px, 4vw, 48px);
+  width: 100%;
+  padding-top: 8px;
+}
+
+.seat-table.seats-3 {
+  --card-w: calc(var(--card-base) * 0.74);
+}
+
+.seat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  transform: translateY(calc(var(--lift, 0) * -22px)) rotate(calc(var(--side, 0) * -5deg));
+  transform-origin: 50% 100%;
+}
+
+.seat-hands {
+  display: flex;
+  /* Split hands sit side by side in their seat, right to left like the seats. */
+  flex-direction: row-reverse;
+  align-items: flex-end;
+  justify-content: center;
+  /* Room for each hand's total bubble, which hangs off its left (also on the seat's own left edge). */
+  gap: 30px;
+  padding-left: 20px;
+  min-height: calc(var(--card-w) * 1.4 + 12px);
+}
+
+/* Split hands are drawn a little smaller. */
+.seat-hands.split-2 {
+  --card-w: calc(var(--card-base) * 0.62);
+}
+
+.seat-hands.split-3 {
+  --card-w: calc(var(--card-base) * 0.5);
+  gap: 26px;
+}
+
+.seat-hand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 10px;
+  transition: opacity 0.3s, filter 0.3s;
+}
+
+/* The hand being played glows. */
+.seat-hand.active .seat-cards {
+  filter: drop-shadow(0 0 6px rgba(226, 194, 107, 0.95)) drop-shadow(0 0 14px rgba(226, 194, 107, 0.55));
+}
+
+.seat-hand.active .seat-total {
+  background: var(--gold);
+  color: var(--black);
+}
+
+/* Hands already played dim a little while the others are played. */
+.seat-hand.finished {
+  opacity: 0.55;
+}
+
+.outcome-lose .seat-cards,
+.outcome-bust .seat-cards {
+  opacity: 0.6;
+  transition: opacity 0.4s;
+}
+
+/* Cards fan upward: each a little higher and to the right of the one before. */
+.seat-cards {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+}
+
+.seat-cards .fan + .fan {
+  margin-left: calc(var(--card-w) * -0.62);
+}
+
+.seat-cards .fan {
+  margin-bottom: calc(var(--i, 0) * var(--card-w) * 0.16);
+}
+
+/* The total: a small bubble hanging off the left of the cards. */
+.seat-total {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--card-w) * 0.7);
+  transform: translateX(-62%);
+  z-index: 2;
+  min-width: 26px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.75);
+  border: 1px solid rgba(226, 194, 107, 0.5);
+  font-size: clamp(11px, 2.9vw, 14px);
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The result: a small badge across the bottom of the cards. */
+.seat-badge {
+  position: absolute;
+  bottom: -9px;
+  /* Centred without transform, which the pop-in animation uses. */
+  left: 0;
+  right: 0;
+  width: max-content;
+  margin: 0 auto;
+  z-index: 3;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: clamp(10px, 2.7vw, 13px);
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--black);
+  background: var(--ink);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  animation: pop-in calc(300ms * var(--speed, 1)) ease-out both;
+}
+
+.seat-badge.good {
+  background: var(--good);
+}
+
+.seat-badge.bad {
+  background: var(--bad);
+}
+
+/* The betting circle. */
+.seat-circle {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: var(--circle);
+  height: var(--circle);
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(226, 194, 107, 0.45);
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.3);
+  transition: border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+}
+
+.seat-circle.active {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.3), 0 0 16px rgba(226, 194, 107, 0.6);
+}
+
+/* While betting, every circle is a button: tap to drop your picked chip. */
+.seat-circle.betting {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: rgba(0, 0, 0, 0.08);
+  border-style: dashed;
+  cursor: pointer;
+}
+
+.seat-circle.betting.has-bet {
+  border-style: solid;
+}
+
+.seat-circle.betting.full {
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .seat-circle.betting:not(.full):hover {
+    border-color: var(--gold);
+    background: rgba(226, 194, 107, 0.1);
+  }
+}
+
+.seat-circle.betting:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+/* A seat that sat this round out. */
+.seat.sitting-out .seat-circle {
+  opacity: 0.35;
+  border-style: dashed;
+}
+
+.seat-stake {
+  min-height: 1em;
+  font-size: clamp(13px, 3.4vw, 17px);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.seat-chips {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+
+.seat-chip-pair {
+  display: flex;
+  gap: 1px;
+}
+
+.seat-chips .chip-stack-wrap {
+  gap: 0;
+}
+
+/* The chip tray: the picked chip lifts and glows. */
+.chip-button.picked {
+  transform: translateY(-6px);
+  filter: drop-shadow(0 0 6px rgba(226, 194, 107, 0.95));
+}
+
+/* Phones: all seats in one row, shrunk to fit. */
+@media (max-width: 600px) {
+  .seat-table {
+    gap: 8px;
+  }
+
+  .seat-table.seats-2 {
+    --card-w: calc(var(--card-base) * 0.76);
+    --circle: 88px;
+  }
+
+  .seat-table.seats-3 {
+    --card-w: calc(var(--card-base) * 0.6);
+    --circle: 76px;
+  }
+
+  .seat {
+    transform: translateY(calc(var(--lift, 0) * -12px)) rotate(calc(var(--side, 0) * -4deg));
+  }
+
+  .seat-hands {
+    gap: 20px;
+    padding-left: 16px;
+  }
+
+  .seat-table.seats-2 .seat-hands.split-2 {
+    --card-w: calc(var(--card-base) * 0.56);
+  }
+
+  .seat-table.seats-3 .seat-hands.split-2 {
+    --card-w: calc(var(--card-base) * 0.46);
+  }
+
+  .seat-table.seats-3 .seat-hands.split-3 {
+    --card-w: calc(var(--card-base) * 0.36);
+    gap: 18px;
+  }
+
+  .seat-table.seats-2 .seat-hands.split-3 {
+    --card-w: calc(var(--card-base) * 0.42);
+  }
+
+  .seat-total {
+    padding: 1px 5px;
+    min-width: 22px;
+  }
+
+  /* The seats fill the width: lift them clear of your chip stack, and drop the "You" label. */
+  .player-area:has(.seat-table) {
+    padding-bottom: 40px;
+  }
+
+  .player-area:has(.seat-table) .area-label {
+    display: none;
   }
 }

@@ -30,12 +30,12 @@ export function loadSession(storage: ReadStorage | undefined = browserStorage())
   if (isChipList(lastBetChips) && lastBetChips.reduce((a, b) => a + b, 0) === lastBet) {
     session.lastBetChips = lastBetChips;
   }
-  // Same for the per-spot lists: 1 to 3 real chip lists adding up to the last bet.
+  // Same for the per-spot lists: 1 to 3 chip lists (empty = that circle sat out) adding up to the last bet.
   if (
     Array.isArray(lastSpotChips) &&
     lastSpotChips.length >= 1 &&
     lastSpotChips.length <= 3 &&
-    lastSpotChips.every(isChipList) &&
+    lastSpotChips.every((chips) => (Array.isArray(chips) && chips.length === 0) || isChipList(chips)) &&
     (lastSpotChips as ChipValue[][]).flat().reduce((a, b) => a + b, 0) === lastBet
   ) {
     session.lastSpotChips = lastSpotChips as ChipValue[][];

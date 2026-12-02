@@ -47,10 +47,10 @@ export function queueChips(
 }
 
 /**
- * Rebet with several spots: each spot gets the chips it had last hand
- * (times 1 or 2). A spot that wasn't played last hand repeats the first
- * spot's bet. Null if there's no last bet, a spot would go over the table
- * maximum, or the total is more than your bankroll.
+ * Rebet with several spots: each circle gets exactly the chips it had last
+ * hand (times 1 or 2); a circle that sat out stays empty. Null if there's no
+ * last bet, a circle would go over the table maximum, or the total is more
+ * than your bankroll.
  */
 export function rebetPlan(
   last: readonly (readonly ChipValue[])[],
@@ -59,14 +59,14 @@ export function rebetPlan(
   bankroll: number,
   rules: Pick<Rules, 'maxBet'>,
 ): ChipValue[][] | null {
-  if (last.length === 0 || last[0].length === 0) return null;
   const plan: ChipValue[][] = [];
   for (let spot = 0; spot < spots; spot++) {
-    const chips = Array.from({ length: times }, () => last[spot] ?? last[0]).flat();
+    const chips = Array.from({ length: times }, () => last[spot] ?? []).flat();
     if (sumChips(chips) > rules.maxBet) return null;
     plan.push(chips);
   }
-  return sumChips(plan.flat()) <= Math.floor(bankroll) ? plan : null;
+  const total = sumChips(plan.flat());
+  return total > 0 && total <= Math.floor(bankroll) ? plan : null;
 }
 
 /**

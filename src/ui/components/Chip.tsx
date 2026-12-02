@@ -22,10 +22,12 @@ interface StackProps {
   label?: string;
   /** Extra class for the chips only (not the label), used for win/lose animations. */
   stackClass?: string;
+  /** Just the chips, no amount written beside them. */
+  hideAmount?: boolean;
 }
 
 /** A stack of chips making up an amount, with the amount written beside it. */
-export function ChipStack({ amount, label, stackClass = '' }: StackProps) {
+export function ChipStack({ amount, label, stackClass = '', hideAmount }: StackProps) {
   // Cap the height so huge bets stay tidy.
   const shown = chipBreakdown(amount).chips.slice(0, 8);
   return (
@@ -38,10 +40,12 @@ export function ChipStack({ amount, label, stackClass = '' }: StackProps) {
           </span>
         ))}
       </div>
-      <span className="chip-stack-label">
-        {label ? `${label}${label === '+' ? '' : ' '}` : ''}
-        {formatChips(amount)}
-      </span>
+      {!hideAmount && (
+        <span className="chip-stack-label">
+          {label ? `${label}${label === '+' ? '' : ' '}` : ''}
+          {formatChips(amount)}
+        </span>
+      )}
     </div>
   );
 }
