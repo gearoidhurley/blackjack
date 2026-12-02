@@ -61,6 +61,9 @@ const REDUCE_MOTION: boolean =
   (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
     readDevOptions(window.location.search, import.meta.env.DEV).noMotion) === true;
 
+/** How long the "Shuffling" message stays up. */
+const SHUFFLE_MESSAGE_MS = 1600;
+
 export function useGame(settings: Settings) {
   const [game, setGame] = useState(() => createGame(settings, loadSession()));
   // The chips you bet last hand, in order (for Rebet).
@@ -76,6 +79,20 @@ export function useGame(settings: Settings) {
   const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   useEffect(() => () => clearInterval(timer.current), []);
 
+  // ----- Reshuffle between hands -----
+  // Once a round's cards have settled, if the cut card came out the dealer
+  // shuffles right away, before you bet, and a short "Shuffling" message shows.
+  const [shuffling, setShuffling] = useState(false);
+  const shuffleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(shuffleTimer.current), []);
+  const afterCardsSettle = () => {
+    if (!game.shuffleIfDue()) return;
+    setShuffling(true);
+    clearTimeout(shuffleTimer.current);
+    shuffleTimer.current = setTimeout(() => setShuffling(false), SHUFFLE_MESSAGE_MS);
+    redraw();
+  };
+
   // A plain ~60-per-second timer that reads the real clock each tick. (Not
   // requestAnimationFrame: browsers pause that in background tabs, which would
   // leave the game stuck mid-deal. Timers only slow down, and since we read the
@@ -87,7 +104,10 @@ export function useGame(settings: Settings) {
     timer.current = setInterval(() => {
       const ms = performance.now() - start;
       setElapsed(ms);
-      if (ms >= totalMs) clearInterval(timer.current);
+      if (ms >= totalMs) {
+        clearInterval(timer.current);
+        afterCardsSettle();
+      }
     }, 16);
   };
 
@@ -273,11 +293,12 @@ export function useGame(settings: Settings) {
 
   const deal = () => {
     if (chips.moving || busy) return;
-    // For the trainer: the bet and the true count it was placed at. A reshuffle
-    // before this deal means a fresh shoe, so the count starts again at 0.
+    // Normally the shoe was already shuffled when the last round ended; this is just a safety net.
+    game.shuffleIfDue();
+    // For the trainer: the bet and the true count it was placed at (saved now, before the deal).
     handStart.current = {
       bet,
-      trueCount: settings.showCount ? (game.shoe.cutCardReached ? 0 : game.trueCount) : null,
+      trueCount: settings.showCount ? game.trueCount : null,
       minBet: game.rules.minBet,
       maxBet: game.rules.maxBet,
     };
@@ -316,11 +337,13 @@ export function useGame(settings: Settings) {
     const dealerUp = game.dealerUpCard;
     if (!dealerUp) return;
     // The game always tracks the count, so count plays are judged even with the count panel hidden.
-    const trueCount = game.trueCount;
+    // The count is saved with the decision (running count, decks left, true count),
+    // so the review judges it against the count at this moment, never a later one.
+    const count = game.countSnapshot();
     if (action === 'insurance' || action === 'no-insurance') {
       if (game.phase !== 'insurance') return;
       const cards = [...game.playerHands[0].cards];
-      decisions.current.push({ cards, dealerUp, action, canDouble: false, canSplit: false, trueCount });
+      decisions.current.push({ cards, dealerUp, action, canDouble: false, canSplit: false, ...count });
       act((g) => g.resolveInsurance(action === 'insurance'));
       return;
     }
@@ -332,7 +355,7 @@ export function useGame(settings: Settings) {
       action,
       canDouble: game.canDouble(),
       canSplit: game.canSplit(),
-      trueCount,
+      ...count,
     });
     act((g) => {
       if (action === 'hit') g.hit();
@@ -367,6 +390,8 @@ export function useGame(settings: Settings) {
     showSpot: game.playerHands.length === 0 || betStarted,
     deal,
     play,
+    /** The dealer is shuffling a fresh shoe (shown briefly between hands). */
+    shuffling,
     /** The trainer's review of the last hand: shown after it, until you start your next bet. */
     review: settings.trainer && betting && !busy && !betStarted ? review : null,
     dismissReview: () => setReview(null),

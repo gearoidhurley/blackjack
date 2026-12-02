@@ -1,6 +1,8 @@
 // The shoe: several decks shuffled together, with a cut card.
 // When the cut card is reached, the current round finishes and the shoe is
-// reshuffled before the next round (that's how real casinos do it).
+// reshuffled before the next round (that's how real casinos do it). The cut
+// card always leaves enough cards behind it to finish a round, so the shoe
+// never runs out (and is never reshuffled) in the middle of a hand.
 //
 // The number of decks and the penetration can be changed, but only take
 // effect at the next shuffle: a shoe in play is never altered.
@@ -11,6 +13,18 @@ export interface ShoeConfig {
   numDecks: number;
   /** Fraction of the shoe dealt before the cut card comes out (0.75 = 75%). */
   penetration: number;
+}
+
+/**
+ * Cards always left behind the cut card: enough to finish any round, even
+ * with several split hands. (Only matters for 1 or 2 decks at deep penetration.)
+ */
+export const SHOE_RESERVE = 15;
+
+/** Where the cut card goes: the chosen penetration, but never into the reserve. */
+export function cutCardIndexFor(numDecks: number, penetration: number): number {
+  const total = numDecks * 52;
+  return Math.min(Math.floor(total * penetration), total - SHOE_RESERVE);
 }
 
 export class Shoe {
@@ -69,12 +83,12 @@ export class Shoe {
     for (let d = 0; d < this.config.numDecks; d++) cards.push(...createDeck());
     this.cards = shuffleInPlace(cards, this.rng);
     this.position = 0;
-    this.cutCardIndex = Math.floor(this.cards.length * this.config.penetration);
+    this.cutCardIndex = cutCardIndexFor(this.config.numDecks, this.config.penetration);
     this.shuffleCount++;
   }
 
   draw(): Card {
-    // Safety net: only reachable with an extreme penetration setting.
+    // Safety net: the reserve behind the cut card means this never happens in play.
     if (this.position >= this.cards.length) this.shuffle();
     return this.cards[this.position++];
   }

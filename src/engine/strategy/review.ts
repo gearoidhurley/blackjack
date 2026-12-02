@@ -25,8 +25,15 @@ export interface Decision {
   /** What the table allowed at that moment. */
   canDouble: boolean;
   canSplit: boolean;
-  /** True count at that moment (the game always tracks it), or null if unknown. */
+  /**
+   * True count at that moment, saved when you made the decision (the game
+   * always tracks it), or null if unknown. The review judges against this
+   * saved value, never the count later on (e.g. after a reshuffle).
+   */
   trueCount: number | null;
+  /** The running count and decks left behind that true count, when known (for the explanation). */
+  runningCount?: number;
+  decksRemaining?: number;
 }
 
 /** One mistake in the review. */
@@ -68,6 +75,13 @@ const upName = (up: CardValue) => (up === 1 ? 'ace' : String(up));
 const pairName = (v: CardValue) => (v === 1 ? 'aces' : `${v}s`);
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 const tcText = (tc: number) => signed(Math.round(tc * 10) / 10);
+
+/** "+4", or "+4 (running count +8, 2.0 decks left)" when the running count was saved too. */
+function countText(d: Decision): string {
+  const tc = tcText(d.trueCount ?? 0);
+  if (d.runningCount === undefined || d.decksRemaining === undefined) return tc;
+  return `${tc} (running count ${signed(d.runningCount)}, ${d.decksRemaining.toFixed(1)} decks left)`;
+}
 
 interface Situation {
   values: CardValue[];
@@ -237,7 +251,7 @@ export function reviewHand({ rules, decisions, bet, startTrueCount, ramp }: Revi
     const s = situationOf(d);
     const did = whatYouDid(d.action, s);
     const label = mistakeLabel(d.action, correct, s);
-    const tc = d.trueCount === null ? '' : tcText(d.trueCount);
+    const tc = d.trueCount === null ? '' : countText(d);
 
     if (deviation && correct !== basic) {
       // The count changed the right play, and you didn't make it.

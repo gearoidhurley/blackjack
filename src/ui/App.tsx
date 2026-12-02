@@ -140,6 +140,11 @@ export function App() {
           </div>
         )}
 
+        {g.shuffling && (
+          <div className="shuffling-banner" role="status">
+            Shuffling…
+          </div>
+        )}
         <RoundMessage net={game.lastRoundNet} visible={settled && !newBetStarted} insurance={newBetStarted ? null : game.insuranceResult} busy={busy} />
 
         <section className="player-area">
@@ -209,7 +214,7 @@ export function App() {
         <div className={`footer-info ${settings.showCount ? 'count-on' : ''}`}>
           <CountPanel variant="inline" {...countProps} />
           <div className="shoe-info">
-            {game.reshuffledThisRound && <span className="reshuffle">Shoe reshuffled · </span>}
+            {(game.reshuffledThisRound || game.shuffledSinceLastRound) && <span className="reshuffle">New shoe · </span>}
             {g.betting && !busy && `Min ${formatChips(game.rules.minBet)} · Max ${formatChips(game.rules.maxBet)} · `}
             {game.shoe.cardsRemaining} cards left in the shoe
           </div>

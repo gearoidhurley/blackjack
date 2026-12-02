@@ -44,6 +44,13 @@ export interface GameOptions {
   totalBoughtIn?: number;
 }
 
+/** The count at one moment (saved with each trainer decision). */
+export interface CountSnapshot {
+  runningCount: number;
+  decksRemaining: number;
+  trueCount: number;
+}
+
 export class BlackjackGame {
   /** The table rules. Read-only from outside; limits change through setTableLimits(). */
   private currentRules: Rules;
@@ -67,6 +74,8 @@ export class BlackjackGame {
   lastRoundNet = 0;
   /** True if the shoe was reshuffled before the current round. */
   reshuffledThisRound = false;
+  /** Shuffled since the last round ended (the next round starts on a fresh shoe). */
+  private shuffledForNextRound = false;
   /** Counts rounds dealt (1 = first round). Lets the screen tell rounds apart. */
   roundNumber = 0;
 
@@ -137,6 +146,30 @@ export class BlackjackGame {
       count -= hiLoValue(hole);
     }
     return count;
+  }
+
+  /**
+   * Reshuffle now if the cut card came out, but only between rounds: the
+   * round in play always finishes on the same shoe. Returns true if it shuffled.
+   * (The screen calls this as soon as a round's cards have settled, so you see
+   * the shuffle, and the count go back to 0, before you bet.)
+   */
+  shuffleIfDue(): boolean {
+    if (this.phase !== 'betting' && this.phase !== 'roundOver') return false;
+    if (!this.shoe.cutCardReached) return false;
+    this.shoe.shuffle();
+    this.shuffledForNextRound = true;
+    return true;
+  }
+
+  /** The shoe was shuffled after the last round (the next round starts a new shoe). */
+  get shuffledSinceLastRound(): boolean {
+    return this.shuffledForNextRound;
+  }
+
+  /** The count right now, as you'd see it: running count, decks left and true count. */
+  countSnapshot(): CountSnapshot {
+    return { runningCount: this.runningCount, decksRemaining: this.decksRemaining, trueCount: this.trueCount };
   }
 
   get decksRemaining(): number {
@@ -215,12 +248,10 @@ export class BlackjackGame {
     const error = this.betError(bet);
     if (error) throw new Error(error);
 
-    // Cut card came out last round? Reshuffle before dealing.
-    this.reshuffledThisRound = false;
-    if (this.shoe.cutCardReached) {
-      this.shoe.shuffle();
-      this.reshuffledThisRound = true;
-    }
+    // Cut card came out last round? Reshuffle before dealing (if not done already).
+    this.shuffleIfDue();
+    this.reshuffledThisRound = this.shuffledForNextRound;
+    this.shuffledForNextRound = false;
 
     this.roundNumber++;
     this.bankrollAtRoundStart = this.bankroll;

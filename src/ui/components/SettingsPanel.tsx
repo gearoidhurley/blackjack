@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { parseTableLimits, type TableLimits } from '../../settings/tableLimits';
 import { parseBetUnit, SPREAD_OPTIONS } from '../../settings/trainerSettings';
 import { formatChips } from '../format';
-import type { Card, Shoe } from '../../engine';
+import { cutCardIndexFor, type Card, type Shoe } from '../../engine';
 import {
   CARD_FACES,
   DECK_OPTIONS,
@@ -52,7 +52,8 @@ export function SettingsPanel({ open, onClose, settings, onChange, shoe, limitsN
   }, [open]);
 
   const totalCards = settings.numDecks * 52;
-  const cutAfter = Math.floor(totalCards * settings.penetration);
+  // Small shoes keep a few cards back so a round never runs out of cards.
+  const cutAfter = cutCardIndexFor(settings.numDecks, settings.penetration);
   const pendingChange = shoe.numDecks !== settings.numDecks || shoe.penetration !== settings.penetration;
 
   return (
@@ -141,8 +142,8 @@ export function SettingsPanel({ open, onClose, settings, onChange, shoe, limitsN
 
           {/* A picture of the shoe: the gold line is the cut card. */}
           <div className="shoe-bar" aria-hidden="true">
-            <div className="shoe-bar-dealt" style={{ width: percent(settings.penetration) }} />
-            <div className="shoe-bar-cut" style={{ left: percent(settings.penetration) }} />
+            <div className="shoe-bar-dealt" style={{ width: percent(cutAfter / totalCards) }} />
+            <div className="shoe-bar-cut" style={{ left: percent(cutAfter / totalCards) }} />
           </div>
           <p className="settings-hint">
             Cut card after {cutAfter} of {totalCards} cards. The rest ({totalCards - cutAfter}) are never dealt.

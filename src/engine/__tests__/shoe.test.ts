@@ -76,7 +76,7 @@ describe('changing decks or penetration', () => {
     game.startRound(10); // reshuffles now
     expect(game.reshuffledThisRound).toBe(true);
     expect(game.shoe.totalCards).toBe(52);
-    expect(game.shoe.cutCardPosition).toBe(46); // 90% of 52
+    expect(game.shoe.cutCardPosition).toBe(37); // 90% of 52 would be 46, but 15 cards are kept back
   });
 
   it('rejects impossible setups', () => {

@@ -651,6 +651,34 @@ button {
   color: var(--gold);
 }
 
+/* "Shuffling…": a short message in the middle of the table between hands. */
+.shuffling-banner {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: rgba(10, 30, 20, 0.88);
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
+  animation: shuffling-pulse 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes shuffling-pulse {
+  from { opacity: 0.75; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shuffling-banner { animation: none; }
+}
+
 /* Hover effects only on devices with a real mouse; on phones they "stick"
    after a tap. */
 @media (hover: hover) {
