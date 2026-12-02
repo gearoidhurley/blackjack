@@ -23,6 +23,8 @@ export type Outcome = 'blackjack' | 'win' | 'push' | 'lose' | 'bust';
 export interface PlayerHand {
   /** Permanent ID for this hand (unique in the session), so the screen can follow it when hands are inserted by a split. */
   id: number;
+  /** Which betting spot it belongs to (0 = the first spot, played first). Split hands stay on their spot. */
+  spot: number;
   cards: Card[];
   bet: number;
   doubled: boolean;
@@ -86,7 +88,10 @@ export class BlackjackGame {
   /** False while the dealer's second card is face down. */
   holeCardRevealed = false;
 
-  insuranceBet = 0;
+  /** Insurance taken on each spot (0 = none), in spot order. */
+  insuranceBets: number[] = [];
+  /** While insurance is being offered: which spot is being asked. */
+  insuranceSpot = 0;
   insuranceResult: 'won' | 'lost' | null = null;
   /** Net profit/loss of the most recent round (negative = lost chips). */
   lastRoundNet = 0;
@@ -112,6 +117,21 @@ export class BlackjackGame {
 
   get activeHand(): PlayerHand | undefined {
     return this.playerHands[this.activeHandIndex];
+  }
+
+  /** How many spots are being played this round. */
+  get spotCount(): number {
+    return new Set(this.playerHands.map((h) => h.spot)).size;
+  }
+
+  /** The hand being asked about insurance (spots are asked one at a time). */
+  get insuranceHand(): PlayerHand | undefined {
+    return this.phase === 'insurance' ? this.playerHands[this.insuranceSpot] : undefined;
+  }
+
+  /** All insurance taken this round, across every spot. */
+  get insuranceBet(): number {
+    return this.insuranceBets.reduce((a, b) => a + b, 0);
   }
 
   get rules(): Readonly<Rules> {
@@ -237,8 +257,23 @@ export class BlackjackGame {
     return null;
   }
 
+  /**
+   * Why a set of bets (one per spot) is not allowed, or null if it's fine.
+   * The table minimum and maximum apply to each spot; together they must fit your bankroll.
+   */
+  betsError(bets: readonly number[]): string | null {
+    if (bets.length < 1 || bets.length > MAX_SPOTS) return `Play 1 to ${MAX_SPOTS} spots`;
+    for (const bet of bets) {
+      const error = this.betError(bet);
+      if (error && error !== 'Not enough chips') return error;
+    }
+    if (bets.reduce((a, b) => a + b, 0) > this.bankroll) return 'Not enough chips';
+    return null;
+  }
+
   canTakeInsurance(): boolean {
-    return this.phase === 'insurance' && this.bankroll >= this.playerHands[0].bet / 2;
+    const hand = this.insuranceHand;
+    return hand !== undefined && this.bankroll >= hand.bet / 2;
   }
 
   canHit(): boolean {
@@ -275,7 +310,8 @@ export class BlackjackGame {
     const [a, b] = hand.cards;
     // Any two ten-value cards (e.g. K + Q) may be split, as in most casinos.
     if (cardValue(a) !== cardValue(b)) return false;
-    if (this.playerHands.length >= this.rules.maxHands) return false;
+    // The split limit is per spot.
+    if (this.playerHands.filter((h) => h.spot === hand.spot).length >= this.rules.maxHands) return false;
     if (hand.splitAces && !this.rules.resplitAces) return false;
     return true;
   }
@@ -302,9 +338,13 @@ export class BlackjackGame {
     this.totalBoughtIn += amount;
   }
 
-  /** Place a bet and deal the opening cards. */
-  startRound(bet: number): void {
-    const error = this.betError(bet);
+  /**
+   * Place the bets and deal the opening cards. One bet plays one spot; an
+   * array plays a spot per bet (up to 3), played in that order.
+   */
+  startRound(bet: number | readonly number[]): void {
+    const bets = typeof bet === 'number' ? [bet] : [...bet];
+    const error = this.betsError(bets);
     if (error) throw new Error(error);
 
     // Cut card came out last round? Reshuffle before dealing (if not done already).
@@ -314,20 +354,21 @@ export class BlackjackGame {
 
     this.roundNumber++;
     this.bankrollAtRoundStart = this.bankroll;
-    this.bankroll -= bet;
-    this.playerHands = [newHand([], bet)];
+    this.bankroll -= bets.reduce((a, b) => a + b, 0);
+    this.playerHands = bets.map((b, spot) => newHand([], b, spot));
     this.activeHandIndex = 0;
     this.dealerCards = [];
     this.holeCardRevealed = false;
-    this.insuranceBet = 0;
+    this.insuranceBets = bets.map(() => 0);
+    this.insuranceSpot = 0;
     this.insuranceResult = null;
     this.lastRoundNet = 0;
 
-    // Casino order: player, dealer (face up), player, dealer (face down).
-    const hand = this.playerHands[0];
-    hand.cards.push(this.shoe.draw());
+    // Casino order: a card to each spot, dealer (face up), a second card to
+    // each spot, dealer (face down).
+    for (const hand of this.playerHands) hand.cards.push(this.shoe.draw());
     this.dealerCards.push(this.shoe.draw());
-    hand.cards.push(this.shoe.draw());
+    for (const hand of this.playerHands) hand.cards.push(this.shoe.draw());
     this.dealerCards.push(this.shoe.draw());
     this.holeCardShuffle = this.shoe.shuffleCount;
 
@@ -338,14 +379,20 @@ export class BlackjackGame {
     this.afterPeek();
   }
 
-  /** Answer the insurance question (only asked when the dealer shows an ace). */
+  /**
+   * Answer the insurance question for the spot being asked (only asked when
+   * the dealer shows an ace). With several spots, each is asked in turn.
+   */
   resolveInsurance(take: boolean): void {
     if (this.phase !== 'insurance') throw new Error('Insurance is not being offered');
     if (take) {
       if (!this.canTakeInsurance()) throw new Error('Not enough chips for insurance');
-      this.insuranceBet = this.playerHands[0].bet / 2;
-      this.bankroll -= this.insuranceBet;
+      const stake = this.insuranceHand!.bet / 2;
+      this.insuranceBets[this.insuranceSpot] = stake;
+      this.bankroll -= stake;
     }
+    this.insuranceSpot++;
+    if (this.insuranceSpot < this.playerHands.length) return; // ask the next spot
     this.afterPeek();
   }
 
@@ -384,7 +431,7 @@ export class BlackjackGame {
     const aces = hand.cards[0].rank === 'A';
     this.bankroll -= hand.bet;
 
-    const second = newHand([hand.cards.pop()!], hand.bet);
+    const second = newHand([hand.cards.pop()!], hand.bet, hand.spot);
     second.fromSplit = hand.fromSplit = true;
     second.splitAces = hand.splitAces = aces;
     this.playerHands.splice(this.activeHandIndex + 1, 0, second);
@@ -432,11 +479,15 @@ export class BlackjackGame {
       // Insurance pays 2:1, so a win returns the stake plus twice the stake.
       if (dealerBJ) this.bankroll += this.insuranceBet * 3;
     }
-    if (dealerBJ || isBlackjack(this.playerHands[0].cards)) {
+    if (dealerBJ || this.playerHands.every(isNatural)) {
       this.finishRound();
       return;
     }
+    // Play the spots in order. A spot with blackjack has nothing to decide,
+    // so it's passed over (it's paid when the round settles).
     this.phase = 'playerTurn';
+    this.activeHandIndex = 0;
+    this.autoFinishIfNeeded();
   }
 
   /** Move on automatically when there's no decision left (21, bust, or split aces). */
@@ -487,9 +538,12 @@ export class BlackjackGame {
   }
 }
 
+/** Most spots you can play at once. */
+export const MAX_SPOTS = 3;
+
 let nextHandId = 1;
-function newHand(cards: Card[], bet: number): PlayerHand {
-  return { id: nextHandId++, cards, bet, doubled: false, fromSplit: false, splitAces: false, done: false, outcome: null, payout: 0 };
+function newHand(cards: Card[], bet: number, spot: number): PlayerHand {
+  return { id: nextHandId++, spot, cards, bet, doubled: false, fromSplit: false, splitAces: false, done: false, outcome: null, payout: 0 };
 }
 
 function isNatural(hand: PlayerHand): boolean {
