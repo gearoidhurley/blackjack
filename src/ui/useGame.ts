@@ -13,17 +13,23 @@
 //    so the screen can reveal cards, flips and results at the right moments.
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { BlackjackGame, DEFAULT_RULES, seededRng, Shoe } from '../engine';
+import type { Settings } from '../settings/settings';
 import { readDevOptions } from './devOptions';
 import { clearSession, loadSession, saveSession } from '../stats/session';
 import { buildSchedule, DEFAULT_TIMING, EMPTY_SCHEDULE, NO_MOTION, snapshot, type Schedule } from './animation/schedule';
 import { canAddChip, maxAllowedBet } from './chips';
 
-/** Testing options from the address bar: ?seed=123, and ?cards=8,10,8 in development (see devOptions.ts). */
-function createGame(bankroll?: number): BlackjackGame {
+/**
+ * A new game whose shoe uses your saved deck and penetration settings.
+ * Testing options from the address bar: ?seed=123, and ?cards=8,10,8 in
+ * development (see devOptions.ts).
+ */
+function createGame(settings: Settings, bankroll?: number): BlackjackGame {
+  const { numDecks, penetration } = settings;
   const { seed, stackedCards } = readDevOptions(window.location.search, import.meta.env.DEV);
   const rng = seed ? seededRng(seed) : undefined;
-  const shoe = stackedCards ? Shoe.stacked(stackedCards, DEFAULT_RULES.numDecks, rng) : undefined;
-  return new BlackjackGame({ bankroll, rng, shoe });
+  const shoe = stackedCards ? Shoe.stacked(stackedCards, numDecks, rng, penetration) : undefined;
+  return new BlackjackGame({ bankroll, rng, shoe, rules: { numDecks, penetration } });
 }
 
 /** Respect the device's "reduce motion" accessibility setting. */
@@ -32,8 +38,8 @@ export const TIMING =
     ? NO_MOTION
     : DEFAULT_TIMING;
 
-export function useGame() {
-  const [game, setGame] = useState(() => createGame(loadSession()?.bankroll));
+export function useGame(settings: Settings) {
+  const [game, setGame] = useState(() => createGame(settings, loadSession()?.bankroll));
   const [pendingBet, setPendingBet] = useState(() => loadSession()?.lastBet ?? DEFAULT_RULES.minBet);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
 
@@ -58,6 +64,14 @@ export function useGame() {
       if (ms >= totalMs) clearInterval(timer.current);
     }, 16);
   };
+
+  // Deck / penetration changes wait for the next shuffle (never mid-shoe).
+  useEffect(() => {
+    const next = game.shoe.nextShuffleConfig;
+    if (next.numDecks !== settings.numDecks || next.penetration !== settings.penetration) {
+      game.shoe.setNextShuffle({ numDecks: settings.numDecks, penetration: settings.penetration });
+    }
+  }, [game, settings.numDecks, settings.penetration]);
 
   /** True while cards are still moving; buttons and results wait for this. */
   const busy = elapsed < schedule.totalMs;
@@ -106,7 +120,7 @@ export function useGame() {
   const reset = () => {
     clearInterval(timer.current);
     clearSession();
-    const fresh = createGame();
+    const fresh = createGame(settings);
     setGame(fresh);
     setSchedule(EMPTY_SCHEDULE);
     setElapsed(Infinity);

@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_SETTINGS, loadSettings, normalisePenetration, saveSettings, SETTINGS_KEY } from './settings';
+
+function fakeStorage(initial: Record<string, string> = {}) {
+  const map = new Map(Object.entries(initial));
+  return {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => void map.set(k, v),
+    removeItem: (k: string) => void map.delete(k),
+  };
+}
+
+describe('settings', () => {
+  it('defaults when nothing is saved', () => {
+    expect(loadSettings(fakeStorage())).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('round-trips through storage (survives a refresh)', () => {
+    const storage = fakeStorage();
+    const mine = { numDecks: 2, penetration: 0.6, cardFace: 'four-colour', cardBack: 'blue', showCount: true } as const;
+    saveSettings(mine, storage);
+    expect(loadSettings(storage)).toEqual(mine);
+  });
+
+  it('replaces only the bad fields with defaults', () => {
+    const storage = fakeStorage({
+      [SETTINGS_KEY]: JSON.stringify({ numDecks: 3, penetration: 0.8, cardFace: 'neon', cardBack: 'green', showCount: 'yes' }),
+    });
+    expect(loadSettings(storage)).toEqual({
+      numDecks: 6, // 3 isn't an option
+      penetration: 0.8,
+      cardFace: 'classic', // unknown style
+      cardBack: 'green',
+      showCount: false, // not a true/false
+    });
+  });
+
+  it('ignores corrupted data', () => {
+    expect(loadSettings(fakeStorage({ [SETTINGS_KEY]: '{not json' }))).toEqual(DEFAULT_SETTINGS);
+    expect(loadSettings(fakeStorage({ [SETTINGS_KEY]: '[1,2]' }))).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('keeps penetration within 50-90% in 5% steps', () => {
+    expect(normalisePenetration(0.75)).toBe(0.75);
+    expect(normalisePenetration(0.73)).toBe(0.75);
+    expect(normalisePenetration(0.2)).toBe(0.5);
+    expect(normalisePenetration(0.99)).toBe(0.9);
+  });
+});

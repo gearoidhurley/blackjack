@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import type { Card } from '../engine';
 import { cardId, dealerSlot, playerSlot } from './animation/schedule';
 import { useAnimatedNumber } from './animation/useAnimatedNumber';
@@ -8,9 +8,13 @@ import { Controls } from './components/Controls';
 import { HandView, type CardItem } from './components/HandView';
 import { describeTotal, formatChips } from './format';
 import { TIMING, useGame } from './useGame';
+import { SettingsPanel } from './components/SettingsPanel';
+import { useSettings } from '../settings/useSettings';
 
 export function App() {
-  const g = useGame();
+  const { settings, update: updateSettings } = useSettings();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const g = useGame(settings);
   const { game, bet, busy } = g;
   const round = game.roundNumber;
   const shownBankroll = useAnimatedNumber(g.displayBankroll, TIMING.cardDuration > 0 ? 700 : 0);
@@ -41,7 +45,7 @@ export function App() {
   } as CSSProperties;
 
   return (
-    <div className="app" style={motionVars}>
+    <div className={`app face-${settings.cardFace} back-${settings.cardBack}`} style={motionVars}>
       <header className="topbar">
         <h1>Blackjack</h1>
         <div className="topbar-right">
@@ -54,6 +58,9 @@ export function App() {
             onClick={() => window.confirm(`Reset your bankroll to ${formatChips(game.rules.startingBankroll)}?`) && g.reset()}
           >
             Reset
+          </button>
+          <button className="icon-button" onClick={() => setSettingsOpen(true)} aria-label="Settings" title="Settings">
+            ⚙
           </button>
         </div>
       </header>
@@ -128,6 +135,14 @@ export function App() {
           {game.shoe.cardsRemaining} cards left in the shoe
         </div>
       </footer>
+
+      <SettingsPanel
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        settings={settings}
+        onChange={updateSettings}
+        shoe={game.shoe}
+      />
     </div>
   );
 }

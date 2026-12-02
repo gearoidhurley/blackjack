@@ -342,10 +342,8 @@ button {
 
 .card-back {
   transform: rotateY(180deg);
-  background:
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.12) 0 4px, transparent 4px 8px),
-    linear-gradient(#8e1b2c, #6b1220);
-  border: calc(var(--card-w) * 0.05) solid #fffdf8;
+  background: var(--back-pattern), var(--back-base);
+  border: calc(var(--card-w) * 0.05) solid var(--back-border);
 }
 
 /* ---------- The shoe ---------- */
@@ -798,4 +796,276 @@ button {
     animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* =====================================================================
+   Card designs (chosen in Settings). The page gets classes like
+   "face-large back-blue"; these only change how cards look.
+   ===================================================================== */
+
+/* Card backs: each sets a pattern, a base colour and a border colour. */
+:root,
+.back-red {
+  --back-pattern: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.12) 0 4px, transparent 4px 8px);
+  --back-base: linear-gradient(#8e1b2c, #6b1220);
+  --back-border: #fffdf8;
+}
+
+.back-blue {
+  --back-pattern:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.16) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.16) 0 2px, transparent 2px 9px);
+  --back-base: linear-gradient(#1f4fa3, #14306b);
+  --back-border: #fffdf8;
+}
+
+.back-green {
+  --back-pattern: radial-gradient(circle, rgba(255, 255, 255, 0.22) 1.5px, transparent 2px) 0 0 / 8px 8px;
+  --back-base: linear-gradient(#1f6b45, #124530);
+  --back-border: #fffdf8;
+}
+
+.back-black {
+  --back-pattern: repeating-linear-gradient(90deg, rgba(226, 194, 107, 0.28) 0 1px, transparent 1px 6px);
+  --back-base: linear-gradient(#222, #0d0d0d);
+  --back-border: #e2c26b;
+}
+
+/* Large index: big rank and suit in the corner, easy to read on a phone. */
+.face-large .card-front .corner.top {
+  font-size: calc(var(--card-w) * 0.3);
+  line-height: 0.95;
+}
+
+.face-large .card-front .corner.bottom {
+  display: none;
+}
+
+.face-large .card-front .pip {
+  place-items: end;
+  padding: 0 calc(var(--card-w) * 0.1) calc(var(--card-w) * 0.06) 0;
+  font-size: calc(var(--card-w) * 0.38);
+}
+
+/* Four-colour: each suit its own colour, as on many online poker sites. */
+.face-four-colour .card-front.suit-diamonds {
+  color: #1d5fc4;
+}
+
+.face-four-colour .card-front.suit-clubs {
+  color: #1b7a3a;
+}
+
+/* =====================================================================
+   Settings panel
+   ===================================================================== */
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid rgba(226, 194, 107, 0.4);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+dialog.settings {
+  width: min(440px, 100vw);
+  max-width: 100vw;
+  height: 100%;
+  max-height: 100%;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: none;
+  border-left: 1px solid rgba(226, 194, 107, 0.3);
+  background: #0b2a1c;
+  color: var(--ink);
+  box-shadow: -10px 0 30px rgba(0, 0, 0, 0.5);
+}
+
+dialog.settings[open] {
+  animation: slide-in 220ms ease-out;
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+
+dialog.settings::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.settings-inner {
+  height: 100%;
+  overflow-y: auto;
+  padding: 0 max(18px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) 18px;
+}
+
+.settings-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: max(14px, env(safe-area-inset-top)) 0 12px;
+  background: #0b2a1c;
+  border-bottom: 1px solid rgba(226, 194, 107, 0.2);
+}
+
+.settings-header h2 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.settings-section {
+  padding: 18px 0 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.settings-section h3 {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+
+.card-preview {
+  --card-w: 56px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 8px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 50% 40%, var(--felt) 0%, var(--felt-dark) 80%);
+}
+
+.option-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  border: none;
+}
+
+.option-group legend {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(226, 194, 107, 0.35);
+  background: rgba(0, 0, 0, 0.2);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.option.compact {
+  justify-content: center;
+  min-width: 52px;
+}
+
+.option.selected {
+  border-color: var(--gold);
+  background: rgba(226, 194, 107, 0.18);
+  font-weight: 600;
+}
+
+/* The real radio button is hidden; the whole label is the button. */
+.option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.option:focus-within {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.back-swatch {
+  width: 18px;
+  height: 26px;
+  border-radius: 3px;
+  background: var(--back-pattern), var(--back-base);
+  border: 2px solid var(--back-border);
+}
+
+.settings-note {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(226, 194, 107, 0.12);
+  border: 1px solid rgba(226, 194, 107, 0.3);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.slider-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.slider-label strong {
+  color: var(--ink);
+}
+
+input[type='range'] {
+  width: 100%;
+  min-height: 32px;
+  accent-color: var(--gold);
+}
+
+.shoe-bar {
+  position: relative;
+  height: 16px;
+  margin: 8px 0 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.shoe-bar-dealt {
+  height: 100%;
+  border-radius: 8px 0 0 8px;
+  background: linear-gradient(90deg, #6b1220, #a8283c);
+}
+
+.shoe-bar-cut {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--gold);
+  box-shadow: 0 0 6px rgba(226, 194, 107, 0.7);
+}
+
+.settings-hint {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--muted);
 }

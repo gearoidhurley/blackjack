@@ -1,0 +1,76 @@
+// Player settings: card design, shoe setup and the counting panel.
+// Saved in the browser so they survive a refresh.
+import { browserStorage, readJsonObject, writeJson, type ReadStorage, type WriteStorage } from '../storage';
+
+export const DECK_OPTIONS = [1, 2, 4, 6, 8] as const;
+export type DeckCount = (typeof DECK_OPTIONS)[number];
+
+export const PENETRATION_MIN = 0.5;
+export const PENETRATION_MAX = 0.9;
+export const PENETRATION_STEP = 0.05;
+
+export const CARD_FACES = [
+  { id: 'classic', name: 'Classic' },
+  { id: 'large', name: 'Large index' },
+  { id: 'four-colour', name: 'Four-colour' },
+] as const;
+export type CardFace = (typeof CARD_FACES)[number]['id'];
+
+export const CARD_BACKS = [
+  { id: 'red', name: 'Casino red' },
+  { id: 'blue', name: 'Royal blue' },
+  { id: 'green', name: 'Forest green' },
+  { id: 'black', name: 'Black & gold' },
+] as const;
+export type CardBack = (typeof CARD_BACKS)[number]['id'];
+
+export interface Settings {
+  numDecks: DeckCount;
+  penetration: number;
+  cardFace: CardFace;
+  cardBack: CardBack;
+  showCount: boolean;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  numDecks: 6,
+  penetration: 0.75,
+  cardFace: 'classic',
+  cardBack: 'red',
+  showCount: false,
+};
+
+export const SETTINGS_KEY = 'blackjack.settings.v1';
+
+/** Snap a penetration to the slider's 5% steps and keep it in range. */
+export function normalisePenetration(value: number): number {
+  const clamped = Math.min(PENETRATION_MAX, Math.max(PENETRATION_MIN, value));
+  // Work in whole percent so 75% stays exactly 0.75 (not 0.7500000000000001).
+  const stepPercent = Math.round(PENETRATION_STEP * 100);
+  return (Math.round((clamped * 100) / stepPercent) * stepPercent) / 100;
+}
+
+/**
+ * Load settings. Each field is checked on its own: a damaged or out-of-date
+ * value falls back to its default without throwing away the others.
+ */
+export function loadSettings(storage: ReadStorage | undefined = browserStorage()): Settings {
+  const data = readJsonObject(SETTINGS_KEY, storage);
+  if (!data) return { ...DEFAULT_SETTINGS };
+  const pick = <T>(valid: boolean, value: unknown, fallback: T): T => (valid ? (value as T) : fallback);
+  const d = DEFAULT_SETTINGS;
+  return {
+    numDecks: pick((DECK_OPTIONS as readonly unknown[]).includes(data.numDecks), data.numDecks, d.numDecks),
+    penetration:
+      typeof data.penetration === 'number' && Number.isFinite(data.penetration)
+        ? normalisePenetration(data.penetration)
+        : d.penetration,
+    cardFace: pick(CARD_FACES.some((f) => f.id === data.cardFace), data.cardFace, d.cardFace),
+    cardBack: pick(CARD_BACKS.some((b) => b.id === data.cardBack), data.cardBack, d.cardBack),
+    showCount: pick(typeof data.showCount === 'boolean', data.showCount, d.showCount),
+  };
+}
+
+export function saveSettings(settings: Settings, storage: WriteStorage | undefined = browserStorage()): void {
+  writeJson(SETTINGS_KEY, settings, storage);
+}
