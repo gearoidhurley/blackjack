@@ -119,6 +119,9 @@ export class BlackjackGame {
     return this.playerHands[this.activeHandIndex];
   }
 
+  /** Betting circles at the table this round, including any left empty. */
+  seatCount = 1;
+
   /** How many spots are being played this round. */
   get spotCount(): number {
     return new Set(this.playerHands.map((h) => h.spot)).size;
@@ -259,11 +262,15 @@ export class BlackjackGame {
 
   /**
    * Why a set of bets (one per spot) is not allowed, or null if it's fine.
-   * The table minimum and maximum apply to each spot; together they must fit your bankroll.
+   * A bet of 0 is an empty circle: that spot sits the round out. At least one
+   * spot must be played; the table minimum and maximum apply to each spot
+   * played, and together the bets must fit your bankroll.
    */
   betsError(bets: readonly number[]): string | null {
     if (bets.length < 1 || bets.length > MAX_SPOTS) return `Play 1 to ${MAX_SPOTS} spots`;
-    for (const bet of bets) {
+    const played = bets.filter((b) => b !== 0);
+    if (played.length === 0) return 'Place a bet';
+    for (const bet of played) {
       const error = this.betError(bet);
       if (error && error !== 'Not enough chips') return error;
     }
@@ -340,7 +347,9 @@ export class BlackjackGame {
 
   /**
    * Place the bets and deal the opening cards. One bet plays one spot; an
-   * array plays a spot per bet (up to 3), played in that order.
+   * array is one bet per spot (up to 3), played in that order. A spot with
+   * a bet of 0 isn't dealt in; its hands keep their spot number, so the
+   * screen knows which circle they belong to.
    */
   startRound(bet: number | readonly number[]): void {
     const bets = typeof bet === 'number' ? [bet] : [...bet];
@@ -355,11 +364,12 @@ export class BlackjackGame {
     this.roundNumber++;
     this.bankrollAtRoundStart = this.bankroll;
     this.bankroll -= bets.reduce((a, b) => a + b, 0);
-    this.playerHands = bets.map((b, spot) => newHand([], b, spot));
+    this.seatCount = bets.length;
+    this.playerHands = bets.flatMap((b, spot) => (b > 0 ? [newHand([], b, spot)] : []));
     this.activeHandIndex = 0;
     this.dealerCards = [];
     this.holeCardRevealed = false;
-    this.insuranceBets = bets.map(() => 0);
+    this.insuranceBets = this.playerHands.map(() => 0);
     this.insuranceSpot = 0;
     this.insuranceResult = null;
     this.lastRoundNet = 0;

@@ -181,4 +181,27 @@ describe('playing several spots', () => {
     expect(game.runningCount).toBe(hiLoCount(everyCard));
     expect(game.runningCount).toBe(3);
   });
+
+  it('an empty circle (bet 0) sits the round out; the others keep their spot numbers', () => {
+    // Spots 1 and 3 play; spot 2 is empty. Cards: spot 1, spot 3, dealer, spot 1, spot 3, hole.
+    const game = new BlackjackGame({ bankroll: 1000, shoe: Shoe.stacked(cards('10', '9', '10', '8', '9', '7')) });
+    game.startRound([10, 0, 25]);
+    expect(game.seatCount).toBe(3);
+    expect(game.playerHands.map((h) => [h.spot, h.bet, h.cards.map((c) => c.rank)])).toEqual([
+      [0, 10, ['10', '8']],
+      [2, 25, ['9', '9']],
+    ]);
+    expect(game.bankroll).toBe(965);
+    game.stand();
+    game.stand(); // dealer 10,7 = 17
+    expect(game.playerHands.map((h) => h.outcome)).toEqual(['win', 'win']);
+    expect(game.lastRoundNet).toBe(35);
+  });
+
+  it('at least one circle needs a bet; empty circles are not held to the minimum', () => {
+    const game = new BlackjackGame({ bankroll: 1000 });
+    expect(game.betsError([0, 0, 0])).toBe('Place a bet');
+    expect(game.betsError([0, 10, 0])).toBeNull();
+    expect(game.betsError([5, 0, 0])).toBe('Minimum bet is 10');
+  });
 });
