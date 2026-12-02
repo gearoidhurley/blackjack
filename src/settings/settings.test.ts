@@ -17,7 +17,7 @@ describe('settings', () => {
 
   it('round-trips through storage (survives a refresh)', () => {
     const storage = fakeStorage();
-    const mine = { numDecks: 2, penetration: 0.6, cardFace: 'four-colour', showCount: true, minBet: 25, maxBet: 1000 } as const;
+    const mine = { numDecks: 2, penetration: 0.6, cardFace: 'traditional', showCount: true, minBet: 25, maxBet: 1000 } as const;
     saveSettings(mine, storage);
     expect(loadSettings(storage)).toEqual(mine);
   });
@@ -34,6 +34,13 @@ describe('settings', () => {
       minBet: 10, // max below min: both limits fall back together
       maxBet: 500,
     });
+  });
+
+  it('turns a retired card face (Large index, Four-colour) back into Classic', () => {
+    for (const old of ['large', 'four-colour']) {
+      const storage = fakeStorage({ [SETTINGS_KEY]: JSON.stringify({ ...DEFAULT_SETTINGS, cardFace: old }) });
+      expect(loadSettings(storage).cardFace).toBe('classic');
+    }
   });
 
   it('ignores settings that no longer exist (the old card-back choice)', () => {

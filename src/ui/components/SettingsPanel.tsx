@@ -27,10 +27,10 @@ interface Props {
 }
 
 const PREVIEW_CARDS: Card[] = [
-  { rank: 'A', suit: 'spades' },
   { rank: 'K', suit: 'hearts' },
-  { rank: '10', suit: 'diamonds' },
-  { rank: '7', suit: 'clubs' },
+  { rank: 'Q', suit: 'spades' },
+  { rank: 'J', suit: 'diamonds' },
+  { rank: 'A', suit: 'clubs' },
 ];
 
 const percent = (fraction: number) => `${Math.round(fraction * 100)}%`;
@@ -57,7 +57,7 @@ export function SettingsPanel({ open, onClose, settings, onChange, shoe, limitsN
   return (
     <dialog
       ref={dialog}
-      className={`settings face-${settings.cardFace}`}
+      className="settings"
       aria-labelledby="settings-title"
       onClose={onClose}
       // Clicking the dimmed area outside the panel closes it.
@@ -73,27 +73,29 @@ export function SettingsPanel({ open, onClose, settings, onChange, shoe, limitsN
 
         <section className="settings-section">
           <h3>Card design</h3>
-          <div className="card-preview" aria-label="Preview">
-            {PREVIEW_CARDS.map((card) => (
-              <PlayingCard key={card.rank + card.suit} card={card} still />
-            ))}
-            <PlayingCard card={PREVIEW_CARDS[0]} faceDown still />
-          </div>
-
-          <fieldset className="option-group">
+          {/* Live preview of both styles; tap one to choose it. */}
+          <fieldset className="face-choices">
             <legend>Card face</legend>
             {CARD_FACES.map((f) => (
-              <label key={f.id} className={`option ${settings.cardFace === f.id ? 'selected' : ''}`}>
+              <label key={f.id} className={`face-choice ${settings.cardFace === f.id ? 'selected' : ''}`}>
                 <input
                   type="radio"
                   name="card-face"
                   checked={settings.cardFace === f.id}
                   onChange={() => onChange({ cardFace: f.id })}
                 />
-                {f.name}
+                <span className="card-preview">
+                  {PREVIEW_CARDS.map((card) => (
+                    <PlayingCard key={card.rank + card.suit} card={card} face={f.id} still />
+                  ))}
+                </span>
+                <span className="face-choice-name">{f.name}</span>
               </label>
             ))}
           </fieldset>
+          <p className="settings-hint">
+            Traditional faces: the public-domain (CC0) English-pattern deck by Dmitry Fomin, from Wikimedia Commons.
+          </p>
         </section>
 
         <section className="settings-section">

@@ -822,8 +822,7 @@ button {
 }
 
 /* =====================================================================
-   Card designs. The page gets a class like "face-classic"; it only changes
-   how cards look.
+   Card designs (chosen in Settings).
    ===================================================================== */
 
 /* The card back: one standard casino-red design. */
@@ -833,29 +832,23 @@ button {
   --back-border: #fffdf8;
 }
 
-/* Large index: big rank and suit in the corner, easy to read on a phone. */
-.face-large .card-front .corner.top {
-  font-size: calc(var(--card-w) * 0.3);
-  line-height: 0.95;
+/* Traditional: the card is a picture of a real card (it has its own white
+   background, border and corners), so our own border and background step aside. */
+.card-front.traditional {
+  border: none;
+  background: transparent;
+  border-radius: calc(var(--card-w) * 0.05);
 }
 
-.face-large .card-front .corner.bottom {
-  display: none;
-}
-
-.face-large .card-front .pip {
-  place-items: end;
-  padding: 0 calc(var(--card-w) * 0.1) calc(var(--card-w) * 0.06) 0;
-  font-size: calc(var(--card-w) * 0.38);
-}
-
-/* Four-colour: each suit its own colour, as on many online poker sites. */
-.face-four-colour .card-front.suit-diamonds {
-  color: #1d5fc4;
-}
-
-.face-four-colour .card-front.suit-clubs {
-  color: #1b7a3a;
+.card-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* The pictures are slightly taller (2:3) than our cards (1:1.4); stretching
+     them ~7% wider keeps face and back exactly the same size for the flip. */
+  object-fit: fill;
+  border-radius: inherit;
+  pointer-events: none;
 }
 
 /* =====================================================================
@@ -941,15 +934,68 @@ dialog.settings::backdrop {
   font-size: 15px;
 }
 
-.card-preview {
-  --card-w: 56px;
+.face-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0 0 8px;
+  padding: 0;
+  border: none;
+}
+
+.face-choices legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.face-choice {
+  position: relative;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   gap: 8px;
-  padding: 16px 8px;
-  margin-bottom: 16px;
+  padding: 10px 6px 8px;
   border-radius: 12px;
+  border: 2px solid rgba(226, 194, 107, 0.25);
   background: radial-gradient(ellipse at 50% 40%, var(--felt) 0%, var(--felt-dark) 80%);
+  cursor: pointer;
+}
+
+.face-choice.selected {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(226, 194, 107, 0.2);
+}
+
+.face-choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.face-choice:focus-within {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.face-choice-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.face-choice.selected .face-choice-name {
+  color: var(--gold);
+}
+
+/* Four overlapping cards per preview, like a hand on the table. */
+.card-preview {
+  --card-w: clamp(40px, 11vw, 52px);
+  display: flex;
+}
+
+.card-preview .card-slot + .card-slot {
+  margin-left: calc(var(--card-w) * -0.45);
 }
 
 .option-group {

@@ -1,4 +1,6 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { RANKS, SUITS } from '../engine';
+import { CardFaceContext, traditionalImage } from './cardFace';
 import type { Card } from '../engine';
 import { cardId, dealerSlot, playerSlot } from './animation/schedule';
 import { useAnimatedNumber } from './animation/useAnimatedNumber';
@@ -19,6 +21,13 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [buyInOpen, setBuyInOpen] = useState(false);
   const g = useGame(settings);
+
+  // Traditional faces are pictures: start loading all 52 as soon as the style
+  // is chosen, so a card is ready before it's dealt (the browser caches them).
+  useEffect(() => {
+    if (settings.cardFace !== 'traditional') return;
+    for (const suit of SUITS) for (const rank of RANKS) new Image().src = traditionalImage({ rank, suit });
+  }, [settings.cardFace]);
   const { game, bet, busy } = g;
   const round = game.roundNumber;
   const shownBankroll = useAnimatedNumber(g.displayBankroll, TIMING.cardDuration > 0 ? 700 : 0);
@@ -67,7 +76,8 @@ export function App() {
   } as CSSProperties;
 
   return (
-    <div className={`app face-${settings.cardFace}`} style={motionVars}>
+    <CardFaceContext.Provider value={settings.cardFace}>
+    <div className="app" style={motionVars}>
       <header className="topbar">
         <h1>Blackjack</h1>
         <div className="topbar-right">
@@ -209,6 +219,7 @@ export function App() {
         minimum={game.rules.minBet}
       />
     </div>
+    </CardFaceContext.Provider>
   );
 }
 

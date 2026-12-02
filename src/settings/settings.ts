@@ -12,8 +12,8 @@ export const PENETRATION_STEP = 0.05;
 
 export const CARD_FACES = [
   { id: 'classic', name: 'Classic' },
-  { id: 'large', name: 'Large index' },
-  { id: 'four-colour', name: 'Four-colour' },
+  // Public-domain English-pattern deck with pictured court cards.
+  { id: 'traditional', name: 'Traditional' },
 ] as const;
 export type CardFace = (typeof CARD_FACES)[number]['id'];
 
