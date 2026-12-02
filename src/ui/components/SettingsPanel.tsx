@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { parseTableLimits, type TableLimits } from '../../settings/tableLimits';
+import { parseBetUnit, SPREAD_OPTIONS } from '../../settings/trainerSettings';
 import { formatChips } from '../format';
 import type { Card, Shoe } from '../../engine';
 import {
@@ -166,6 +167,13 @@ export function SettingsPanel({ open, onClose, settings, onChange, shoe, limitsN
           </p>
         </section>
 
+        <TrainerSection
+          key={open ? 'trainer-open' : 'trainer-closed'} // reset the box each time the panel opens
+          settings={settings}
+          onChange={onChange}
+          tableMinimum={limitsNow.minBet}
+        />
+
         <TableLimitsSection
           key={open ? 'open' : 'closed'} // reset the boxes each time the panel opens
           saved={settings}
@@ -263,6 +271,95 @@ function TableLimitsSection({ saved, limitsNow, limitsPending, onSave }: LimitsP
               `This hand stays at ${formatChips(limitsNow.minBet)}–${formatChips(limitsNow.maxBet)}.`
             : `${justSaved ? 'Saved. ' : ''}In force now: ${formatChips(limitsNow.minBet)}–${formatChips(limitsNow.maxBet)}. ` +
               'Changes apply from the next hand, never mid-hand.'}
+      </p>
+    </section>
+  );
+}
+
+interface TrainerProps {
+  settings: Settings;
+  onChange: (patch: Partial<Settings>) => void;
+  tableMinimum: number;
+}
+
+/** Trainer on/off, and the betting ramp it checks your bets against. */
+function TrainerSection({ settings, onChange, tableMinimum }: TrainerProps) {
+  const [unitText, setUnitText] = useState(settings.betUnit === null ? '' : String(settings.betUnit));
+  const [error, setError] = useState<string | null>(null);
+  const [justSaved, setJustSaved] = useState(false);
+  const messageId = useId();
+  const unit = settings.betUnit ?? tableMinimum;
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const result = parseBetUnit(unitText);
+    if (!result.ok) {
+      setError(result.error);
+      setJustSaved(false);
+      return;
+    }
+    setError(null);
+    setUnitText(result.unit === null ? '' : String(result.unit));
+    onChange({ betUnit: result.unit });
+    setJustSaved(true);
+  };
+
+  return (
+    <section className="settings-section">
+      <h3>Trainer</h3>
+      <label className="switch">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={settings.trainer}
+          onChange={(e) => onChange({ trainer: e.target.checked })}
+        />
+        <span className="switch-track" aria-hidden="true" />
+        <span className="switch-text">Review each hand</span>
+      </label>
+      <p className="settings-hint">
+        After each hand: your decisions checked against basic strategy for this table&rsquo;s rules (plus count plays
+        when the count is on), and your bet checked against the betting ramp below.
+      </p>
+
+      <form className="limits-form trainer-form" onSubmit={submit} noValidate>
+        <label className="limit-field">
+          <span>Bet unit</span>
+          <input
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder={`Table min (${formatChips(tableMinimum)})`}
+            value={unitText}
+            onChange={(e) => {
+              setUnitText(e.target.value);
+              setError(null);
+              setJustSaved(false);
+            }}
+            aria-invalid={error !== null}
+            aria-describedby={messageId}
+            className={error ? 'invalid' : ''}
+          />
+        </label>
+        <label className="limit-field">
+          <span>Max spread</span>
+          <select value={settings.betSpread} onChange={(e) => onChange({ betSpread: Number(e.target.value) })}>
+            {SPREAD_OPTIONS.map((n) => (
+              <option key={n} value={n}>
+                1–{n} units
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="submit" className="btn">
+          Save unit
+        </button>
+      </form>
+      <p id={messageId} className={error ? 'limits-error' : 'settings-hint'} role={error ? 'alert' : 'status'}>
+        {error ??
+          `${justSaved ? 'Saved. ' : ''}1 unit = ${formatChips(unit)}${settings.betUnit === null ? ' (the table minimum)' : ''}. ` +
+            `Bet 1 unit up to true count +1, then (true count − 1) units, up to ${settings.betSpread} units ` +
+            `(${formatChips(unit * settings.betSpread)}). Leave the unit blank to use the table minimum.`}
       </p>
     </section>
   );

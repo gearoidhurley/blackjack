@@ -10,6 +10,9 @@ interface Props {
    * Both are rendered; CSS shows the one that fits the screen.
    */
   variant: 'corner' | 'inline';
+  /** The Trainer switch sits next to the Count switch. */
+  trainer: boolean;
+  onTrainerToggle: (on: boolean) => void;
 }
 
 /** "+3", "−2" or "0" (true count with one decimal). */
@@ -22,15 +25,22 @@ function signed(value: number, decimals = 0): string {
 
 const tone = (value: number) => (value > 0.05 ? 'good' : value < -0.05 ? 'bad' : '');
 
-/** The Hi-Lo count: a switch you can flip at any time, and the panel it shows. */
-export function CountPanel({ show, onToggle, view, variant }: Props) {
+/** The Hi-Lo count: a switch you can flip at any time, and the panel it shows. Plus the Trainer switch. */
+export function CountPanel({ show, onToggle, view, variant, trainer, onTrainerToggle }: Props) {
   return (
     <div className={variant === 'corner' ? 'count-corner' : 'count-inline'}>
-      <label className="switch">
-        <input type="checkbox" role="switch" checked={show} onChange={(e) => onToggle(e.target.checked)} />
-        <span className="switch-track" aria-hidden="true" />
-        <span className="switch-text">Count</span>
-      </label>
+      <div className="switch-row">
+        <label className="switch">
+          <input type="checkbox" role="switch" checked={show} onChange={(e) => onToggle(e.target.checked)} />
+          <span className="switch-track" aria-hidden="true" />
+          <span className="switch-text">Count</span>
+        </label>
+        <label className="switch" title="Review each hand after it finishes">
+          <input type="checkbox" role="switch" checked={trainer} onChange={(e) => onTrainerToggle(e.target.checked)} />
+          <span className="switch-track" aria-hidden="true" />
+          <span className="switch-text">Trainer</span>
+        </label>
+      </div>
 
       {show && (
         <dl className="count-panel" aria-label="Hi-Lo count">

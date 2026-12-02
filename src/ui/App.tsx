@@ -15,6 +15,8 @@ import { speedOf } from './animation/schedule';
 import { SettingsPanel } from './components/SettingsPanel';
 import { BuyInDialog } from './components/BuyInDialog';
 import { CountPanel } from './components/CountPanel';
+import { TrainerReview } from './components/TrainerReview';
+import { TrainerScoreView } from './components/TrainerScoreView';
 import { countForDisplay } from './countView';
 import { useSettings } from '../settings/useSettings';
 
@@ -72,6 +74,8 @@ export function App() {
     show: settings.showCount,
     onToggle: (showCount: boolean) => updateSettings({ showCount }),
     view: countForDisplay(game, g.hasLanded, g.holeCounted),
+    trainer: settings.trainer,
+    onTrainerToggle: (trainer: boolean) => updateSettings({ trainer }),
   };
 
   const startNewSession = () => {
@@ -177,6 +181,8 @@ export function App() {
         </section>
 
         {!g.needsBuyIn && <ChipTray amount={g.displayBankroll} trayRef={trayRef} />}
+
+        {g.review && <TrainerReview review={g.review} onClose={g.dismissReview} />}
       </main>
 
       <ChipFlights flights={g.chips.flying} duration={timing.chipFly} stack={trayRef} pile={pileRef} />
@@ -198,7 +204,7 @@ export function App() {
             onBuyIn={() => setBuyInOpen(true)}
           />
         ) : (
-          <Controls game={game} act={g.act} busy={busy} />
+          <Controls game={game} play={g.play} busy={busy} />
         )}
         <div className={`footer-info ${settings.showCount ? 'count-on' : ''}`}>
           <CountPanel variant="inline" {...countProps} />
@@ -231,12 +237,16 @@ export function App() {
               <SessionResult result={sessionResult} boughtIn={game.totalBoughtIn} />
             </dd>
           </dl>
+          <TrainerScoreView
+            score={g.trainerScore}
+            onReset={() => window.confirm('Reset your trainer score for this session?') && g.resetTrainerScore()}
+          />
           <button className="btn danger" disabled={!betweenHands} onClick={startNewSession}>
             Start a new session
           </button>
           <p className="settings-hint">
             {betweenHands
-              ? 'Clears your bankroll and asks for a new buy-in. Your settings are kept.'
+              ? 'Clears your bankroll and trainer score and asks for a new buy-in. Your settings are kept.'
               : 'Available once this hand is over.'}
           </p>
         </section>

@@ -9,12 +9,26 @@
 //  - holds the bet you're building with chips, and the chips travelling
 //    between your stack and the betting circle (see animation/chipMotion.ts),
 //  - saves your bankroll after every action,
+//  - notes each decision you make (with the true count at that moment) so
+//    the trainer can review the hand once it's over,
 //  - runs the animation clock: after each action it builds a timeline
 //    (see animation/schedule.ts) and counts the milliseconds since the action,
 //    so the screen can reveal cards, flips and results at the right moments.
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { chipPicture, queueChips, rebetChips, returnChips, sumChips, type ChipMove } from './animation/chipMotion';
-import { BlackjackGame, seededRng, Shoe } from '../engine';
+import {
+  addToScore,
+  BlackjackGame,
+  EMPTY_SCORE,
+  reviewHand,
+  seededRng,
+  Shoe,
+  type Action,
+  type Decision,
+  type HandReview,
+} from '../engine';
+import { effectiveUnit } from '../settings/trainerSettings';
+import { clearTrainerScore, loadTrainerScore, saveTrainerScore } from '../stats/trainerScore';
 import type { Settings } from '../settings/settings';
 import { readDevOptions } from './devOptions';
 import { clearSession, loadSession, saveSession, type SavedSession } from '../stats/session';
@@ -141,11 +155,40 @@ export function useGame(settings: Settings) {
   // While you build a bet, each chip comes off the number as it leaves your stack.
   const displayBankroll = (busy ? Math.min(bankrollBefore, game.bankroll) : game.bankroll) - chips.awayFromStack;
 
+  // ----- Trainer: what you did this hand, reviewed once it's over -----
+  const decisions = useRef<Decision[]>([]);
+  /** Your bet, the true count when it was placed (null = count off) and the limits then. */
+  const handStart = useRef({ bet: 0, trueCount: null as number | null, minBet: 0, maxBet: 0 });
+  const [review, setReview] = useState<HandReview | null>(null);
+  const [trainerScore, setTrainerScore] = useState(() => loadTrainerScore());
+
+  /** Review the hand that just finished and add it to the session score. */
+  const reviewFinishedHand = () => {
+    const start = handStart.current;
+    const result = reviewHand({
+      rules: { ...game.rules, minBet: start.minBet, maxBet: start.maxBet },
+      decisions: decisions.current,
+      bet: start.bet,
+      startTrueCount: start.trueCount,
+      ramp: { unit: effectiveUnit(settings.betUnit, start.minBet), maxUnits: settings.betSpread },
+    });
+    setReview(result);
+    const score = addToScore(trainerScore, result);
+    setTrainerScore(score);
+    saveTrainerScore(score);
+  };
+
+  const resetTrainerScore = () => {
+    setTrainerScore(EMPTY_SCORE);
+    clearTrainerScore();
+  };
+
   const act = (action: (game: BlackjackGame) => void) => {
     if (busy) return; // ignore clicks while cards are moving
     const before = snapshot(game);
     setBankrollBefore(game.bankroll);
     action(game);
+    if (game.phase === 'roundOver' && settings.trainer) reviewFinishedHand();
     save();
     const next = buildSchedule(before, snapshot(game), timing);
     setSchedule(next);
@@ -229,6 +272,16 @@ export function useGame(settings: Settings) {
 
   const deal = () => {
     if (chips.moving || busy) return;
+    // For the trainer: the bet and the true count it was placed at. A reshuffle
+    // before this deal means a fresh shoe, so the count starts again at 0.
+    handStart.current = {
+      bet,
+      trueCount: settings.showCount ? (game.shoe.cutCardReached ? 0 : game.trueCount) : null,
+      minBet: game.rules.minBet,
+      maxBet: game.rules.maxBet,
+    };
+    decisions.current = [];
+    setReview(null);
     const betChips = placed.map((m) => m.value);
     act((g) => g.startRound(bet));
     setLastChips(betChips);
@@ -252,6 +305,39 @@ export function useGame(settings: Settings) {
     setPlaced([]);
     setReturning([]);
     setBetStarted(false);
+    setReview(null);
+    resetTrainerScore();
+  };
+
+  /** Hit, stand, double, split or answer insurance, noting the decision for the trainer first. */
+  const play = (action: Action) => {
+    if (busy) return;
+    const dealerUp = game.dealerUpCard;
+    if (!dealerUp) return;
+    const trueCount = settings.showCount ? game.trueCount : null;
+    if (action === 'insurance' || action === 'no-insurance') {
+      if (game.phase !== 'insurance') return;
+      const cards = [...game.playerHands[0].cards];
+      decisions.current.push({ cards, dealerUp, action, canDouble: false, canSplit: false, trueCount });
+      act((g) => g.resolveInsurance(action === 'insurance'));
+      return;
+    }
+    const hand = game.activeHand;
+    if (!hand) return;
+    decisions.current.push({
+      cards: [...hand.cards],
+      dealerUp,
+      action,
+      canDouble: game.canDouble(),
+      canSplit: game.canSplit(),
+      trueCount,
+    });
+    act((g) => {
+      if (action === 'hit') g.hit();
+      else if (action === 'stand') g.stand();
+      else if (action === 'double') g.double();
+      else g.split();
+    });
   };
 
   const canRebet = (times: 1 | 2) =>
@@ -278,6 +364,12 @@ export function useGame(settings: Settings) {
     /** Show the betting circle (rather than last hand's cards). */
     showSpot: game.playerHands.length === 0 || betStarted,
     deal,
+    play,
+    /** The trainer's review of the last hand: shown after it, until you start your next bet. */
+    review: settings.trainer && betting && !busy && !betStarted ? review : null,
+    dismissReview: () => setReview(null),
+    trainerScore,
+    resetTrainerScore,
     buyIn,
     needsBuyIn,
     newSession,

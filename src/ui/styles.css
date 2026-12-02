@@ -1722,3 +1722,249 @@ dialog.buy-in::backdrop {
     gap: 8px;
   }
 }
+
+/* =====================================================================
+   Trainer: its switch beside Count, the hand review, and the score.
+   ===================================================================== */
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The spread choice looks like the number boxes next to it. */
+.limit-field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 2px solid rgba(226, 194, 107, 0.45);
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.limit-field select:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
+.limit-field input::placeholder {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* The review: a panel at the right of the table, below the shoe. */
+.trainer-review {
+  position: absolute;
+  z-index: 5;
+  top: calc(var(--card-base) * 1.2 + 16px);
+  right: max(12px, env(safe-area-inset-right));
+  width: min(320px, 30vw);
+  max-height: calc(100% - var(--card-base) * 1.2 - 32px);
+  overflow-y: auto;
+  padding: 10px 14px 12px;
+  border-radius: 12px;
+  background: rgba(4, 20, 13, 0.94);
+  border: 1px solid rgba(226, 194, 107, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  font-size: 14px;
+  line-height: 1.4;
+  animation: pop-in calc(260ms * var(--speed, 1)) ease-out both;
+}
+
+.trainer-review-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.trainer-review h2 {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.trainer-review h3 {
+  margin: 10px 0 4px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.trainer-review p {
+  margin: 0;
+}
+
+.icon-button.small {
+  width: 32px;
+  height: 32px;
+  font-size: 16px;
+}
+
+.review-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+
+.review-perfect {
+  color: var(--good);
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.review-mistake {
+  color: #ffd2cc;
+}
+
+.review-mistake::marker {
+  color: var(--bad);
+}
+
+.review-good {
+  color: var(--good);
+}
+
+.review-note {
+  color: var(--muted);
+}
+
+/* Narrower screens (phones, tablets upright): the review sits across the top
+   of the table, over the dealer's cards. It never reaches the betting buttons. */
+@media (max-width: 999px) {
+  .trainer-review {
+    top: 6px;
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+    width: auto;
+    max-height: 55%;
+    font-size: 13px;
+  }
+}
+
+/* Phones held sideways: over the dealer's side (left), so your own hand on
+   the right stays in view; it stops above your chip stack. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .trainer-review {
+    top: 4px;
+    right: auto;
+    left: max(8px, env(safe-area-inset-left));
+    width: min(400px, 50vw);
+    max-height: calc(100% - 56px);
+    padding: 6px 10px 8px;
+    font-size: 12.5px;
+    line-height: 1.3;
+  }
+
+  .trainer-review h3 {
+    margin-top: 4px;
+  }
+}
+
+/* Trainer score, in Settings → Session. */
+.trainer-score {
+  margin: 4px 0 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(226, 194, 107, 0.2);
+}
+
+.trainer-score h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--gold);
+}
+
+.trainer-score-label {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.trainer-mistakes {
+  margin: 0 0 8px;
+  padding-left: 20px;
+  font-size: 14px;
+  display: grid;
+  gap: 3px;
+}
+
+.mistake-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Phones: both switches and the count share the footer line; let it wrap
+   onto two lines if it must, and keep the switch labels (they're needed now
+   there are two). */
+@media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
+  .footer-info {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .count-inline .switch-row {
+    gap: 4px;
+  }
+
+  /* The switches on one line, the count numbers underneath if there isn't room. */
+  .count-inline {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 2px;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 420px) {
+  .count-inline .switch-text {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    font-size: 11px;
+  }
+
+  .count-inline .switch-track {
+    width: 30px;
+    height: 18px;
+  }
+
+  .count-inline .switch-track::after {
+    width: 14px;
+    height: 14px;
+  }
+
+  .count-inline .switch input:checked + .switch-track::after {
+    transform: translateX(12px);
+  }
+}
+
+/* Very narrow phones (320px wide): betting button labels stay on one line,
+   and the hand review is a little more compact. */
+@media (max-width: 360px) {
+  .bet-panel .btn {
+    white-space: nowrap;
+    font-size: 14px;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+
+  .trainer-review {
+    padding: 8px 10px 10px;
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+
+  .trainer-review h3 {
+    margin-top: 6px;
+  }
+}
