@@ -1451,21 +1451,37 @@ dialog.buy-in::backdrop {
 }
 
 /* Table limits (settings) */
+/* Minimum and maximum side by side, with Save beside them (or underneath on phones). */
 .limits-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
   gap: 10px;
   margin-bottom: 8px;
+}
+
+@media (max-width: 480px) {
+  .limits-form .btn {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+
+  .limits-form {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .limit-field {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  flex: 1 1 110px;
+  min-width: 0;
   font-size: 13px;
   color: var(--muted);
+}
+
+.limit-field input {
+  width: 100%;
 }
 
 .limit-field input {
