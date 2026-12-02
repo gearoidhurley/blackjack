@@ -2,6 +2,7 @@
 //
 //   ?seed=123            repeatable shuffle (works everywhere)
 //   ?cards=8,10,8,7,8    deal these cards first, in this order (development only)
+//   ?motion=off          skip animations (development only; for automated checks)
 //
 // Card order for ?cards is: player, dealer up-card, player, dealer hole card,
 // then any further draws. Suits are assigned automatically.
@@ -22,6 +23,7 @@ export function parseCardList(text: string): Card[] | null {
 export interface DevOptions {
   seed?: number;
   stackedCards?: Card[];
+  noMotion?: boolean;
 }
 
 export function readDevOptions(search: string, isDev: boolean): DevOptions {
@@ -32,5 +34,6 @@ export function readDevOptions(search: string, isDev: boolean): DevOptions {
     seed: Number.isInteger(seed) && seed > 0 ? seed : undefined,
     // Choosing the cards is a testing tool only; the public site ignores it.
     stackedCards: isDev && cardsParam ? (parseCardList(cardsParam) ?? undefined) : undefined,
+    noMotion: isDev && params.get('motion') === 'off',
   };
 }

@@ -165,7 +165,12 @@ button {
   }
 
   .player-hands.hands-4 {
-    --card-w: calc(var(--card-base) * 0.6);
+    --card-w: calc(var(--card-base) * 0.55);
+  }
+
+  /* With 3-4 hands on screen the "You" label is obvious and needs the room. */
+  .player-area:has(.hands-3, .hands-4) .area-label {
+    display: none;
   }
 }
 
@@ -1349,4 +1354,81 @@ dialog.buy-in::backdrop {
 
 .count-panel dd.bad {
   color: var(--bad);
+}
+
+/* Phones (narrow, or short in landscape): the count lives on the footer's
+   bottom line instead of the table corner, so it never covers the cards. */
+.count-inline,
+.label-short {
+  display: none;
+}
+
+@media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
+  .count-corner {
+    display: none;
+  }
+
+  .footer-info {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 4px;
+    min-height: 28px;
+  }
+
+  .footer-info .shoe-info {
+    display: block !important; /* overrides the landscape rule that hides it */
+    margin: 0;
+  }
+
+  /* With the count on, its numbers take the place of the shoe line. */
+  .footer-info.count-on .shoe-info {
+    display: none !important;
+  }
+
+  .count-inline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .count-inline .switch {
+    min-height: 28px;
+    padding: 2px 8px 2px 4px;
+  }
+
+  .count-inline .label-long {
+    display: none;
+  }
+
+  .count-inline .label-short {
+    display: inline;
+  }
+
+  .count-inline .count-panel {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    padding: 0;
+    border: none;
+    background: none;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .count-inline .count-panel dd {
+    margin-right: 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  /* Narrow phones: hide the word "Count" visually (screen readers still hear it). */
+  .count-inline .switch-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }

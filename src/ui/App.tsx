@@ -47,6 +47,12 @@ export function App() {
   // isn't a loss yet, and the result shouldn't run ahead of the cards.
   const sessionResult = (betweenHands ? game.bankroll : game.bankrollBeforeRound) - game.totalBoughtIn;
 
+  const countProps = {
+    show: settings.showCount,
+    onToggle: (showCount: boolean) => updateSettings({ showCount }),
+    view: countForDisplay(game, g.hasLanded, g.holeCounted),
+  };
+
   const startNewSession = () => {
     if (window.confirm('Start a new session? Your bankroll and buy-in total will be cleared.')) {
       g.newSession();
@@ -88,11 +94,7 @@ export function App() {
 
       <main className="table">
         <div className="shoe" aria-hidden="true" />
-        <CountPanel
-          show={settings.showCount}
-          onToggle={(showCount) => updateSettings({ showCount })}
-          view={countForDisplay(game, g.hasLanded, g.holeCounted)}
-        />
+        <CountPanel variant="corner" {...countProps} />
 
         <section className="dealer-area">
           <div className="area-label">Dealer</div>
@@ -155,10 +157,13 @@ export function App() {
         ) : (
           <Controls game={game} act={g.act} busy={busy} />
         )}
-        <div className="shoe-info">
-          {game.reshuffledThisRound && <span className="reshuffle">Shoe reshuffled · </span>}
-          {g.betting && !busy && `Min ${game.rules.minBet} · Max ${game.rules.maxBet} · `}
-          {game.shoe.cardsRemaining} cards left in the shoe
+        <div className={`footer-info ${settings.showCount ? 'count-on' : ''}`}>
+          <CountPanel variant="inline" {...countProps} />
+          <div className="shoe-info">
+            {game.reshuffledThisRound && <span className="reshuffle">Shoe reshuffled · </span>}
+            {g.betting && !busy && `Min ${game.rules.minBet} · Max ${game.rules.maxBet} · `}
+            {game.shoe.cardsRemaining} cards left in the shoe
+          </div>
         </div>
       </footer>
 

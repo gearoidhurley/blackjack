@@ -39,9 +39,11 @@ function createGame(settings: Settings, saved?: SavedSession | null): BlackjackG
   });
 }
 
-/** Respect the device's "reduce motion" accessibility setting. */
+/** Respect the device's "reduce motion" accessibility setting (or ?motion=off while developing). */
 export const TIMING =
-  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  typeof window !== 'undefined' &&
+  (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+    readDevOptions(window.location.search, import.meta.env.DEV).noMotion)
     ? NO_MOTION
     : DEFAULT_TIMING;
 

@@ -16,6 +16,11 @@ describe('address options', () => {
     expect(readDevOptions('?seed=abc', false).seed).toBeUndefined();
   });
 
+  it('only allows switching animations off in development', () => {
+    expect(readDevOptions('?motion=off', true).noMotion).toBe(true);
+    expect(readDevOptions('?motion=off', false).noMotion).toBe(false);
+  });
+
   it('only allows choosing cards in development', () => {
     expect(readDevOptions('?cards=8,8', true).stackedCards).toHaveLength(2);
     expect(readDevOptions('?cards=8,8', false).stackedCards).toBeUndefined();
