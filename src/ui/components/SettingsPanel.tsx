@@ -1,4 +1,6 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { parseTableLimits, type TableLimits } from '../../settings/tableLimits';
+import { formatChips } from '../format';
 import type { Card, Shoe } from '../../engine';
 import {
   CARD_FACES,
@@ -17,6 +19,9 @@ interface Props {
   onChange: (patch: Partial<Settings>) => void;
   /** The shoe in play, so we can say what's in use now vs after the next shuffle. */
   shoe: Shoe;
+  /** Limits in force right now, and any waiting for the current hand to end. */
+  limitsNow: TableLimits;
+  limitsPending: TableLimits | null;
   /** Extra sections (e.g. session controls) supplied by the page. */
   children?: ReactNode;
 }
@@ -35,7 +40,7 @@ const percent = (fraction: number) => `${Math.round(fraction * 100)}%`;
  * Escape-to-close and keeps keyboard focus inside the panel for free.
  * Opening it mid-hand is fine: nothing here changes the round in progress.
  */
-export function SettingsPanel({ open, onClose, settings, onChange, shoe, children }: Props) {
+export function SettingsPanel({ open, onClose, settings, onChange, shoe, limitsNow, limitsPending, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -141,8 +146,104 @@ export function SettingsPanel({ open, onClose, settings, onChange, shoe, childre
           </p>
         </section>
 
+        <TableLimitsSection
+          key={open ? 'open' : 'closed'} // reset the boxes each time the panel opens
+          saved={settings}
+          limitsNow={limitsNow}
+          limitsPending={limitsPending}
+          onSave={(limits) => onChange(limits)}
+        />
+
         {children}
       </div>
     </dialog>
+  );
+}
+
+interface LimitsProps {
+  saved: TableLimits;
+  limitsNow: TableLimits;
+  limitsPending: TableLimits | null;
+  onSave: (limits: TableLimits) => void;
+}
+
+/** Editable table minimum and maximum. Checked on Save; applies from the next hand. */
+function TableLimitsSection({ saved, limitsNow, limitsPending, onSave }: LimitsProps) {
+  const [minText, setMinText] = useState(String(saved.minBet));
+  const [maxText, setMaxText] = useState(String(saved.maxBet));
+  const [error, setError] = useState<{ field: 'min' | 'max'; text: string } | null>(null);
+  const [justSaved, setJustSaved] = useState(false);
+  const messageId = useId();
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const result = parseTableLimits(minText, maxText);
+    if (!result.ok) {
+      setError({ field: result.field, text: result.error });
+      setJustSaved(false);
+      return;
+    }
+    setError(null);
+    setMinText(String(result.minBet));
+    setMaxText(String(result.maxBet));
+    onSave({ minBet: result.minBet, maxBet: result.maxBet });
+    setJustSaved(true);
+  };
+
+  const edited = () => {
+    setError(null);
+    setJustSaved(false);
+  };
+
+  return (
+    <section className="settings-section">
+      <h3>Table limits</h3>
+      <form className="limits-form" onSubmit={submit} noValidate>
+        <label className="limit-field">
+          <span>Minimum bet</span>
+          <input
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            value={minText}
+            onChange={(e) => {
+              setMinText(e.target.value);
+              edited();
+            }}
+            aria-invalid={error?.field === 'min'}
+            aria-describedby={messageId}
+            className={error?.field === 'min' ? 'invalid' : ''}
+          />
+        </label>
+        <label className="limit-field">
+          <span>Maximum bet</span>
+          <input
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            value={maxText}
+            onChange={(e) => {
+              setMaxText(e.target.value);
+              edited();
+            }}
+            aria-invalid={error?.field === 'max'}
+            aria-describedby={messageId}
+            className={error?.field === 'max' ? 'invalid' : ''}
+          />
+        </label>
+        <button type="submit" className="btn">
+          Save limits
+        </button>
+      </form>
+      <p id={messageId} className={error ? 'limits-error' : 'settings-hint'} role={error ? 'alert' : 'status'}>
+        {error
+          ? error.text
+          : limitsPending
+            ? `New limits ${formatChips(limitsPending.minBet)}–${formatChips(limitsPending.maxBet)} apply after this hand. ` +
+              `This hand stays at ${formatChips(limitsNow.minBet)}–${formatChips(limitsNow.maxBet)}.`
+            : `${justSaved ? 'Saved. ' : ''}In force now: ${formatChips(limitsNow.minBet)}–${formatChips(limitsNow.maxBet)}. ` +
+              'Changes apply from the next hand, never mid-hand.'}
+      </p>
+    </section>
   );
 }

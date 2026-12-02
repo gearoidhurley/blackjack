@@ -161,7 +161,7 @@ export function App() {
           <CountPanel variant="inline" {...countProps} />
           <div className="shoe-info">
             {game.reshuffledThisRound && <span className="reshuffle">Shoe reshuffled · </span>}
-            {g.betting && !busy && `Min ${game.rules.minBet} · Max ${game.rules.maxBet} · `}
+            {g.betting && !busy && `Min ${formatChips(game.rules.minBet)} · Max ${formatChips(game.rules.maxBet)} · `}
             {game.shoe.cardsRemaining} cards left in the shoe
           </div>
         </div>
@@ -173,6 +173,8 @@ export function App() {
         settings={settings}
         onChange={updateSettings}
         shoe={game.shoe}
+        limitsNow={game.rules}
+        limitsPending={game.pendingTableLimits}
       >
         <section className="settings-section">
           <h3>Session</h3>
@@ -204,6 +206,7 @@ export function App() {
         onBuyIn={g.buyIn}
         onClose={() => setBuyInOpen(false)}
         bankroll={game.bankroll}
+        minimum={game.rules.minBet}
       />
     </div>
   );

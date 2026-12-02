@@ -1,6 +1,7 @@
 // Player settings: card design, shoe setup and the counting panel.
 // Saved in the browser so they survive a refresh.
 import { browserStorage, readJsonObject, writeJson, type ReadStorage, type WriteStorage } from '../storage';
+import { isValidTableLimits } from './tableLimits';
 
 export const DECK_OPTIONS = [1, 2, 4, 6, 8] as const;
 export type DeckCount = (typeof DECK_OPTIONS)[number];
@@ -21,6 +22,9 @@ export interface Settings {
   penetration: number;
   cardFace: CardFace;
   showCount: boolean;
+  /** Table limits; changes apply from the next hand. */
+  minBet: number;
+  maxBet: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -28,6 +32,8 @@ export const DEFAULT_SETTINGS: Settings = {
   penetration: 0.75,
   cardFace: 'classic',
   showCount: false,
+  minBet: 10,
+  maxBet: 500,
 };
 
 export const SETTINGS_KEY = 'blackjack.settings.v1';
@@ -58,6 +64,10 @@ export function loadSettings(storage: ReadStorage | undefined = browserStorage()
         : d.penetration,
     cardFace: pick(CARD_FACES.some((f) => f.id === data.cardFace), data.cardFace, d.cardFace),
     showCount: pick(typeof data.showCount === 'boolean', data.showCount, d.showCount),
+    // The two limits only make sense together, so they're checked as a pair.
+    ...(isValidTableLimits(data.minBet, data.maxBet)
+      ? { minBet: data.minBet, maxBet: data.maxBet as number }
+      : { minBet: d.minBet, maxBet: d.maxBet }),
   };
 }
 

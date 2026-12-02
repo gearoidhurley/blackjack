@@ -44,6 +44,8 @@ export function BetPanel({ game, bet, onAddChip, onClear, onDeal, onBuyIn }: Pro
         ))}
       </div>
 
+      {/* Say why Deal is greyed out, e.g. after the minimum was raised. */}
+      {bet > 0 && error && <p className="bet-hint">{error}</p>}
       <div className="controls">
         <button className="btn" disabled={bet === 0} onClick={onClear}>
           Clear

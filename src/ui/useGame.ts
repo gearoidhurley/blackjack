@@ -12,7 +12,7 @@
 //    (see animation/schedule.ts) and counts the milliseconds since the action,
 //    so the screen can reveal cards, flips and results at the right moments.
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { BlackjackGame, DEFAULT_RULES, seededRng, Shoe } from '../engine';
+import { BlackjackGame, seededRng, Shoe } from '../engine';
 import type { Settings } from '../settings/settings';
 import { readDevOptions } from './devOptions';
 import { clearSession, loadSession, saveSession, type SavedSession } from '../stats/session';
@@ -25,7 +25,7 @@ import { canAddChip, maxAllowedBet } from './chips';
  * development (see devOptions.ts).
  */
 function createGame(settings: Settings, saved?: SavedSession | null): BlackjackGame {
-  const { numDecks, penetration } = settings;
+  const { numDecks, penetration, minBet, maxBet } = settings;
   const { seed, stackedCards } = readDevOptions(window.location.search, import.meta.env.DEV);
   const rng = seed ? seededRng(seed) : undefined;
   const shoe = stackedCards ? Shoe.stacked(stackedCards, numDecks, rng, penetration) : undefined;
@@ -35,7 +35,7 @@ function createGame(settings: Settings, saved?: SavedSession | null): BlackjackG
     totalBoughtIn: saved?.totalBoughtIn ?? 0,
     rng,
     shoe,
-    rules: { numDecks, penetration },
+    rules: { numDecks, penetration, minBet, maxBet },
   });
 }
 
@@ -49,7 +49,7 @@ export const TIMING =
 
 export function useGame(settings: Settings) {
   const [game, setGame] = useState(() => createGame(settings, loadSession()));
-  const [pendingBet, setPendingBet] = useState(() => loadSession()?.lastBet ?? DEFAULT_RULES.minBet);
+  const [pendingBet, setPendingBet] = useState(() => loadSession()?.lastBet ?? settings.minBet);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
 
   // ----- Animation clock -----
@@ -81,6 +81,15 @@ export function useGame(settings: Settings) {
       game.shoe.setNextShuffle({ numDecks: settings.numDecks, penetration: settings.penetration });
     }
   }, [game, settings.numDecks, settings.penetration]);
+
+  // Table limits apply between hands straight away, otherwise once the hand is over.
+  useEffect(() => {
+    const target = game.pendingTableLimits ?? game.rules;
+    if (target.minBet !== settings.minBet || target.maxBet !== settings.maxBet) {
+      game.setTableLimits({ minBet: settings.minBet, maxBet: settings.maxBet });
+      redraw(); // the betting panel needs to show the new limits
+    }
+  }, [game, settings.minBet, settings.maxBet]);
 
   /** True while cards are still moving; buttons and results wait for this. */
   const busy = elapsed < schedule.totalMs;
@@ -156,7 +165,7 @@ export function useGame(settings: Settings) {
     setSchedule(EMPTY_SCHEDULE);
     setElapsed(Infinity);
     setBankrollBefore(fresh.bankroll);
-    setPendingBet(DEFAULT_RULES.minBet);
+    setPendingBet(settings.minBet);
   };
 
   return {

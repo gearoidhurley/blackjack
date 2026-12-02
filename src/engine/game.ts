@@ -45,7 +45,10 @@ export interface GameOptions {
 }
 
 export class BlackjackGame {
-  readonly rules: Rules;
+  /** The table rules. Read-only from outside; limits change through setTableLimits(). */
+  private currentRules: Rules;
+  /** New table limits waiting for the current hand to finish, or null. */
+  private nextTableLimits: { minBet: number; maxBet: number } | null = null;
   readonly shoe: Shoe;
   bankroll: number;
   /** Everything bought in this session, to see if you're up or down. */
@@ -72,7 +75,7 @@ export class BlackjackGame {
   private holeCardShuffle = -1;
 
   constructor(options: GameOptions = {}) {
-    this.rules = { ...DEFAULT_RULES, ...options.rules };
+    this.currentRules = { ...DEFAULT_RULES, ...options.rules };
     this.shoe = options.shoe ?? new Shoe(this.rules.numDecks, this.rules.penetration, options.rng);
     this.bankroll = options.bankroll ?? this.rules.startingBankroll;
     this.totalBoughtIn = options.totalBoughtIn ?? this.bankroll;
@@ -82,6 +85,32 @@ export class BlackjackGame {
 
   get activeHand(): PlayerHand | undefined {
     return this.playerHands[this.activeHandIndex];
+  }
+
+  get rules(): Readonly<Rules> {
+    return this.currentRules;
+  }
+
+  /** Limits chosen during a hand that will apply once it's over (null if none). */
+  get pendingTableLimits(): { minBet: number; maxBet: number } | null {
+    return this.nextTableLimits;
+  }
+
+  /**
+   * Change the table minimum and maximum bet. Between hands this applies at
+   * once (to the next bet); during a hand it waits until the hand is settled,
+   * so a round in progress is never changed.
+   */
+  setTableLimits(limits: { minBet: number; maxBet: number }): void {
+    const { minBet, maxBet } = limits;
+    if (!Number.isInteger(minBet) || minBet < 1) throw new Error('Minimum bet must be a whole number of at least 1');
+    if (!Number.isInteger(maxBet) || maxBet <= minBet) throw new Error('Maximum bet must be greater than the minimum');
+    if (this.canBuyIn()) {
+      this.currentRules = { ...this.currentRules, minBet, maxBet };
+      this.nextTableLimits = null;
+    } else {
+      this.nextTableLimits = { minBet, maxBet };
+    }
   }
 
   /** The bankroll just before the current (or last) round's bet was placed. */
@@ -320,6 +349,11 @@ export class BlackjackGame {
     }
     this.lastRoundNet = this.bankroll - this.bankrollAtRoundStart;
     this.phase = 'roundOver';
+    // Limits changed during the hand take effect now, ready for the next one.
+    if (this.nextTableLimits) {
+      this.currentRules = { ...this.currentRules, ...this.nextTableLimits };
+      this.nextTableLimits = null;
+    }
   }
 }
 

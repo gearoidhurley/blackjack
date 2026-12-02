@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { BUY_IN_MAX, BUY_IN_MIN, parseBuyIn } from '../../stats/buyIn';
+import { BUY_IN_MAX, parseBuyIn } from '../../stats/buyIn';
 import { formatChips } from '../format';
 
 interface Props {
@@ -10,6 +10,8 @@ interface Props {
   onBuyIn: (amount: number) => string | null;
   onClose: () => void;
   bankroll: number;
+  /** Smallest buy-in allowed: the table minimum (any less and you couldn't bet). */
+  minimum: number;
 }
 
 /**
@@ -17,7 +19,7 @@ interface Props {
  * settings panel. The input accepts text (not a number field), so we can give
  * our own clear error messages instead of the browser's.
  */
-export function BuyInDialog({ open, mode, onBuyIn, onClose, bankroll }: Props) {
+export function BuyInDialog({ open, mode, onBuyIn, onClose, bankroll, minimum }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +38,7 @@ export function BuyInDialog({ open, mode, onBuyIn, onClose, bankroll }: Props) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const parsed = parseBuyIn(text);
+    const parsed = parseBuyIn(text, minimum);
     if (!parsed.ok) return setError(parsed.error);
     const problem = onBuyIn(parsed.amount);
     if (problem) return setError(problem);
@@ -80,7 +82,7 @@ export function BuyInDialog({ open, mode, onBuyIn, onClose, bankroll }: Props) {
           autoFocus
         />
         <p id={errorId} className={error ? 'buy-in-error' : 'buy-in-hint'} role={error ? 'alert' : undefined}>
-          {error ?? `Whole numbers from ${formatChips(BUY_IN_MIN)} to ${formatChips(BUY_IN_MAX)}.`}
+          {error ?? `Whole numbers from ${formatChips(minimum)} to ${formatChips(BUY_IN_MAX)}.`}
         </p>
 
         <div className="controls">

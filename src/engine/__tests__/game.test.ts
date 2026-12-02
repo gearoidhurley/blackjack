@@ -326,6 +326,51 @@ describe('insurance', () => {
   });
 });
 
+describe('table limits', () => {
+  it('rejects bets below the minimum or above the maximum after a change', () => {
+    const game = new BlackjackGame({ bankroll: 5000 });
+    game.setTableLimits({ minBet: 25, maxBet: 1000 });
+    expect(game.rules.minBet).toBe(25);
+    expect(game.rules.maxBet).toBe(1000);
+    expect(game.betError(10)).toBe('Minimum bet is 25');
+    expect(game.betError(1005)).toBe('Maximum bet is 1000');
+    expect(() => game.startRound(10)).toThrow(/Minimum/);
+    expect(() => game.startRound(2000)).toThrow(/Maximum/);
+    expect(game.bankroll).toBe(5000); // rejected bets take nothing
+    expect(game.betError(25)).toBeNull();
+    expect(game.betError(1000)).toBeNull();
+  });
+
+  it('a bet that was fine before can be rejected after the limits change', () => {
+    const game = new BlackjackGame();
+    expect(game.betError(500)).toBeNull();
+    game.setTableLimits({ minBet: 5, maxBet: 100 });
+    expect(game.betError(500)).toBe('Maximum bet is 100');
+  });
+
+  it('never changes mid-hand: applies once the hand is settled', () => {
+    const game = rigged(['10', '6'], ['10', '7'], ['5']);
+    game.startRound(10);
+    game.setTableLimits({ minBet: 50, maxBet: 200 });
+    expect(game.rules.minBet).toBe(10); // still the old limits during the hand
+    expect(game.pendingTableLimits).toEqual({ minBet: 50, maxBet: 200 });
+    game.hit(); // 21, hand finishes
+    expect(game.phase).toBe('roundOver');
+    expect(game.rules.minBet).toBe(50);
+    expect(game.rules.maxBet).toBe(200);
+    expect(game.pendingTableLimits).toBeNull();
+    expect(game.betError(10)).toBe('Minimum bet is 50');
+  });
+
+  it('refuses impossible limits', () => {
+    const game = new BlackjackGame();
+    expect(() => game.setTableLimits({ minBet: 100, maxBet: 100 })).toThrow();
+    expect(() => game.setTableLimits({ minBet: 0, maxBet: 100 })).toThrow();
+    expect(() => game.setTableLimits({ minBet: 2.5, maxBet: 100 })).toThrow();
+    expect(game.rules.minBet).toBe(10);
+  });
+});
+
 describe('buy-in', () => {
   it('adds chips and tracks the total bought in', () => {
     const game = new BlackjackGame({ bankroll: 0, totalBoughtIn: 0 });

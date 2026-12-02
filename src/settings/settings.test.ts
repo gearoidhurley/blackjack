@@ -17,20 +17,22 @@ describe('settings', () => {
 
   it('round-trips through storage (survives a refresh)', () => {
     const storage = fakeStorage();
-    const mine = { numDecks: 2, penetration: 0.6, cardFace: 'four-colour', showCount: true } as const;
+    const mine = { numDecks: 2, penetration: 0.6, cardFace: 'four-colour', showCount: true, minBet: 25, maxBet: 1000 } as const;
     saveSettings(mine, storage);
     expect(loadSettings(storage)).toEqual(mine);
   });
 
   it('replaces only the bad fields with defaults', () => {
     const storage = fakeStorage({
-      [SETTINGS_KEY]: JSON.stringify({ numDecks: 3, penetration: 0.8, cardFace: 'neon', cardBack: 'green', showCount: 'yes' }),
+      [SETTINGS_KEY]: JSON.stringify({ numDecks: 3, penetration: 0.8, cardFace: 'neon', cardBack: 'green', showCount: 'yes', minBet: 50, maxBet: 20 }),
     });
     expect(loadSettings(storage)).toEqual({
       numDecks: 6, // 3 isn't an option
       penetration: 0.8,
       cardFace: 'classic', // unknown style
       showCount: false, // not a true/false
+      minBet: 10, // max below min: both limits fall back together
+      maxBet: 500,
     });
   });
 
