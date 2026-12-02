@@ -1,17 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { canAddChip, chipBreakdown, maxAllowedBet } from './chips';
+import { canAddChip, chipBreakdown, maxAllowedBet, rackChips } from './chips';
 
 const rules = { maxBet: 500 };
 
 describe('chip breakdown', () => {
   it('uses the largest chips first', () => {
-    expect(chipBreakdown(75)).toEqual({ chips: [50, 25], remainder: 0 });
-    expect(chipBreakdown(635)).toEqual({ chips: [500, 100, 25, 10], remainder: 0 });
+    expect(chipBreakdown(75)).toEqual({ chips: [25, 25, 25], remainder: 0 });
+    expect(chipBreakdown(1636)).toEqual({ chips: [1000, 500, 100, 25, 5, 5, 1], remainder: 0 });
+    expect(chipBreakdown(10)).toEqual({ chips: [5, 5], remainder: 0 });
   });
 
   it('returns what chips cannot make as a remainder', () => {
-    expect(chipBreakdown(12.5)).toEqual({ chips: [10], remainder: 2.5 });
+    expect(chipBreakdown(12.5)).toEqual({ chips: [5, 5, 1, 1], remainder: 0.5 });
     expect(chipBreakdown(0)).toEqual({ chips: [], remainder: 0 });
+  });
+});
+
+describe('chip rack', () => {
+  it('offers the standard chips up to the table maximum', () => {
+    expect(rackChips({ maxBet: 500 })).toEqual([1, 5, 25, 100, 500]);
+    expect(rackChips({ maxBet: 5000 })).toEqual([1, 5, 25, 100, 500, 1000]);
   });
 });
 

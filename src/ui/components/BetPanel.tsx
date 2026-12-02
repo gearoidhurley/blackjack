@@ -1,5 +1,5 @@
 import type { BlackjackGame } from '../../engine';
-import { canAddChip, CHIP_VALUES } from '../chips';
+import { canAddChip, rackChips } from '../chips';
 import { formatChips } from '../format';
 import { Chip } from './Chip';
 
@@ -31,7 +31,7 @@ export function BetPanel({ game, bet, onAddChip, onClear, onDeal, onReset }: Pro
   return (
     <div className="bet-panel">
       <div className="chip-rack" role="group" aria-label="Chips">
-        {CHIP_VALUES.map((value) => (
+        {rackChips(game.rules).map((value) => (
           <button
             key={value}
             className="chip-button"

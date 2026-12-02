@@ -1,8 +1,14 @@
 // Chip maths for the betting screen. Plain functions, so they're easy to test.
 import type { Rules } from '../engine';
 
-export const CHIP_VALUES = [10, 25, 50, 100, 500] as const;
+/** Standard casino denominations (each has its own colour, see styles.css). */
+export const CHIP_VALUES = [1, 5, 25, 100, 500, 1000] as const;
 export type ChipValue = (typeof CHIP_VALUES)[number];
+
+/** Chips offered in the rack: no point showing a chip bigger than the table maximum. */
+export function rackChips(rules: Pick<Rules, 'maxBet'>): ChipValue[] {
+  return CHIP_VALUES.filter((value) => value <= rules.maxBet);
+}
 
 /** The most you can bet right now: the table max, or your whole-chip bankroll if that's lower. */
 export function maxAllowedBet(bankroll: number, rules: Pick<Rules, 'maxBet'>): number {

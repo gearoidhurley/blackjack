@@ -1,11 +1,17 @@
 import { chipBreakdown } from '../chips';
 import { formatChips } from '../format';
 
-/** A single casino chip, drawn with CSS. Colour comes from its value. */
+/**
+ * A single casino chip, drawn with CSS: coloured rim with contrasting edge
+ * inserts, a dashed inner ring, and the value on a light centre inlay.
+ * Colours follow the standard casino scheme (see styles.css).
+ */
 export function Chip({ value, small }: { value: number; small?: boolean }) {
   return (
     <span className={`chip chip-${value} ${small ? 'small' : ''}`}>
-      <span className="chip-face">{value}</span>
+      <span className="chip-face">
+        <span className="chip-value">{value >= 1000 ? `${value / 1000}K` : value}</span>
+      </span>
     </span>
   );
 }
