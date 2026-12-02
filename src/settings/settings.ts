@@ -31,6 +31,10 @@ export interface Settings {
   betUnit: number | null;
   /** Trainer maximum bet, in units. */
   betSpread: number;
+  /** Split aces: false = one card each (casino standard), true = play them normally. */
+  hitSplitAces: boolean;
+  /** Split aces may be split again if another ace arrives. */
+  resplitAces: boolean;
   /** Table limits; changes apply from the next hand. */
   minBet: number;
   maxBet: number;
@@ -45,6 +49,8 @@ export const DEFAULT_SETTINGS: Settings = {
   trainer: false,
   betUnit: null,
   betSpread: 8,
+  hitSplitAces: false,
+  resplitAces: false,
   minBet: 10,
   maxBet: 500,
 };
@@ -81,6 +87,8 @@ export function loadSettings(storage: ReadStorage | undefined = browserStorage()
     trainer: pick(typeof data.trainer === 'boolean', data.trainer, d.trainer),
     betUnit: pick(isValidBetUnit(data.betUnit), data.betUnit, d.betUnit),
     betSpread: pick((SPREAD_OPTIONS as readonly unknown[]).includes(data.betSpread), data.betSpread, d.betSpread),
+    hitSplitAces: pick(typeof data.hitSplitAces === 'boolean', data.hitSplitAces, d.hitSplitAces),
+    resplitAces: pick(typeof data.resplitAces === 'boolean', data.resplitAces, d.resplitAces),
     // The two limits only make sense together, so they're checked as a pair.
     ...(isValidTableLimits(data.minBet, data.maxBet)
       ? { minBet: data.minBet, maxBet: data.maxBet as number }

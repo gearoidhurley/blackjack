@@ -16,7 +16,7 @@
 //    dealer does NOT have blackjack, so the hole card can't complete one.
 //  - Splitting: each new hand starts with one card of the pair, and we work
 //    out the best play from there (doubling only if double-after-split is on;
-//    split aces get one card). Re-splitting is left out; it almost never
+//    split aces get one card, unless the table lets you play them normally). Re-splitting is left out; it almost never
 //    changes the right play.
 import type { Rules } from '../rules';
 
@@ -27,7 +27,9 @@ export const CARD_VALUES: readonly CardValue[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 export type Play = 'hit' | 'stand' | 'double' | 'split';
 
 /** The rules that change the right play. */
-export type StrategyRules = Pick<Rules, 'numDecks' | 'dealerHitsSoft17' | 'doubleAfterSplit'>;
+export type StrategyRules = Pick<Rules, 'numDecks' | 'dealerHitsSoft17' | 'doubleAfterSplit'> &
+  // Split aces: one card only (the default) or played normally; re-splitting allowed or not.
+  Partial<Pick<Rules, 'hitSplitAces' | 'resplitAces'>>;
 
 /** Expected value (in bets) of each play; null when it isn't possible. */
 export interface PlayValues {
@@ -166,7 +168,8 @@ const cache = new Map<string, PlayValues>();
  * (see `representativeCards`), the usual way charts are made.
  */
 export function playValues(rules: StrategyRules, a: CardValue, b: CardValue, up: CardValue): PlayValues {
-  const key = `${rules.numDecks}|${rules.dealerHitsSoft17}|${rules.doubleAfterSplit}|${a},${b}|${up}`;
+  const hitSplitAces = rules.hitSplitAces ?? false;
+  const key = `${rules.numDecks}|${rules.dealerHitsSoft17}|${rules.doubleAfterSplit}|${hitSplitAces}|${a},${b}|${up}`;
   const known = cache.get(key);
   if (known) return known;
 
@@ -184,7 +187,8 @@ export function playValues(rules: StrategyRules, a: CardValue, b: CardValue, up:
       const s = a + v;
       const hasAce = a === 1 || v === 1;
       let ev: number;
-      if (a === 1) ev = calc.stand(s, hasAce); // split aces: one card only (A+10 is 21, not blackjack)
+      // Split aces: one card only, unless the table lets you play them normally (A+10 is 21, not blackjack).
+      if (a === 1 && !hitSplitAces) ev = calc.stand(s, hasAce);
       else {
         ev = calc.play(s, hasAce);
         if (rules.doubleAfterSplit) ev = Math.max(ev, calc.double(s, hasAce));

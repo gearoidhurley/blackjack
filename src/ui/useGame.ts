@@ -41,7 +41,7 @@ import { canAddChip, chipBreakdown, type ChipValue } from './chips';
  * development (see devOptions.ts).
  */
 function createGame(settings: Settings, saved?: SavedSession | null): BlackjackGame {
-  const { numDecks, penetration, minBet, maxBet } = settings;
+  const { numDecks, penetration, minBet, maxBet, hitSplitAces, resplitAces } = settings;
   const { seed, stackedCards } = readDevOptions(window.location.search, import.meta.env.DEV);
   const rng = seed ? seededRng(seed) : undefined;
   const shoe = stackedCards ? Shoe.stacked(stackedCards, numDecks, rng, penetration) : undefined;
@@ -51,7 +51,7 @@ function createGame(settings: Settings, saved?: SavedSession | null): BlackjackG
     totalBoughtIn: saved?.totalBoughtIn ?? 0,
     rng,
     shoe,
-    rules: { numDecks, penetration, minBet, maxBet },
+    rules: { numDecks, penetration, minBet, maxBet, hitSplitAces, resplitAces },
   });
 }
 
@@ -127,6 +127,16 @@ export function useGame(settings: Settings) {
       redraw(); // the betting panel needs to show the new limits
     }
   }, [game, settings.minBet, settings.maxBet]);
+
+  // Split-ace rules: like the limits, between hands at once, otherwise once the hand is over.
+  // The trainer reads game.rules, so it always judges by the rules you're playing.
+  useEffect(() => {
+    const target = game.pendingSplitAceRules ?? game.rules;
+    if (target.hitSplitAces !== settings.hitSplitAces || target.resplitAces !== settings.resplitAces) {
+      game.setSplitAceRules({ hitSplitAces: settings.hitSplitAces, resplitAces: settings.resplitAces });
+      redraw();
+    }
+  }, [game, settings.hitSplitAces, settings.resplitAces]);
 
   /** True while cards are still moving; buttons and results wait for this. */
   const busy = elapsed < schedule.totalMs;

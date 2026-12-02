@@ -12,7 +12,13 @@ export interface Rules {
   doubleAfterSplit: boolean;
   /** Maximum hands a player can end up with from splitting (4 = split up to 3 times). */
   maxHands: number;
+  /** Split aces may split again if another ace arrives. */
   resplitAces: boolean;
+  /**
+   * false = each split ace gets one card only (casino standard);
+   * true = split aces are played like any hand (hit and double allowed).
+   */
+  hitSplitAces: boolean;
   offerInsurance: boolean;
   startingBankroll: number;
   minBet: number;
@@ -27,6 +33,7 @@ export const DEFAULT_RULES: Rules = {
   doubleAfterSplit: true,
   maxHands: 4,
   resplitAces: false,
+  hitSplitAces: false,
   offerInsurance: true,
   startingBankroll: 1000,
   minBet: 10,

@@ -44,6 +44,9 @@ export interface GameOptions {
   totalBoughtIn?: number;
 }
 
+/** The split-ace table rules. */
+export type SplitAceRules = Pick<Rules, 'hitSplitAces' | 'resplitAces'>;
+
 /** The count at one moment (saved with each trainer decision). */
 export interface CountSnapshot {
   runningCount: number;
@@ -56,6 +59,8 @@ export class BlackjackGame {
   private currentRules: Rules;
   /** New table limits waiting for the current hand to finish, or null. */
   private nextTableLimits: { minBet: number; maxBet: number } | null = null;
+  /** New split-ace rules waiting for the current hand to finish, or null. */
+  private nextSplitAceRules: SplitAceRules | null = null;
   readonly shoe: Shoe;
   bankroll: number;
   /** Everything bought in this session, to see if you're up or down. */
@@ -119,6 +124,25 @@ export class BlackjackGame {
       this.nextTableLimits = null;
     } else {
       this.nextTableLimits = { minBet, maxBet };
+    }
+  }
+
+  /** Split-ace rules chosen during a hand that will apply once it's over (null if none). */
+  get pendingSplitAceRules(): SplitAceRules | null {
+    return this.nextSplitAceRules;
+  }
+
+  /**
+   * Change the split-ace rules (one card only or play normally; re-splitting
+   * aces allowed or not). Like the table limits: between hands this applies at
+   * once, during a hand it waits until the hand is settled.
+   */
+  setSplitAceRules(rules: SplitAceRules): void {
+    if (this.canBuyIn()) {
+      this.currentRules = { ...this.currentRules, ...rules };
+      this.nextSplitAceRules = null;
+    } else {
+      this.nextSplitAceRules = { ...rules };
     }
   }
 
@@ -206,7 +230,9 @@ export class BlackjackGame {
 
   canHit(): boolean {
     const hand = this.activeHand;
-    return this.phase === 'playerTurn' && !!hand && !hand.splitAces;
+    if (this.phase !== 'playerTurn' || !hand) return false;
+    // Split aces get one card only, unless the table lets you play them normally.
+    return !hand.splitAces || this.rules.hitSplitAces;
   }
 
   canStand(): boolean {
@@ -216,7 +242,8 @@ export class BlackjackGame {
   canDouble(): boolean {
     const hand = this.activeHand;
     if (this.phase !== 'playerTurn' || !hand) return false;
-    if (hand.cards.length !== 2 || hand.splitAces) return false;
+    if (hand.cards.length !== 2) return false;
+    if (hand.splitAces && !this.rules.hitSplitAces) return false;
     if (hand.fromSplit && !this.rules.doubleAfterSplit) return false;
     return this.bankroll >= hand.bet;
   }
@@ -351,7 +378,10 @@ export class BlackjackGame {
   private autoFinishIfNeeded(): void {
     const hand = this.activeHand!;
     if (handValue(hand.cards).total >= 21) return this.advanceToNextHand();
-    if (hand.splitAces && hand.cards.length === 2 && !this.canSplit()) return this.advanceToNextHand();
+    // One card on each split ace: nothing to decide (unless it's another ace you may split again).
+    if (hand.splitAces && !this.rules.hitSplitAces && hand.cards.length === 2 && !this.canSplit()) {
+      return this.advanceToNextHand();
+    }
   }
 
   private advanceToNextHand(): void {
@@ -384,6 +414,10 @@ export class BlackjackGame {
     if (this.nextTableLimits) {
       this.currentRules = { ...this.currentRules, ...this.nextTableLimits };
       this.nextTableLimits = null;
+    }
+    if (this.nextSplitAceRules) {
+      this.currentRules = { ...this.currentRules, ...this.nextSplitAceRules };
+      this.nextSplitAceRules = null;
     }
   }
 }

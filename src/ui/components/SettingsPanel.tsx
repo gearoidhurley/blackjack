@@ -151,6 +151,55 @@ export function SettingsPanel({ open, onClose, settings, onChange, shoe, limitsN
         </section>
 
         <section className="settings-section">
+          <h3>Split aces</h3>
+          <p className="settings-note" role="note">
+            Changes apply from the <strong>next hand</strong>. The trainer always uses the rules you're playing.
+          </p>
+          <fieldset className="option-group">
+            <legend>After splitting aces</legend>
+            <label className={`option ${!settings.hitSplitAces ? 'selected' : ''}`}>
+              <input
+                type="radio"
+                name="split-aces"
+                checked={!settings.hitSplitAces}
+                onChange={() => onChange({ hitSplitAces: false })}
+              />
+              One card only (casino standard)
+            </label>
+            <label className={`option ${settings.hitSplitAces ? 'selected' : ''}`}>
+              <input
+                type="radio"
+                name="split-aces"
+                checked={settings.hitSplitAces}
+                onChange={() => onChange({ hitSplitAces: true })}
+              />
+              Play normally (hit/double allowed)
+            </label>
+          </fieldset>
+          <fieldset className="option-group">
+            <legend>Re-splitting aces</legend>
+            <label className={`option ${!settings.resplitAces ? 'selected' : ''}`}>
+              <input
+                type="radio"
+                name="resplit-aces"
+                checked={!settings.resplitAces}
+                onChange={() => onChange({ resplitAces: false })}
+              />
+              Not allowed
+            </label>
+            <label className={`option ${settings.resplitAces ? 'selected' : ''}`}>
+              <input
+                type="radio"
+                name="resplit-aces"
+                checked={settings.resplitAces}
+                onChange={() => onChange({ resplitAces: true })}
+              />
+              Allowed
+            </label>
+          </fieldset>
+        </section>
+
+        <section className="settings-section">
           <h3>Animations</h3>
           <label className="switch">
             <input
