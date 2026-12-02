@@ -10,6 +10,8 @@ export interface SavedSession {
   lastBet: number;
   /** The chips that made up the last bet, in the order placed (for Rebet). */
   lastBetChips?: ChipValue[];
+  /** With several spots: each spot's chips, in spot order (for Rebet). lastBet is their total. */
+  lastSpotChips?: ChipValue[][];
   /** Everything bought in this session. */
   totalBoughtIn: number;
 }
@@ -19,7 +21,7 @@ export const SESSION_KEY = 'blackjack.session.v1';
 export function loadSession(storage: ReadStorage | undefined = browserStorage()): SavedSession | null {
   const data = readJsonObject(SESSION_KEY, storage);
   if (!data) return null;
-  const { bankroll, lastBet, totalBoughtIn, lastBetChips } = data;
+  const { bankroll, lastBet, totalBoughtIn, lastBetChips, lastSpotChips } = data;
   if (!isNonNegativeNumber(bankroll) || !isNonNegativeNumber(lastBet)) return null;
   // Saves from before buy-ins existed have no total: everyone started with 1,000 then.
   const boughtIn = isNonNegativeNumber(totalBoughtIn) ? totalBoughtIn : DEFAULT_RULES.startingBankroll;
@@ -27,6 +29,16 @@ export function loadSession(storage: ReadStorage | undefined = browserStorage())
   // The chip list is only trusted if every chip is real and they add up to the last bet.
   if (isChipList(lastBetChips) && lastBetChips.reduce((a, b) => a + b, 0) === lastBet) {
     session.lastBetChips = lastBetChips;
+  }
+  // Same for the per-spot lists: 1 to 3 real chip lists adding up to the last bet.
+  if (
+    Array.isArray(lastSpotChips) &&
+    lastSpotChips.length >= 1 &&
+    lastSpotChips.length <= 3 &&
+    lastSpotChips.every(isChipList) &&
+    (lastSpotChips as ChipValue[][]).flat().reduce((a, b) => a + b, 0) === lastBet
+  ) {
+    session.lastSpotChips = lastSpotChips as ChipValue[][];
   }
   return session;
 }

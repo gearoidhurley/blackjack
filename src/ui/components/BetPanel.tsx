@@ -1,11 +1,16 @@
 import type { BlackjackGame } from '../../engine';
-import { canAddChip, rackChips, type ChipValue } from '../chips';
+import { rackChips, type ChipValue } from '../chips';
 import { formatChips } from '../format';
 import { Chip } from './Chip';
 
 interface Props {
   game: BlackjackGame;
+  /** Total bet across all spots. */
   bet: number;
+  /** Every spot has a bet within the limits and the chips have landed. */
+  ready: boolean;
+  /** Can this chip go on the chosen circle? */
+  canAdd: (value: ChipValue) => boolean;
   /** Chips are still flying: Deal and Clear wait for them to land. */
   moving: boolean;
   /** After a hand, before your next bet: offer New bet / Rebet / Rebet x2. */
@@ -41,7 +46,7 @@ export function BetPanel(props: Props) {
     );
   }
 
-  const ready = bet > 0 && !moving && game.betError(bet) === null;
+  const ready = props.ready;
   const cantCover = "You can't cover that bet right now";
   return (
     <div className="bet-panel">
@@ -50,7 +55,7 @@ export function BetPanel(props: Props) {
           <button
             key={value}
             className="chip-button"
-            disabled={!canAddChip(bet, value, game.bankroll, game.rules)}
+            disabled={!props.canAdd(value)}
             onClick={() => props.onAddChip(value)}
             aria-label={`Add ${value} chip`}
           >

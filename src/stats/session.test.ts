@@ -39,6 +39,16 @@ describe('saved session', () => {
     }
   });
 
+  it('remembers each spot\'s chips, and drops per-spot lists that don\'t add up', () => {
+    const storage = fakeStorage();
+    saveSession({ bankroll: 900, lastBet: 35, lastSpotChips: [[25], [5, 5]], totalBoughtIn: 1000 }, storage);
+    expect(loadSession(storage)?.lastSpotChips).toEqual([[25], [5, 5]]);
+    for (const lastSpotChips of [[[25], [5]], [[25], []], [[5], [5], [5], [20]], 'x']) {
+      const bad = fakeStorage({ [SESSION_KEY]: JSON.stringify({ bankroll: 9, lastBet: 35, lastSpotChips, totalBoughtIn: 9 }) });
+      expect(loadSession(bad)?.lastSpotChips).toBeUndefined();
+    }
+  });
+
   it('returns null when nothing is saved', () => {
     expect(loadSession(fakeStorage())).toBeNull();
   });

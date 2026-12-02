@@ -29,9 +29,9 @@ function pileSpot(pile: Element | null, index: number): Point | null {
 interface Props {
   flights: Flight[];
   duration: number;
-  /** Your chip stack, and the pile in the betting circle. */
+  /** Your chip stack, and the pile in each betting circle (by spot). */
   stack: RefObject<HTMLElement | null>;
-  pile: RefObject<HTMLElement | null>;
+  piles: RefObject<(HTMLElement | null)[]>;
 }
 
 /**
@@ -39,12 +39,12 @@ interface Props {
  * where it starts to where it ends, and moved with the browser's animation
  * engine. When it lands it disappears from here and appears in the pile.
  */
-export function ChipFlights({ flights, duration, stack, pile }: Props) {
+export function ChipFlights({ flights, duration, stack, piles }: Props) {
   return (
     <div className="chip-flights" aria-hidden="true">
       {flights.map(({ move, direction, pileIndex }) => {
         const home = () => centre(stack.current);
-        const spot = () => pileSpot(pile.current, pileIndex);
+        const spot = () => pileSpot(piles.current[move.spot] ?? null, pileIndex);
         return (
           <FlyingChip
             key={move.id}

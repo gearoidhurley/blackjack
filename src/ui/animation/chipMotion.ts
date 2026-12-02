@@ -14,6 +14,8 @@ import type { Timing } from './schedule';
 export interface ChipMove {
   id: number;
   value: ChipValue;
+  /** Which betting circle it's going to (or coming back from). 0 = the first spot. */
+  spot: number;
   leaveAt: number;
   landAt: number;
 }
@@ -33,13 +35,38 @@ export function queueChips(
   queuedAfter: readonly ChipMove[],
   timing: ChipTiming,
   firstId: number,
+  spot: number | readonly number[] = 0,
 ): ChipMove[] {
   let previous = Math.max(-Infinity, ...queuedAfter.map((m) => m.leaveAt));
   return values.map((value, i) => {
     const leaveAt = Math.max(now, previous + timing.chipGap);
     previous = leaveAt;
-    return { id: firstId + i, value, leaveAt, landAt: leaveAt + timing.chipFly };
+    const to = typeof spot === 'number' ? spot : spot[i];
+    return { id: firstId + i, value, spot: to, leaveAt, landAt: leaveAt + timing.chipFly };
   });
+}
+
+/**
+ * Rebet with several spots: each spot gets the chips it had last hand
+ * (times 1 or 2). A spot that wasn't played last hand repeats the first
+ * spot's bet. Null if there's no last bet, a spot would go over the table
+ * maximum, or the total is more than your bankroll.
+ */
+export function rebetPlan(
+  last: readonly (readonly ChipValue[])[],
+  times: 1 | 2,
+  spots: number,
+  bankroll: number,
+  rules: Pick<Rules, 'maxBet'>,
+): ChipValue[][] | null {
+  if (last.length === 0 || last[0].length === 0) return null;
+  const plan: ChipValue[][] = [];
+  for (let spot = 0; spot < spots; spot++) {
+    const chips = Array.from({ length: times }, () => last[spot] ?? last[0]).flat();
+    if (sumChips(chips) > rules.maxBet) return null;
+    plan.push(chips);
+  }
+  return sumChips(plan.flat()) <= Math.floor(bankroll) ? plan : null;
 }
 
 /**
@@ -70,6 +97,7 @@ export function returnChips(placed: readonly ChipMove[], now: number, timing: Ch
     [],
     timing,
     firstId,
+    away.map((m) => m.spot),
   );
 }
 

@@ -7,6 +7,10 @@ import { isValidBetUnit, SPREAD_OPTIONS } from './trainerSettings';
 export const DECK_OPTIONS = [1, 2, 4, 6, 8] as const;
 export type DeckCount = (typeof DECK_OPTIONS)[number];
 
+/** How many betting spots you can play at once. */
+export const SPOT_OPTIONS = [1, 2, 3] as const;
+export type SpotCount = (typeof SPOT_OPTIONS)[number];
+
 export const PENETRATION_MIN = 0.5;
 export const PENETRATION_MAX = 0.9;
 export const PENETRATION_STEP = 0.05;
@@ -35,9 +39,11 @@ export interface Settings {
   hitSplitAces: boolean;
   /** Split aces may be split again if another ace arrives. */
   resplitAces: boolean;
-  /** Table limits; changes apply from the next hand. */
+  /** Table limits (per spot); changes apply from the next hand. */
   minBet: number;
   maxBet: number;
+  /** Betting spots played each round, 1 to 3. */
+  spots: SpotCount;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -53,6 +59,7 @@ export const DEFAULT_SETTINGS: Settings = {
   resplitAces: false,
   minBet: 10,
   maxBet: 500,
+  spots: 1,
 };
 
 export const SETTINGS_KEY = 'blackjack.settings.v1';
@@ -89,6 +96,7 @@ export function loadSettings(storage: ReadStorage | undefined = browserStorage()
     betSpread: pick((SPREAD_OPTIONS as readonly unknown[]).includes(data.betSpread), data.betSpread, d.betSpread),
     hitSplitAces: pick(typeof data.hitSplitAces === 'boolean', data.hitSplitAces, d.hitSplitAces),
     resplitAces: pick(typeof data.resplitAces === 'boolean', data.resplitAces, d.resplitAces),
+    spots: pick((SPOT_OPTIONS as readonly unknown[]).includes(data.spots), data.spots, d.spots),
     // The two limits only make sense together, so they're checked as a pair.
     ...(isValidTableLimits(data.minBet, data.maxBet)
       ? { minBet: data.minBet, maxBet: data.maxBet as number }

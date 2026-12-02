@@ -140,9 +140,31 @@ button {
 
 .player-hands {
   display: flex;
+  /* Right to left, like a real table: the first hand played sits on the right. */
+  flex-direction: row-reverse;
   flex-wrap: wrap;
   justify-content: center;
   gap: calc(var(--card-w) * 0.2);
+}
+
+/* One spot's hands (more than one after a split), also right to left. */
+.spot-hands {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  gap: calc(var(--card-w) * 0.12);
+}
+
+/* Several spots: a faint divider between them so each spot reads as its own place. */
+.player-hands.spots-2 .spot-hands + .spot-hands,
+.player-hands.spots-3 .spot-hands + .spot-hands {
+  padding-right: calc(var(--card-w) * 0.2);
+  border-right: 1px dashed rgba(226, 194, 107, 0.25);
+}
+
+/* Five or more hands (several spots with splits): smaller still. */
+.player-hands.hands-many {
+  --card-w: calc(var(--card-base) * 0.55);
 }
 
 /* Three or four split hands: shrink the player's cards so they all fit. */
@@ -166,6 +188,55 @@ button {
 
   .player-hands.hands-4 {
     --card-w: calc(var(--card-base) * 0.55);
+  }
+
+  /* Several spots stay side by side in one row (right to left), with smaller cards. */
+  .player-hands.spots-2.hands-3,
+  .player-hands.spots-2.hands-4,
+  .player-hands.spots-3.hands-3,
+  .player-hands.spots-3.hands-4 {
+    display: flex;
+    gap: 6px;
+  }
+
+  .player-hands.spots-3.hands-3,
+  .player-hands.spots-2.hands-3 {
+    --card-w: calc(var(--card-base) * 0.58);
+  }
+
+  .player-hands.spots-2.hands-4,
+  .player-hands.spots-3.hands-4 {
+    --card-w: calc(var(--card-base) * 0.5);
+  }
+
+  .player-hands.hands-many {
+    --card-w: calc(var(--card-base) * 0.42);
+    gap: 4px;
+  }
+
+  .player-hands.spots-2 .spot-hands + .spot-hands,
+  .player-hands.spots-3 .spot-hands + .spot-hands {
+    padding-right: 4px;
+  }
+
+  /* Several betting circles fill the width: lift them clear of your chip stack. */
+  .player-area:has(.spots-2 .bet-spot, .spots-3 .bet-spot) {
+    padding-bottom: 44px;
+  }
+
+  /* Three betting circles across a phone. */
+  .player-hands.spots-2 .bet-spot {
+    width: 108px;
+    height: 108px;
+  }
+
+  .player-hands.spots-3 .bet-spot {
+    width: 96px;
+    height: 96px;
+  }
+
+  .player-area:has(.spots-2, .spots-3, .hands-many) .area-label {
+    display: none;
   }
 
   /* With 3-4 hands on screen the "You" label is obvious and needs the room. */
@@ -503,6 +574,29 @@ button {
   border-radius: 50%;
   border: 2px solid rgba(226, 194, 107, 0.45);
   box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.25);
+}
+
+/* With several spots, each circle is a button: tap it to send your chips there. */
+.bet-spot.choosable {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+  border-style: dashed;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.bet-spot.choosable.chosen {
+  border-style: solid;
+  border-color: var(--gold);
+  background: rgba(226, 194, 107, 0.1);
+  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.25), 0 0 0 3px rgba(226, 194, 107, 0.25);
+}
+
+.bet-spot.choosable:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
 }
 
 .bet-amount {
@@ -1648,7 +1742,7 @@ dialog.buy-in::backdrop {
 
 /* Split hands fill a phone's table: your chip stack steps aside until the hand is over. */
 @media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
-  .table:has(.hands-2, .hands-3, .hands-4) .chip-tray {
+  .table:has(.hands-2 .spot-hands, .hands-3 .spot-hands, .hands-4 .spot-hands, .hands-many) .chip-tray {
     display: none;
   }
 }

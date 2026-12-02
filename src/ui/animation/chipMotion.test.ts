@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ChipValue } from '../chips';
-import { chipPicture, queueChips, rebetChips, returnChips, sumChips } from './chipMotion';
+import { chipPicture, queueChips, rebetChips, rebetPlan, returnChips, sumChips } from './chipMotion';
 
 const T = { chipFly: 300, chipGap: 100 };
 const rules = { maxBet: 500 };
@@ -109,5 +109,31 @@ describe('Rebet', () => {
     expect(rebetChips(last, 2, 100, rules)).toBeNull(); // 120 > 100 bankroll
     expect(rebetChips([500], 2, 5000, rules)).toBeNull(); // 1,000 > table max 500
     expect(rebetChips([], 1, 1000, rules)).toBeNull(); // no last bet
+  });
+});
+
+describe('Rebet with several spots', () => {
+  it('each spot gets its own chips from last hand; Rebet x2 doubles each', () => {
+    expect(rebetPlan([[25], [5, 5], [100]], 1, 3, 1000, rules)).toEqual([[25], [5, 5], [100]]);
+    expect(rebetPlan([[25], [5, 5]], 2, 2, 1000, rules)).toEqual([[25, 25], [5, 5, 5, 5]]);
+  });
+
+  it("a spot that wasn't played last hand repeats the first spot's bet", () => {
+    expect(rebetPlan([[25, 5]], 1, 3, 1000, rules)).toEqual([[25, 5], [25, 5], [25, 5]]);
+  });
+
+  it('must fit the bankroll in total and the table maximum on each spot', () => {
+    expect(rebetPlan([[100]], 1, 3, 299, rules)).toBeNull();
+    expect(rebetPlan([[100]], 1, 3, 300, rules)).not.toBeNull();
+    expect(rebetPlan([[500]], 2, 1, 5000, rules)).toBeNull(); // 1,000 on one spot
+    expect(rebetPlan([], 1, 2, 1000, rules)).toBeNull();
+  });
+
+  it('chips going home after Clear go back from their own circle', () => {
+    const placed = [...queueChips([25], 0, [], T, 1, 0), ...queueChips([5], 0, [], T, 2, 2)];
+    expect(returnChips(placed, 10_000, T, 10).map((m) => [m.value, m.spot])).toEqual([
+      [5, 2],
+      [25, 0],
+    ]);
   });
 });

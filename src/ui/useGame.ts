@@ -15,7 +15,7 @@
 //    (see animation/schedule.ts) and counts the milliseconds since the action,
 //    so the screen can reveal cards, flips and results at the right moments.
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { chipPicture, queueChips, rebetChips, returnChips, sumChips, type ChipMove } from './animation/chipMotion';
+import { chipPicture, queueChips, rebetPlan, returnChips, sumChips, type ChipMove } from './animation/chipMotion';
 import {
   addToScore,
   BlackjackGame,
@@ -62,13 +62,16 @@ const REDUCE_MOTION: boolean =
   (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
     readDevOptions(window.location.search, import.meta.env.DEV).noMotion) === true;
 
+/** The page's clock in milliseconds (only ever read inside click handlers and timers). */
+const clockNow = () => performance.now();
+
 /** How long the "Shuffling" message stays up. */
 const SHUFFLE_MESSAGE_MS = 1600;
 
 export function useGame(settings: Settings) {
   const [game, setGame] = useState(() => createGame(settings, loadSession()));
-  // The chips you bet last hand, in order (for Rebet).
-  const [lastChips, setLastChips] = useState<ChipValue[]>(() => lastChipsFrom(loadSession()));
+  // The chips you bet last hand on each spot, in order (for Rebet).
+  const [lastChips, setLastChips] = useState<ChipValue[][]>(() => lastChipsFrom(loadSession()));
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   // Normal, fast, or instant (reduce motion). Worked out each render, so the setting applies at once.
   const timing = chooseTiming({ reduceMotion: REDUCE_MOTION, fast: settings.fastAnimations });
@@ -100,7 +103,7 @@ export function useGame(settings: Settings) {
   // real time, the game simply catches up.)
   const startClock = (totalMs: number) => {
     clearInterval(timer.current);
-    const start = performance.now();
+    const start = clockNow();
     setElapsed(0);
     timer.current = setInterval(() => {
       const ms = performance.now() - start;
@@ -171,16 +174,38 @@ export function useGame(settings: Settings) {
   useEffect(() => {
     if (chipsDoneAt <= performance.now()) return;
     const tick = setInterval(() => {
-      const t = performance.now();
+      const t = clockNow();
       setNow(t);
       if (t >= chipsDoneAt) clearInterval(tick);
     }, 16);
     return () => clearInterval(tick);
   }, [chipsDoneAt]);
 
-  const chips = chipPicture(placed, returning, now);
-  /** The bet in the circle (including chips still on their way): what Deal will bet. */
-  const bet = sumChips(placed.map((m) => m.value));
+  // ----- Several spots: one betting circle each -----
+  const spotCount = settings.spots;
+  /** The circle your chips go to (tap a circle to choose it). */
+  const [chosenSpot, setChosenSpot] = useState(0);
+  const selectedSpot = Math.min(chosenSpot, spotCount - 1);
+  const spotIndexes = Array.from({ length: spotCount }, (_, i) => i);
+  // Where every chip is right now, circle by circle.
+  const spotPictures = spotIndexes.map((i) =>
+    chipPicture(
+      placed.filter((m) => m.spot === i),
+      returning.filter((m) => m.spot === i),
+      now,
+    ),
+  );
+  const chips = {
+    /** Each circle's pile and stake. */
+    spots: spotPictures.map((p) => ({ onSpot: p.onSpot, staked: p.staked })),
+    flying: spotPictures.flatMap((p) => p.flying),
+    awayFromStack: sumChips(spotPictures.map((p) => p.awayFromStack)),
+    moving: spotPictures.some((p) => p.moving),
+  };
+  /** Each spot's bet (including chips still on their way): what Deal will bet. */
+  const bets = spotIndexes.map((i) => sumChips(placed.filter((m) => m.spot === i).map((m) => m.value)));
+  /** All spots together. */
+  const bet = sumChips(bets);
 
   // Bets leave the bankroll straight away; winnings only show once the cards finish.
   // While you build a bet, each chip comes off the number as it leaves your stack.
@@ -188,7 +213,11 @@ export function useGame(settings: Settings) {
 
   // ----- Trainer: what you did this hand, reviewed once it's over -----
   const decisions = useRef<Decision[]>([]);
-  /** Your bet, the true count when it was placed (null = count off) and the limits then. */
+  /**
+   * Your bet (all spots together), the true count when it was placed (null =
+   * count off) and the limits then: the table limits times the number of
+   * spots, since the trainer judges the total you bet across all spots.
+   */
   const handStart = useRef({ bet: 0, trueCount: null as number | null, minBet: 0, maxBet: 0 });
   const [review, setReview] = useState<HandReview | null>(null);
   const [trainerScore, setTrainerScore] = useState(() => loadTrainerScore());
@@ -228,11 +257,12 @@ export function useGame(settings: Settings) {
     redraw();
   };
 
-  function save(lastBetChips = lastChips) {
+  function save(lastSpotChips = lastChips) {
+    const all = lastSpotChips.flat();
     saveSession({
       bankroll: game.bankroll,
-      lastBet: sumChips(lastBetChips),
-      ...(lastBetChips.length > 0 && { lastBetChips }),
+      lastBet: sumChips(all),
+      ...(all.length > 0 && { lastBetChips: all, lastSpotChips }),
       totalBoughtIn: game.totalBoughtIn,
     });
   }
@@ -254,17 +284,20 @@ export function useGame(settings: Settings) {
     return null;
   };
 
-  /**
-   * Send chips from your stack to the circle, one after another, if they fit
-   * the bet so far. Built on the latest list (not the one from the last
-   * redraw), so very fast taps each count and can't push past the limit.
-   */
-  const sendChips = (pick: (betSoFar: ChipMove[]) => ChipValue[] | null) => {
-    const t = performance.now();
+  /** Room left on the chosen circle: the table maximum, and what your bankroll has after the other spots. */
+  const canAdd = (value: ChipValue, soFar: readonly ChipMove[] = placed) => {
+    const onSpot = sumChips(soFar.filter((m) => m.spot === selectedSpot).map((m) => m.value));
+    const elsewhere = sumChips(soFar.filter((m) => m.spot !== selectedSpot).map((m) => m.value));
+    return canAddChip(onSpot, value, game.bankroll - elsewhere, game.rules);
+  };
+
+  const addChip = (value: ChipValue) => {
+    if (!betting || busy) return;
+    const spot = selectedSpot;
+    const t = clockNow();
     setPlaced((prev) => {
-      const values = pick(prev);
-      if (!values || values.length === 0) return prev;
-      const moves = queueChips(values, t, prev, timing, nextChipId.current);
+      if (!canAdd(value, prev)) return prev;
+      const moves = queueChips([value], t, prev, timing, nextChipId.current, spot);
       nextChipId.current += moves.length;
       return [...prev, ...moves];
     });
@@ -272,19 +305,26 @@ export function useGame(settings: Settings) {
     setNow(t);
   };
 
-  const addChip = (value: ChipValue) => {
-    if (!betting || busy) return;
-    sendChips((prev) => {
-      const soFar = sumChips(prev.map((m) => m.value));
-      return canAddChip(soFar, value, game.bankroll, game.rules) ? [value] : null;
-    });
-  };
-
-  /** Rebet (times 1) or Rebet x2: last hand's exact chips, in the same order. */
+  /** Rebet (times 1) or Rebet x2: last hand's exact chips on every spot, in the same order. */
   const rebet = (times: 1 | 2) => {
     if (!betting || busy || bet > 0) return;
-    sendChips((prev) => (prev.length > 0 ? null : rebetChips(lastChips, times, game.bankroll, game.rules)));
+    const plan = rebetPlan(lastChips, times, spotCount, game.bankroll, game.rules);
+    if (!plan) return;
+    const t = clockNow();
+    setPlaced((prev) => {
+      if (prev.length > 0) return prev;
+      const values = plan.flat();
+      const spots = plan.flatMap((chips, spot) => chips.map(() => spot));
+      const moves = queueChips(values, t, prev, timing, nextChipId.current, spots);
+      nextChipId.current += moves.length;
+      return moves;
+    });
+    setBetStarted(true);
+    setNow(t);
   };
+
+  /** Choose which circle your chips go to. */
+  const selectSpot = (spot: number) => setChosenSpot(spot);
 
   /** New bet: clear last hand away and start from an empty circle. */
   const startNewBet = () => {
@@ -294,7 +334,7 @@ export function useGame(settings: Settings) {
   /** Clear / New bet: the chips go back to your stack. */
   const clearBet = () => {
     if (chips.moving || placed.length === 0) return;
-    const t = performance.now();
+    const t = clockNow();
     const back = returnChips(placed, t, timing, nextChipId.current);
     nextChipId.current += back.length;
     setReturning(back);
@@ -306,17 +346,18 @@ export function useGame(settings: Settings) {
     if (chips.moving || busy) return;
     // Normally the shoe was already shuffled when the last round ended; this is just a safety net.
     game.shuffleIfDue();
-    // For the trainer: the bet and the true count it was placed at (saved now, before the deal).
+    if (game.betsError(bets) !== null) return;
+    // For the trainer: the total bet and the true count it was placed at (saved now, before the deal).
     handStart.current = {
       bet,
       trueCount: settings.showCount ? game.trueCount : null,
-      minBet: game.rules.minBet,
-      maxBet: game.rules.maxBet,
+      minBet: game.rules.minBet * spotCount,
+      maxBet: game.rules.maxBet * spotCount,
     };
     decisions.current = [];
     setReview(null);
-    const betChips = placed.map((m) => m.value);
-    act((g) => g.startRound(bet));
+    const betChips = spotIndexes.map((i) => placed.filter((m) => m.spot === i).map((m) => m.value));
+    act((g) => g.startRound(bets));
     setLastChips(betChips);
     save(betChips); // (act saved before the new chip list was set)
     // The chips now belong to the hand on the table.
@@ -360,7 +401,7 @@ export function useGame(settings: Settings) {
     const count = game.countSnapshot();
     if (action === 'insurance' || action === 'no-insurance') {
       if (game.phase !== 'insurance') return;
-      const cards = [...game.playerHands[0].cards];
+      const cards = [...game.insuranceHand!.cards];
       decisions.current.push({ cards, dealerUp, action, canDouble: false, canSplit: false, ...count });
       act((g) => g.resolveInsurance(action === 'insurance'));
       return;
@@ -403,24 +444,38 @@ export function useGame(settings: Settings) {
   };
 
   const canRebet = (times: 1 | 2) =>
-    betting && !busy && bet === 0 && !chips.moving && rebetChips(lastChips, times, game.bankroll, game.rules) !== null;
+    betting && !busy && bet === 0 && !chips.moving && rebetPlan(lastChips, times, spotCount, game.bankroll, game.rules) !== null;
+
+  /** Why Deal isn't ready yet (a circle still empty, or a limit), or null. */
+  const betProblem =
+    bets.some((b) => b === 0) ? (spotCount > 1 && bet > 0 ? 'Place a bet on every spot' : null) : game.betsError(bets);
 
   return {
     game,
     timing,
     act,
+    /** All spots together. */
     bet,
+    /** Each spot's bet. */
+    bets,
+    spotCount,
+    selectedSpot,
+    selectSpot,
+    betProblem,
+    /** Every spot has a bet within the limits, and the chips have landed. */
+    readyToDeal: bet > 0 && betProblem === null && !chips.moving,
+    canAdd: (value: ChipValue) => canAdd(value),
     betting,
     busy,
     addChip,
     clearBet,
     rebet,
     canRebet,
-    /** What last hand's bet was (0 = none yet). */
-    lastBet: sumChips(lastChips),
+    /** What Rebet would bet now, all spots together (0 = no last bet). */
+    lastBet: sumChips((rebetPlan(lastChips, 1, spotCount, Infinity, { maxBet: Infinity }) ?? []).flat()),
     startNewBet,
     /** Between hands, before you've started your next bet: show New bet / Rebet. */
-    showRebetMenu: betting && !busy && !betStarted && bet === 0 && lastChips.length > 0,
+    showRebetMenu: betting && !busy && !betStarted && bet === 0 && lastChips.length > 0 && lastChips[0].length > 0,
     /** Where every chip is right now: in the circle, or in the air. */
     chips,
     /** Show the betting circle (rather than last hand's cards). */
@@ -452,10 +507,14 @@ export function useGame(settings: Settings) {
   };
 }
 
-/** Last bet's chips from the save: the exact list if we have it, otherwise rebuilt from the amount. */
-function lastChipsFrom(saved: SavedSession | null): ChipValue[] {
+/**
+ * Last bet's chips from the save, per spot: the exact lists if we have them,
+ * otherwise one spot rebuilt from the chip list or the amount.
+ */
+function lastChipsFrom(saved: SavedSession | null): ChipValue[][] {
   if (!saved || saved.lastBet <= 0) return [];
-  if (saved.lastBetChips) return saved.lastBetChips;
+  if (saved.lastSpotChips) return saved.lastSpotChips;
+  if (saved.lastBetChips) return [saved.lastBetChips];
   const { chips, remainder } = chipBreakdown(saved.lastBet);
-  return remainder === 0 ? chips : [];
+  return remainder === 0 ? [chips] : [];
 }

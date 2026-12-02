@@ -9,6 +9,7 @@ import {
   PENETRATION_MAX,
   PENETRATION_MIN,
   PENETRATION_STEP,
+  SPOT_OPTIONS,
   type Settings,
 } from '../../settings/settings';
 import { PlayingCard } from './PlayingCard';
@@ -147,6 +148,23 @@ export function SettingsPanel({ open, onClose, settings, onChange, shoe, limitsN
           </div>
           <p className="settings-hint">
             Cut card after {cutAfter} of {totalCards} cards. The rest ({totalCards - cutAfter}) are never dealt.
+          </p>
+        </section>
+
+        <section className="settings-section">
+          <h3>Spots</h3>
+          <fieldset className="option-group">
+            <legend>Hands to play each round</legend>
+            {SPOT_OPTIONS.map((n) => (
+              <label key={n} className={`option compact ${settings.spots === n ? 'selected' : ''}`}>
+                <input type="radio" name="spots" checked={settings.spots === n} onChange={() => onChange({ spots: n })} />
+                {n}
+              </label>
+            ))}
+          </fieldset>
+          <p className="settings-hint">
+            Each spot has its own betting circle and bet; the table limits apply to each. Hands are played right to
+            left, like a real table. Applies from your next bet.
           </p>
         </section>
 

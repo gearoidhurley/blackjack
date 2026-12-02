@@ -39,7 +39,8 @@ describe('split aces: one card only (default) or play normally', () => {
   });
 
   it('played normally, ace + ten is still 21 (not blackjack) and moves on by itself', () => {
-    const game = rigged(['A', 'A'], ['9', '7'], ['K', '5'], { rules: { hitSplitAces: true } });
+    // Dealer 16 then draws the 10 and busts (a set card, so the test never depends on the shuffle).
+    const game = rigged(['A', 'A'], ['9', '7'], ['K', '5', '10'], { rules: { hitSplitAces: true } });
     game.startRound(10);
     game.split();
     expect(game.activeHandIndex).toBe(1); // the 21 needed no decision

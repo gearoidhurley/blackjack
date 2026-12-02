@@ -18,10 +18,12 @@ export function Controls({ game, play, busy = false }: Props) {
   // While cards are moving we always show the normal row, disabled. That way
   // the insurance question doesn't give away the dealer's ace before it lands.
   if (game.phase === 'insurance' && !busy) {
-    const cost = game.playerHands[0].bet / 2;
+    const cost = (game.insuranceHand?.bet ?? 0) / 2;
+    // With several spots, each is asked in turn (the hand being asked is highlighted).
+    const which = game.spotCount > 1 ? ` Insurance for spot ${game.insuranceSpot + 1} of ${game.spotCount}?` : ' Insurance?';
     return (
       <div className="controls">
-        <p className="prompt">Dealer shows an ace. Insurance?</p>
+        <p className="prompt">Dealer shows an ace.{which}</p>
         <button className="btn" disabled={busy || !game.canTakeInsurance()} onClick={() => play('insurance')}>
           Take insurance ({formatChips(cost)})
         </button>
