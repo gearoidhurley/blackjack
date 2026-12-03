@@ -1,17 +1,18 @@
 import type { Ref } from 'react';
-import { chipBreakdown, type ChipValue } from '../chips';
+import { chipBreakdown, chipLabel, type ChipValue } from '../chips';
 import { formatChips } from '../format';
 
 /**
- * A single casino chip, drawn with CSS: coloured rim with contrasting edge
- * inserts, a dashed inner ring, and the value on a light centre inlay.
- * Colours follow the standard casino scheme (see styles.css).
+ * A single casino chip, drawn with CSS: coloured rim with white edge inserts,
+ * a dashed inner ring, and the value on a light centre inlay. Each
+ * denomination has its own colour (see styles.css).
  */
 export function Chip({ value, small }: { value: number; small?: boolean }) {
+  const label = chipLabel(value);
   return (
     <span className={`chip chip-${value} ${small ? 'small' : ''}`}>
       <span className="chip-face">
-        <span className="chip-value">{value >= 1000 ? `${value / 1000}K` : value}</span>
+        <span className={`chip-value ${label.length >= 4 ? 'long' : ''}`}>{label}</span>
       </span>
     </span>
   );

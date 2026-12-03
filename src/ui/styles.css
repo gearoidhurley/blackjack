@@ -402,15 +402,24 @@ button {
 }
 
 /* ---------- Chips ---------- */
-/* Standard casino colours. Each chip sets:
-   --chip   the main colour       --stripe  the edge inserts and inner ring
-   --inlay  the centre circle     --text    the value printed on it */
-.chip-1 { --chip: #f1ede4; --stripe: #2a5db0; --inlay: #ffffff; --text: #1d3f80; }
-.chip-5 { --chip: #c62828; --stripe: #f6f1e4; --inlay: #fbf7ee; --text: #b01f1f; }
-.chip-25 { --chip: #1e8a4c; --stripe: #f6f1e4; --inlay: #fbf7ee; --text: #17703c; }
-.chip-100 { --chip: #1b1b1b; --stripe: #f6f1e4; --inlay: #fbf7ee; --text: #1b1b1b; }
-.chip-500 { --chip: #6a2c91; --stripe: #f2d34f; --inlay: #fbf7ee; --text: #5b2380; }
-.chip-1000 { --chip: #f0a020; --stripe: #1f2f6b; --inlay: #fff6e0; --text: #9a5600; }
+/* The table's chips. Each chip sets:
+   --chip   the main colour       --stripe  the edge inserts and inner ring (white)
+   --inlay  the centre circle     --text    the value printed on it
+   20 and 1,000 are both yellow, 50 and 5,000 both orange: the big chips are a
+   deeper shade and have their own stripe pattern (see below). */
+.chip { --stripe: #fbf8f0; --inlay: #fbf7ee; }
+.chip-1 { --chip: #f4f1ea; --stripe: #2a5db0; --inlay: #ffffff; --text: #1d3f80; }
+.chip-5 { --chip: #c62828; --text: #b01f1f; }
+.chip-10 { --chip: #1f4fb0; --text: #1a4296; }
+.chip-20 { --chip: #f2cb1d; --text: #806300; }
+.chip-25 { --chip: #1e8a4c; --text: #17703c; }
+.chip-50 { --chip: #f5861f; --text: #b25700; }
+.chip-100 { --chip: #1b1b1b; --text: #1b1b1b; }
+.chip-500 { --chip: #6a2c91; --text: #5b2380; }
+.chip-1000 { --chip: #b8860b; --inlay: #fff4d6; --text: #7a5600; }
+.chip-5000 { --chip: #a3401a; --inlay: #fff0e6; --text: #8a3412; }
+.chip-25000 { --chip: #0d4a2a; --text: #0d4a2a; }
+.chip-100000 { --chip: #74c6ec; --text: #1a6a92; }
 
 .chip {
   --size: clamp(46px, 12.5vw, 58px);
@@ -425,6 +434,29 @@ button {
   box-shadow:
     0 2px 4px rgba(0, 0, 0, 0.5),
     inset 0 0 0 1px rgba(0, 0, 0, 0.3);
+}
+
+/* The white 1 chip: blue inserts and a grey rim, so its edge stands out. */
+.chip-1 {
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1.5px #8a94a3;
+}
+
+/* 1,000 (gold): inserts in pairs of thin stripes, not single wide ones. */
+.chip-1000 {
+  background: repeating-conic-gradient(
+    from 15deg,
+    var(--stripe) 0deg 7deg,
+    var(--chip) 7deg 13deg,
+    var(--stripe) 13deg 20deg,
+    var(--chip) 20deg 60deg
+  );
+}
+
+/* 5,000 (burnt orange): twelve narrow inserts. */
+.chip-5000 {
+  background: repeating-conic-gradient(from 15deg, var(--stripe) 0deg 9deg, var(--chip) 9deg 30deg);
 }
 
 /* Inner part: a band of the chip colour with a dashed ring, then the inlay. */
@@ -446,6 +478,12 @@ button {
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1;
+}
+
+/* "100K": four characters, a little smaller so they stay on the inlay. */
+.chip-value.long {
+  font-size: calc(var(--size) * 0.19);
+  letter-spacing: -0.04em;
 }
 
 .chip.small {
@@ -532,8 +570,24 @@ button {
 
 .chip-rack {
   display: flex;
-  justify-content: center;
+  /* Centred when it fits; when it doesn't, it scrolls sideways from the first chip. */
+  justify-content: safe center;
   gap: clamp(6px, 2vw, 12px);
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  /* Room for the picked chip to lift without being cut off. */
+  padding: 8px 6px 4px;
+  margin-top: -8px;
+}
+
+.chip-rack::-webkit-scrollbar {
+  display: none;
+}
+
+.chip-rack .chip-button {
+  flex: 0 0 auto;
 }
 
 .chip-button {
@@ -550,8 +604,10 @@ button {
   transform: scale(0.92);
 }
 
+/* Over the table maximum or your bankroll: greyed out. */
 .chip-button:disabled {
-  opacity: 0.3;
+  opacity: 0.35;
+  filter: grayscale(1);
   cursor: not-allowed;
 }
 

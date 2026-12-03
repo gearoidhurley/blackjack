@@ -1,5 +1,5 @@
 import type { BlackjackGame } from '../../engine';
-import { rackChips, type ChipValue } from '../chips';
+import { CHIP_VALUES, type ChipValue } from '../chips';
 import { formatChips } from '../format';
 import { Chip } from './Chip';
 
@@ -53,14 +53,15 @@ export function BetPanel(props: Props) {
   const cantCover = "You can't cover that bet right now";
   return (
     <div className="bet-panel">
+      {/* Every chip; ones over the table maximum or your bankroll are greyed out. Scrolls sideways if it doesn't fit. */}
       <div className="chip-rack" role="group" aria-label="Chips">
-        {rackChips(game.rules).map((value) => (
+        {CHIP_VALUES.map((value) => (
           <button
             key={value}
             className={`chip-button ${props.pickedChip === value ? 'picked' : ''}`}
             disabled={!props.canAdd(value)}
             onClick={() => props.onAddChip(value)}
-            aria-label={props.pickedChip === undefined ? `Add ${value} chip` : `Pick ${value} chip`}
+            aria-label={props.pickedChip === undefined ? `Add ${formatChips(value)} chip` : `Pick ${formatChips(value)} chip`}
             aria-pressed={props.pickedChip === undefined ? undefined : props.pickedChip === value}
           >
             <Chip value={value} />
