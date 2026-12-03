@@ -40,7 +40,7 @@ type Props = { seats: number } & (BettingProps | PlayingProps);
 export function SeatTable(props: Props) {
   const { seats } = props;
   return (
-    <div className={`seat-table seats-${seats}`}>
+    <div className={`seat-table seats-${seats}`} style={{ '--seats': seats } as CSSProperties}>
       {Array.from({ length: seats }, (_, spot) => {
         // Position from the left (seats run right to left), used for the arc.
         const fromLeft = seats - 1 - spot;
@@ -86,7 +86,7 @@ function PlayingSeat({ spot, style, game, busy, settled, items, totalText }: Pla
 
   return (
     <div className={`seat ${hands.length === 0 ? 'sitting-out' : ''} ${seatActive ? 'active' : ''}`} style={style}>
-      <div className={`seat-hands split-${Math.min(hands.length, 3)}`}>
+      <div className={`seat-hands split-${Math.min(hands.length, 4)}`}>
         {hands.map((hand) => {
           const cards = items(hand);
           const active = isActive(hand);

@@ -230,6 +230,12 @@ button {
   display: flex;
 }
 
+/* Split hands keep room for three cards from the start: a hit or double on
+   one hand lands in space already set aside, so the other hands never shift. */
+.player-hands:not(.hands-1) .hand-cards {
+  min-width: calc(var(--card-w) * (1 + 0.45 * 2));
+}
+
 /* Chips on one line, the result badge underneath: keeps each hand narrow. */
 .hand-meta {
   display: flex;
@@ -2003,22 +2009,36 @@ dialog.buy-in::backdrop {
    seats a little higher and turned towards the dealer), right to left.
    Each seat: its cards fanned upward, then its betting circle. */
 .seat-table {
-  --card-w: calc(var(--card-base) * 0.82);
-  --circle: clamp(76px, calc(var(--card-base) * 1.25), 112px);
+  /* Every seat gets the same slot: an equal share of the width (never more
+     than --seat-max). Cards and circles are sized from the slot, so more
+     seats means smaller seats, and a seat never moves when another seat's
+     hand grows. (cqw = 1% of this table's width.) */
+  container-type: inline-size;
+  --seat-w: min(calc(100cqw / var(--seats, 2)), var(--seat-max, 300px));
+  --card-cap: calc(var(--card-base) * 0.82);
+  --circle-cap: clamp(76px, calc(var(--card-base) * 1.25), 112px);
   display: flex;
   flex-direction: row-reverse;
   justify-content: center;
   align-items: flex-end;
-  gap: clamp(10px, 4vw, 48px);
   width: 100%;
   padding-top: 8px;
 }
 
 .seat-table.seats-3 {
-  --card-w: calc(var(--card-base) * 0.74);
+  --card-cap: calc(var(--card-base) * 0.74);
+}
+
+/* The seats are sized from the table's width, so the area they sit in takes the full width. */
+.player-area:has(.seat-table) {
+  align-self: stretch;
 }
 
 .seat {
+  --card-w: min(var(--card-cap), calc(var(--seat-w) * 0.5));
+  --circle: min(var(--circle-cap), calc(var(--seat-w) * 0.66));
+  flex: 0 0 var(--seat-w);
+  width: var(--seat-w);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2036,19 +2056,22 @@ dialog.buy-in::backdrop {
   align-items: flex-end;
   justify-content: center;
   /* Room for each hand's total bubble, which hangs off its left (also on the seat's own left edge). */
-  gap: 30px;
-  padding-left: 20px;
+  gap: min(30px, calc(var(--seat-w) * 0.07));
+  padding-left: min(20px, calc(var(--seat-w) * 0.07));
   min-height: calc(var(--card-w) * 1.4 + 12px);
 }
 
-/* Split hands are drawn a little smaller. */
+/* Split hands are drawn smaller, so every hand fits in the seat's slot. */
 .seat-hands.split-2 {
-  --card-w: calc(var(--card-base) * 0.62);
+  --card-w: min(calc(var(--card-base) * 0.62), calc(var(--seat-w) * 0.25));
 }
 
 .seat-hands.split-3 {
-  --card-w: calc(var(--card-base) * 0.5);
-  gap: 26px;
+  --card-w: min(calc(var(--card-base) * 0.5), calc(var(--seat-w) * 0.155));
+}
+
+.seat-hands.split-4 {
+  --card-w: min(calc(var(--card-base) * 0.42), calc(var(--seat-w) * 0.11));
 }
 
 .seat-hand {
@@ -2081,11 +2104,14 @@ dialog.buy-in::backdrop {
   transition: opacity 0.4s;
 }
 
-/* Cards fan upward: each a little higher and to the right of the one before. */
+/* Cards fan upward: each a little higher and to the right of the one before.
+   Each hand keeps room for three cards from the start, so a hit or double
+   lands in space already set aside and nothing else on the table moves. */
 .seat-cards {
   position: relative;
   display: flex;
   align-items: flex-end;
+  min-width: calc(var(--card-w) * (1 + 0.38 * 2));
 }
 
 .seat-cards .fan + .fan {
@@ -2233,44 +2259,18 @@ dialog.buy-in::backdrop {
 
 /* Phones: all seats in one row, shrunk to fit. */
 @media (max-width: 600px) {
-  .seat-table {
-    gap: 8px;
-  }
-
   .seat-table.seats-2 {
-    --card-w: calc(var(--card-base) * 0.76);
-    --circle: 88px;
+    --card-cap: calc(var(--card-base) * 0.76);
+    --circle-cap: 88px;
   }
 
   .seat-table.seats-3 {
-    --card-w: calc(var(--card-base) * 0.6);
-    --circle: 76px;
+    --card-cap: calc(var(--card-base) * 0.6);
+    --circle-cap: 76px;
   }
 
   .seat {
     transform: translateY(calc(var(--lift, 0) * -12px)) rotate(calc(var(--side, 0) * -4deg));
-  }
-
-  .seat-hands {
-    gap: 20px;
-    padding-left: 16px;
-  }
-
-  .seat-table.seats-2 .seat-hands.split-2 {
-    --card-w: calc(var(--card-base) * 0.56);
-  }
-
-  .seat-table.seats-3 .seat-hands.split-2 {
-    --card-w: calc(var(--card-base) * 0.46);
-  }
-
-  .seat-table.seats-3 .seat-hands.split-3 {
-    --card-w: calc(var(--card-base) * 0.36);
-    gap: 18px;
-  }
-
-  .seat-table.seats-2 .seat-hands.split-3 {
-    --card-w: calc(var(--card-base) * 0.42);
   }
 
   .seat-total {
