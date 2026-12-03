@@ -35,6 +35,7 @@ import { readDevOptions } from './devOptions';
 import { clearSession, loadSession, saveSession, type SavedSession } from '../stats/session';
 import { buildSchedule, chooseTiming, EMPTY_SCHEDULE, snapshot, type Schedule } from './animation/schedule';
 import { canAddChip, chipBreakdown, rackChips, type ChipValue } from './chips';
+import { shownBankroll, upOrDown } from './bankrollView';
 
 /**
  * A new game whose shoe uses your saved deck and penetration settings.
@@ -217,7 +218,8 @@ export function useGame(settings: Settings) {
 
   // Bets leave the bankroll straight away; winnings only show once the cards finish.
   // While you build a bet, each chip comes off the number as it leaves your stack.
-  const displayBankroll = (busy ? Math.min(bankrollBefore, game.bankroll) : game.bankroll) - chips.awayFromStack;
+  const bankrollState = { bankroll: game.bankroll, bankrollBefore, busy, awayFromStack: chips.awayFromStack };
+  const displayBankroll = shownBankroll(bankrollState);
 
   // ----- Trainer: what you did this hand, reviewed once it's over -----
   const decisions = useRef<Decision[]>([]);
@@ -517,6 +519,8 @@ export function useGame(settings: Settings) {
     holeFaceDown,
     holeCounted,
     displayBankroll,
+    /** Up (+) or down (-) for the session: always the bankroll shown minus everything bought in. */
+    upDown: upOrDown(bankrollState, game.totalBoughtIn),
   };
 }
 

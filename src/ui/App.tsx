@@ -81,10 +81,9 @@ export function App() {
   /** Hands to fit on the table (single-spot layout): sets how small the cards are drawn. */
   const handsShown = g.showSpot ? 1 : game.playerHands.length;
   const betweenHands = g.betting && !busy;
-  // Up or down for the session. During a hand (and while its cards are still
-  // landing) it stays at where you stood before the hand: a bet on the table
-  // isn't a loss yet, and the result shouldn't run ahead of the cards.
-  const sessionResult = (betweenHands ? game.bankroll : game.bankrollBeforeRound) - game.totalBoughtIn;
+  // Up or down for the session: the bankroll shown minus everything bought in.
+  // It counts alongside the bankroll, so the two always move together.
+  const sessionResult = useAnimatedNumber(g.upDown, countMs);
 
   const countProps = {
     show: settings.showCount,
@@ -288,7 +287,7 @@ export function App() {
             <dt>Bought in</dt>
             <dd>{formatChips(game.totalBoughtIn)}</dd>
             <dt>Bankroll</dt>
-            <dd>{formatChips(g.displayBankroll)}</dd>
+            <dd>{formatChips(shownBankroll)}</dd>
             <dt>Result</dt>
             <dd>
               <SessionResult result={sessionResult} boughtIn={game.totalBoughtIn} />
