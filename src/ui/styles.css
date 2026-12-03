@@ -1573,6 +1573,29 @@ dialog.buy-in::backdrop {
   min-height: 44px;
 }
 
+/* "No limit" for the maximum: its own line under the boxes. */
+.limits-form .no-limit {
+  order: 1;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 14px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.limits-form .no-limit input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--gold);
+}
+
+.limit-field input:disabled {
+  opacity: 0.5;
+}
+
 .limits-error {
   margin: 0 0 12px;
   font-size: 13px;

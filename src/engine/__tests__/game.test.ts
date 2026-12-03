@@ -362,9 +362,19 @@ describe('table limits', () => {
     expect(game.betError(10)).toBe('Minimum bet is 50');
   });
 
+  it('the maximum can be No limit (Infinity): any bet your bankroll covers', () => {
+    const game = new BlackjackGame({ bankroll: 10_000_000 });
+    game.setTableLimits({ minBet: 10, maxBet: Infinity });
+    expect(game.rules.maxBet).toBe(Infinity);
+    expect(game.betError(5_000_000)).toBeNull();
+    expect(game.betsError([1_000_000, 2_000_000, 3_000_000])).toBeNull();
+    expect(game.betError(20_000_000)).toBe('Not enough chips');
+  });
+
   it('refuses impossible limits', () => {
     const game = new BlackjackGame();
     expect(() => game.setTableLimits({ minBet: 100, maxBet: 100 })).toThrow();
+    expect(() => game.setTableLimits({ minBet: 100, maxBet: NaN })).toThrow();
     expect(() => game.setTableLimits({ minBet: 0, maxBet: 100 })).toThrow();
     expect(() => game.setTableLimits({ minBet: 2.5, maxBet: 100 })).toThrow();
     expect(game.rules.minBet).toBe(10);

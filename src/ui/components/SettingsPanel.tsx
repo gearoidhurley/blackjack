@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { parseTableLimits, type TableLimits } from '../../settings/tableLimits';
+import { NO_LIMIT, parseTableLimits, type TableLimits } from '../../settings/tableLimits';
 import { parseBetUnit, SPREAD_OPTIONS } from '../../settings/trainerSettings';
 import { formatChips } from '../format';
 import { cutCardIndexFor, type Card, type Shoe } from '../../engine';
@@ -266,14 +266,16 @@ interface LimitsProps {
 /** Editable table minimum and maximum. Checked on Save; applies from the next hand. */
 function TableLimitsSection({ saved, limitsNow, limitsPending, onSave }: LimitsProps) {
   const [minText, setMinText] = useState(String(saved.minBet));
-  const [maxText, setMaxText] = useState(String(saved.maxBet));
+  // With No limit ticked the box is greyed out; it keeps the last number in case you untick it.
+  const [noLimit, setNoLimit] = useState(saved.maxBet === NO_LIMIT);
+  const [maxText, setMaxText] = useState(saved.maxBet === NO_LIMIT ? '' : String(saved.maxBet));
   const [error, setError] = useState<{ field: 'min' | 'max'; text: string } | null>(null);
   const [justSaved, setJustSaved] = useState(false);
   const messageId = useId();
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const result = parseTableLimits(minText, maxText);
+    const result = parseTableLimits(minText, noLimit ? null : maxText);
     if (!result.ok) {
       setError({ field: result.field, text: result.error });
       setJustSaved(false);
@@ -281,7 +283,7 @@ function TableLimitsSection({ saved, limitsNow, limitsPending, onSave }: LimitsP
     }
     setError(null);
     setMinText(String(result.minBet));
-    setMaxText(String(result.maxBet));
+    if (result.maxBet !== NO_LIMIT) setMaxText(String(result.maxBet));
     onSave({ minBet: result.minBet, maxBet: result.maxBet });
     setJustSaved(true);
   };
@@ -317,7 +319,9 @@ function TableLimitsSection({ saved, limitsNow, limitsPending, onSave }: LimitsP
             type="text"
             inputMode="numeric"
             autoComplete="off"
-            value={maxText}
+            value={noLimit ? '' : maxText}
+            placeholder={noLimit ? 'No limit' : ''}
+            disabled={noLimit}
             onChange={(e) => {
               setMaxText(e.target.value);
               edited();
@@ -327,6 +331,17 @@ function TableLimitsSection({ saved, limitsNow, limitsPending, onSave }: LimitsP
             className={error?.field === 'max' ? 'invalid' : ''}
           />
         </label>
+        <label className="no-limit">
+          <input
+            type="checkbox"
+            checked={noLimit}
+            onChange={(e) => {
+              setNoLimit(e.target.checked);
+              edited();
+            }}
+          />
+          No limit
+        </label>
         <button type="submit" className="btn">
           Save limits
         </button>
@@ -335,13 +350,18 @@ function TableLimitsSection({ saved, limitsNow, limitsPending, onSave }: LimitsP
         {error
           ? error.text
           : limitsPending
-            ? `New limits ${formatChips(limitsPending.minBet)}–${formatChips(limitsPending.maxBet)} apply after this hand. ` +
-              `This hand stays at ${formatChips(limitsNow.minBet)}–${formatChips(limitsNow.maxBet)}.`
-            : `${justSaved ? 'Saved. ' : ''}In force now: ${formatChips(limitsNow.minBet)}–${formatChips(limitsNow.maxBet)}. ` +
+            ? `New limits ${describeLimits(limitsPending)} apply after this hand. ` +
+              `This hand stays at ${describeLimits(limitsNow)}.`
+            : `${justSaved ? 'Saved. ' : ''}In force now: ${describeLimits(limitsNow)}. ` +
               'Changes apply from the next hand, never mid-hand.'}
       </p>
     </section>
   );
+}
+
+/** "10–500", or "10 minimum, no maximum". */
+function describeLimits({ minBet, maxBet }: TableLimits): string {
+  return maxBet === NO_LIMIT ? `${formatChips(minBet)} minimum, no maximum` : `${formatChips(minBet)}–${formatChips(maxBet)}`;
 }
 
 interface TrainerProps {

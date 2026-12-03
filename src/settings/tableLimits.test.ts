@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { isValidTableLimits, parseTableLimits } from './tableLimits';
+import { formatLimit, isValidTableLimits, parseTableLimits } from './tableLimits';
 
-const error = (min: string, max: string) => {
+const error = (min: string, max: string | null) => {
   const r = parseTableLimits(min, max);
   return r.ok ? null : `${r.field}: ${r.error}`;
 };
@@ -32,6 +32,14 @@ describe('table limit validation', () => {
 
   it('keeps the maximum within 100,000', () => {
     expect(error('10', '250000')).toMatch(/^max: .*at most 100,000/);
+  });
+
+  it('the maximum can be No limit', () => {
+    expect(parseTableLimits('25', null)).toEqual({ ok: true, minBet: 25, maxBet: Infinity });
+    expect(error('', null)).toBe('min: Enter a minimum bet.');
+    expect(isValidTableLimits(10, Infinity)).toBe(true);
+    expect(formatLimit(Infinity)).toBe('No limit');
+    expect(formatLimit(5000)).toBe('5,000');
   });
 
   it('checks saved values too', () => {

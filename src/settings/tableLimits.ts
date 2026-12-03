@@ -4,9 +4,18 @@ import { formatNumber as fmt, parseWholeNumber } from '../numberInput';
 export const LIMIT_FLOOR = 1;
 export const LIMIT_CEILING = 100_000;
 
+/** A table maximum of "No limit". (Saved as null, since a saved file can't hold Infinity.) */
+export const NO_LIMIT = Infinity;
+
 export interface TableLimits {
   minBet: number;
+  /** NO_LIMIT (Infinity) = no table maximum. */
   maxBet: number;
+}
+
+/** "500", or "No limit". */
+export function formatLimit(maxBet: number): string {
+  return maxBet === NO_LIMIT ? 'No limit' : fmt(maxBet);
 }
 
 export type TableLimitsResult =
@@ -29,10 +38,14 @@ function readLimit(text: string, label: 'minimum' | 'maximum'): { ok: true; valu
   return { ok: true, value: parsed.value };
 }
 
-/** Check typed table limits: whole numbers, at least 1, and the maximum above the minimum. */
-export function parseTableLimits(minText: string, maxText: string): TableLimitsResult {
+/**
+ * Check typed table limits: whole numbers, at least 1, and the maximum above
+ * the minimum. A maximum of null means "No limit".
+ */
+export function parseTableLimits(minText: string, maxText: string | null): TableLimitsResult {
   const min = readLimit(minText, 'minimum');
   if (!min.ok) return { ok: false, error: min.error, field: 'min' };
+  if (maxText === null) return { ok: true, minBet: min.value, maxBet: NO_LIMIT };
   const max = readLimit(maxText, 'maximum');
   if (!max.ok) return { ok: false, error: max.error, field: 'max' };
   if (max.value <= min.value) {
@@ -50,6 +63,6 @@ export function isValidTableLimits(minBet: unknown, maxBet: unknown): minBet is 
   return (
     typeof minBet === 'number' &&
     typeof maxBet === 'number' &&
-    parseTableLimits(String(minBet), String(maxBet)).ok
+    parseTableLimits(String(minBet), maxBet === NO_LIMIT ? null : String(maxBet)).ok
   );
 }

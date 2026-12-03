@@ -154,7 +154,10 @@ export class BlackjackGame {
   setTableLimits(limits: { minBet: number; maxBet: number }): void {
     const { minBet, maxBet } = limits;
     if (!Number.isInteger(minBet) || minBet < 1) throw new Error('Minimum bet must be a whole number of at least 1');
-    if (!Number.isInteger(maxBet) || maxBet <= minBet) throw new Error('Maximum bet must be greater than the minimum');
+    // Infinity = no table maximum.
+    if ((!Number.isInteger(maxBet) && maxBet !== Infinity) || maxBet <= minBet) {
+      throw new Error('Maximum bet must be greater than the minimum');
+    }
     if (this.canBuyIn()) {
       this.currentRules = { ...this.currentRules, minBet, maxBet };
       this.nextTableLimits = null;

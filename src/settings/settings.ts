@@ -1,7 +1,7 @@
 // Player settings: card design, shoe setup, the counting panel, the trainer, animation speed and table limits.
 // Saved in the browser so they survive a refresh.
 import { browserStorage, readJsonObject, writeJson, type ReadStorage, type WriteStorage } from '../storage';
-import { isValidTableLimits } from './tableLimits';
+import { isValidTableLimits, NO_LIMIT } from './tableLimits';
 import { isValidBetUnit, SPREAD_OPTIONS } from './trainerSettings';
 
 export const DECK_OPTIONS = [1, 2, 4, 6, 8] as const;
@@ -39,7 +39,7 @@ export interface Settings {
   hitSplitAces: boolean;
   /** Split aces may be split again if another ace arrives. */
   resplitAces: boolean;
-  /** Table limits (per spot); changes apply from the next hand. */
+  /** Table limits (per spot); changes apply from the next hand. maxBet Infinity = no limit. */
   minBet: number;
   maxBet: number;
   /** Betting spots played each round, 1 to 3. */
@@ -98,12 +98,14 @@ export function loadSettings(storage: ReadStorage | undefined = browserStorage()
     resplitAces: pick(typeof data.resplitAces === 'boolean', data.resplitAces, d.resplitAces),
     spots: pick((SPOT_OPTIONS as readonly unknown[]).includes(data.spots), data.spots, d.spots),
     // The two limits only make sense together, so they're checked as a pair.
-    ...(isValidTableLimits(data.minBet, data.maxBet)
-      ? { minBet: data.minBet, maxBet: data.maxBet as number }
+    // A maximum saved as null is "No limit".
+    ...(isValidTableLimits(data.minBet, data.maxBet === null ? NO_LIMIT : data.maxBet)
+      ? { minBet: data.minBet, maxBet: data.maxBet === null ? NO_LIMIT : (data.maxBet as number) }
       : { minBet: d.minBet, maxBet: d.maxBet }),
   };
 }
 
 export function saveSettings(settings: Settings, storage: WriteStorage | undefined = browserStorage()): void {
-  writeJson(SETTINGS_KEY, settings, storage);
+  // A file can't hold Infinity: "No limit" is saved as null.
+  writeJson(SETTINGS_KEY, { ...settings, maxBet: settings.maxBet === NO_LIMIT ? null : settings.maxBet }, storage);
 }

@@ -21,6 +21,7 @@ import { TrainerReview } from './components/TrainerReview';
 import { TrainerScoreView } from './components/TrainerScoreView';
 import { countForDisplay } from './countView';
 import { useSettings } from '../settings/useSettings';
+import { formatLimit } from '../settings/tableLimits';
 
 export function App() {
   const { settings, update: updateSettings } = useSettings();
@@ -262,7 +263,7 @@ export function App() {
           <CountPanel variant="inline" {...countProps} />
           <div className="shoe-info">
             {(game.reshuffledThisRound || game.shuffledSinceLastRound) && <span className="reshuffle">New shoe · </span>}
-            {g.betting && !busy && `Min ${formatChips(game.rules.minBet)} · Max ${formatChips(game.rules.maxBet)} · `}
+            {g.betting && !busy && `Min ${formatChips(game.rules.minBet)} · Max ${formatLimit(game.rules.maxBet)} · `}
             {game.shoe.cardsRemaining} cards left in the shoe
           </div>
         </div>

@@ -22,6 +22,13 @@ describe('settings', () => {
     expect(loadSettings(storage)).toEqual(mine);
   });
 
+  it('a No limit table maximum is saved as null and comes back as no limit', () => {
+    const storage = fakeStorage();
+    saveSettings({ ...DEFAULT_SETTINGS, maxBet: Infinity }, storage);
+    expect(JSON.parse(storage.getItem(SETTINGS_KEY)!).maxBet).toBeNull();
+    expect(loadSettings(storage).maxBet).toBe(Infinity);
+  });
+
   it('replaces only the bad fields with defaults', () => {
     const storage = fakeStorage({
       [SETTINGS_KEY]: JSON.stringify({ numDecks: 3, penetration: 0.8, cardFace: 'neon', cardBack: 'green', showCount: 'yes', fastAnimations: 1, trainer: 'on', betUnit: 2.5, betSpread: 7, hitSplitAces: 'yes', resplitAces: 0, minBet: 50, maxBet: 20, spots: 4 }),
