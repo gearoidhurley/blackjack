@@ -2447,3 +2447,149 @@ dialog.buy-in::backdrop {
     display: none;
   }
 }
+
+/* ---------- Hand history ---------- */
+.history-summary {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.history-item {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(226, 194, 107, 0.25);
+  background: rgba(0, 0, 0, 0.22);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.history-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.history-round {
+  font-weight: 700;
+}
+
+.history-time,
+.history-muted {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.history-net {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.history-net.good,
+.history-decision.correct .history-verdict {
+  color: var(--good);
+}
+
+.history-net.bad,
+.history-decision.mistake .history-verdict {
+  color: var(--bad);
+}
+
+.history-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 10px;
+  margin: 0 0 4px;
+}
+
+.history-facts dt {
+  color: var(--muted);
+}
+
+.history-facts dd {
+  margin: 0;
+}
+
+.history-hands,
+.history-decisions {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.history-hand-name {
+  color: var(--muted);
+}
+
+.history-cards {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.history-card {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: #fbf7ee;
+  color: #1b1b1b;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.history-card.red {
+  color: #c62828;
+}
+
+.history-outcome {
+  font-weight: 700;
+}
+
+.history-outcome.outcome-win,
+.history-outcome.outcome-blackjack {
+  color: var(--good);
+}
+
+.history-outcome.outcome-lose,
+.history-outcome.outcome-bust {
+  color: var(--bad);
+}
+
+.history-decisions {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.history-decision {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.history-decision.mistake {
+  font-weight: 500;
+}
+
+.history-verdict {
+  flex: 0 0 auto;
+  width: 1em;
+  font-weight: 800;
+}
+
+.history-no-decisions {
+  margin: 6px 0 0;
+}

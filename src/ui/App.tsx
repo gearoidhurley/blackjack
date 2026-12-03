@@ -13,6 +13,7 @@ import { describeTotal, formatChips } from './format';
 import { useGame } from './useGame';
 import { speedOf } from './animation/schedule';
 import { SettingsPanel } from './components/SettingsPanel';
+import { HistoryPanel } from './components/HistoryPanel';
 import { BuyInDialog } from './components/BuyInDialog';
 import { ShortOfChipsDialog } from './components/ShortOfChipsDialog';
 import { SeatTable } from './components/SeatTable';
@@ -27,6 +28,7 @@ export function App() {
   const { settings, update: updateSettings } = useSettings();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [buyInOpen, setBuyInOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const g = useGame(settings);
 
   // Traditional faces are pictures: start loading all 52 as soon as the style
@@ -129,6 +131,13 @@ export function App() {
             aria-label="Buy in more chips"
           >
             + Buy in
+          </button>
+          <button className="icon-button" onClick={() => setHistoryOpen(true)} aria-label="History" title="Hand history">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M12 7v5l3 2" />
+            </svg>
           </button>
           <button className="icon-button" onClick={() => setSettingsOpen(true)} aria-label="Settings" title="Settings">
             ⚙
@@ -303,11 +312,13 @@ export function App() {
           </button>
           <p className="settings-hint">
             {betweenHands
-              ? 'Clears your bankroll and trainer score and asks for a new buy-in. Your settings are kept.'
+              ? 'Clears your bankroll, trainer score and hand history and asks for a new buy-in. Your settings are kept.'
               : 'Available once this hand is over.'}
           </p>
         </section>
       </SettingsPanel>
+
+      <HistoryPanel open={historyOpen} onClose={() => setHistoryOpen(false)} history={g.history} />
 
       {/* Double or split you can't cover: buy in on the spot, double for less, or cancel. */}
       <ShortOfChipsDialog

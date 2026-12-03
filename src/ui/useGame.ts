@@ -33,6 +33,7 @@ import { clearTrainerScore, loadTrainerScore, saveTrainerScore } from '../stats/
 import type { Settings } from '../settings/settings';
 import { readDevOptions } from './devOptions';
 import { clearSession, loadSession, saveSession, type SavedSession } from '../stats/session';
+import { addToHistory, clearHistory, historyEntry, loadHistory, saveHistory } from '../stats/history';
 import { buildSchedule, chooseTiming, EMPTY_SCHEDULE, snapshot, type Schedule } from './animation/schedule';
 import { canAddChip, chipBreakdown, rackChips, type ChipValue } from './chips';
 import { shownBankroll, upOrDown } from './bankrollView';
@@ -65,6 +66,8 @@ const REDUCE_MOTION: boolean =
 
 /** The page's clock in milliseconds (only ever read inside click handlers and timers). */
 const clockNow = () => performance.now();
+/** Today's date and time in ms (for the hand history; read only after a round ends). */
+const wallClock = () => Date.now();
 
 /** How long the "Shuffling" message stays up. */
 const SHUFFLE_MESSAGE_MS = 1600;
@@ -223,6 +226,11 @@ export function useGame(settings: Settings) {
 
   // ----- Trainer: what you did this hand, reviewed once it's over -----
   const decisions = useRef<Decision[]>([]);
+  /** For the hand history: the ID of the hand each decision was made on (same order as decisions). */
+  const decisionHands = useRef<number[]>([]);
+  /** The true count when this round's bet was placed (always tracked, for the history). */
+  const roundTrueCount = useRef(0);
+  const [history, setHistory] = useState(() => loadHistory());
   /**
    * Your bet (all spots together), the true count when it was placed (null =
    * count off) and the limits then: the table limits times the number of
@@ -258,14 +266,28 @@ export function useGame(settings: Settings) {
     if (busy) return; // ignore clicks while cards are moving
     const before = snapshot(game);
     setBankrollBefore(game.bankroll);
+    const wasOver = game.phase === 'roundOver';
     action(game);
-    if (game.phase === 'roundOver' && settings.trainer) reviewFinishedHand();
+    if (game.phase === 'roundOver' && !wasOver) {
+      if (settings.trainer) reviewFinishedHand();
+      recordHistory();
+    }
     save();
     const next = buildSchedule(before, snapshot(game), timing);
     setSchedule(next);
     startClock(next.totalMs);
     redraw();
   };
+
+  /** Add the round that just finished to the hand history (last 50, saved). */
+  function recordHistory() {
+    const entry = historyEntry(game, decisions.current, decisionHands.current, roundTrueCount.current, wallClock());
+    setHistory((prev) => {
+      const next = addToHistory(prev, entry);
+      saveHistory(next);
+      return next;
+    });
+  }
 
   function save(lastSpotChips = lastChips) {
     const all = lastSpotChips.flat();
@@ -366,6 +388,8 @@ export function useGame(settings: Settings) {
       maxBet: game.rules.maxBet * Math.max(1, bets.filter((b) => b > 0).length),
     };
     decisions.current = [];
+    decisionHands.current = [];
+    roundTrueCount.current = game.trueCount;
     setReview(null);
     const betChips = spotIndexes.map((i) => placed.filter((m) => m.spot === i).map((m) => m.value));
     act((g) => g.startRound(bets));
@@ -392,6 +416,8 @@ export function useGame(settings: Settings) {
     setBetStarted(false);
     setReview(null);
     resetTrainerScore();
+    setHistory([]);
+    clearHistory();
   };
 
   // ----- Short of chips to double or split: the popup -----
@@ -414,6 +440,7 @@ export function useGame(settings: Settings) {
       if (game.phase !== 'insurance') return;
       const cards = [...game.insuranceHand!.cards];
       decisions.current.push({ cards, dealerUp, action, canDouble: false, canSplit: false, ...count });
+      decisionHands.current.push(game.insuranceHand!.id);
       act((g) => g.resolveInsurance(action === 'insurance'));
       return;
     }
@@ -437,6 +464,7 @@ export function useGame(settings: Settings) {
       canSplit: game.splitAllowedByRules(),
       ...count,
     });
+    decisionHands.current.push(hand.id);
     setShortOf(null);
     act((g) => {
       if (action === 'hit') g.hit();
@@ -510,6 +538,8 @@ export function useGame(settings: Settings) {
     dismissReview: () => setReview(null),
     trainerScore,
     resetTrainerScore,
+    /** The last 50 rounds, newest first. */
+    history,
     buyIn,
     needsBuyIn,
     newSession,
