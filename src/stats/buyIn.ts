@@ -1,17 +1,21 @@
 // Checking what the player types as a buy-in amount.
 import { formatNumber as fmt, parseWholeNumber } from '../numberInput';
 
-/** Default minimum: the default table minimum. The screen passes the current table minimum. */
-export const BUY_IN_MIN = 10;
-export const BUY_IN_MAX = 100_000;
+/**
+ * There's no maximum buy-in: any positive whole number of chips. The only
+ * ceiling is the largest whole number a computer can count exactly
+ * (about 9 quadrillion), so a chip is never lost to rounding.
+ */
+export const BUY_IN_CEILING = Number.MAX_SAFE_INTEGER;
 
 export type BuyInResult = { ok: true; amount: number } | { ok: false; error: string };
 
 /**
  * Turn typed text into a buy-in amount, or a clear error.
- * Whole numbers only; thousands commas ("1,000") are fine.
+ * Whole numbers only; thousands commas ("1,000") are fine. `min` is only
+ * raised mid-hand, where you must buy at least what the double or split needs.
  */
-export function parseBuyIn(text: string, min = BUY_IN_MIN, max = BUY_IN_MAX): BuyInResult {
+export function parseBuyIn(text: string, min = 1): BuyInResult {
   const parsed = parseWholeNumber(text);
   if (!parsed.ok) {
     const error = {
@@ -24,7 +28,7 @@ export function parseBuyIn(text: string, min = BUY_IN_MIN, max = BUY_IN_MAX): Bu
   }
   const amount = parsed.value;
   if (amount === 0) return { ok: false, error: 'The amount must be more than zero.' };
-  if (amount < min) return { ok: false, error: `The minimum buy-in is ${fmt(min)}.` };
-  if (amount > max) return { ok: false, error: `The maximum buy-in is ${fmt(max)}.` };
+  if (amount > BUY_IN_CEILING) return { ok: false, error: 'That number is too large to count exactly.' };
+  if (amount < min) return { ok: false, error: `You need at least ${fmt(min)}.` };
   return { ok: true, amount };
 }

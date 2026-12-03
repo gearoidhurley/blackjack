@@ -325,7 +325,6 @@ export function App() {
         onBuyIn={g.buyIn}
         onClose={() => setBuyInOpen(false)}
         bankroll={game.bankroll}
-        minimum={game.rules.minBet}
       />
     </div>
     </CardFaceContext.Provider>

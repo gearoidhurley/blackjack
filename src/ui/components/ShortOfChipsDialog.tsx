@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { BUY_IN_MAX, parseBuyIn } from '../../stats/buyIn';
+import { parseBuyIn } from '../../stats/buyIn';
 import { formatChips } from '../format';
 
 interface Props {
@@ -74,7 +74,7 @@ export function ShortOfChipsDialog({ action, shortBy, bankroll, onBuyIn, onDoubl
           autoFocus
         />
         <p id={errorId} className={error ? 'buy-in-error' : 'buy-in-hint'} role={error ? 'alert' : undefined}>
-          {error ?? `Whole numbers from ${formatChips(minimum)} to ${formatChips(BUY_IN_MAX)}. Added to your total bought in.`}
+          {error ?? `Any whole number from ${formatChips(minimum)} up, no limit. Added to your total bought in.`}
         </p>
 
         <div className="controls">
