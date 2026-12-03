@@ -252,7 +252,8 @@ export function App() {
             game={game}
             bet={bet}
             ready={g.readyToDeal}
-            canAdd={g.canAdd}
+            chips={g.trayChips}
+            needsBuyIn={g.trayBuyIn}
             moving={g.chips.moving}
             showRebetMenu={g.showRebetMenu}
             lastBet={g.lastBet}

@@ -35,7 +35,7 @@ import { readDevOptions } from './devOptions';
 import { clearSession, loadSession, saveSession, type SavedSession } from '../stats/session';
 import { addToHistory, clearHistory, historyEntry, loadHistory, saveHistory } from '../stats/history';
 import { buildSchedule, chooseTiming, EMPTY_SCHEDULE, snapshot, type Schedule } from './animation/schedule';
-import { canAddChip, chipBreakdown, rackChips, type ChipValue } from './chips';
+import { canAddChip, chipBreakdown, trayChips, trayNeedsBuyIn, type ChipValue } from './chips';
 import { shownBankroll, upOrDown } from './bankrollView';
 
 /**
@@ -193,11 +193,6 @@ export function useGame(settings: Settings) {
    * isn't over the table minimum (e.g. the 10-minimum table starts on 5).
    */
   const [pickedChip, setPickedChip] = useState<ChipValue | null>(null);
-  const rack = rackChips(game.rules);
-  const selectedChip: ChipValue =
-    pickedChip !== null && rack.includes(pickedChip)
-      ? pickedChip
-      : ([...rack].reverse().find((v) => v <= game.rules.minBet) ?? rack[0]);
   const spotIndexes = Array.from({ length: spotCount }, (_, i) => i);
   // Where every chip is right now, circle by circle.
   const spotPictures = spotIndexes.map((i) =>
@@ -218,6 +213,17 @@ export function useGame(settings: Settings) {
   const bets = spotIndexes.map((i) => sumChips(placed.filter((m) => m.spot === i).map((m) => m.value)));
   /** All spots together. */
   const bet = sumChips(bets);
+
+  // ----- The chip tray: only chips you can put down right now -----
+  // (The tray is only on screen between hands, so it never changes mid-hand.)
+  const tray = trayChips(game.bankroll, bets, game.rules);
+  /** Too few chips for even the smallest chip or the table minimum: the tray offers Buy in instead. */
+  const trayBuyIn = trayNeedsBuyIn(game.bankroll, bets, game.rules);
+  // The picked chip, if it's still in the tray; otherwise the biggest one not over the table minimum.
+  const selectedChip: ChipValue =
+    pickedChip !== null && tray.includes(pickedChip)
+      ? pickedChip
+      : ([...tray].reverse().find((v) => v <= game.rules.minBet) ?? tray[0] ?? 1);
 
   // Bets leave the bankroll straight away; winnings only show once the cards finish.
   // While you build a bet, each chip comes off the number as it leaves your stack.
@@ -506,8 +512,10 @@ export function useGame(settings: Settings) {
     betProblem,
     /** At least one circle has a bet, all bets are within the limits, and the chips have landed. */
     readyToDeal: bet > 0 && betProblem === null && !chips.moving,
-    /** Can this chip go anywhere (a single spot: on the circle)? Greys out chips in the tray. */
-    canAdd: (value: ChipValue) => spotIndexes.some((spot) => canAdd(value, spot)),
+    /** The chips in the tray: only ones you can put down right now. */
+    trayChips: tray,
+    /** Show Buy in in the tray instead of chips. */
+    trayBuyIn,
     betting,
     busy,
     addChip,

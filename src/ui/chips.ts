@@ -10,9 +10,27 @@ export function chipLabel(value: number): string {
   return value >= 1000 ? `${value / 1000}K` : String(value);
 }
 
-/** Chips within the table maximum (the tray shows every chip, greying out the rest). */
-export function rackChips(rules: Pick<Rules, 'maxBet'>): ChipValue[] {
-  return CHIP_VALUES.filter((value) => value <= rules.maxBet);
+/**
+ * The chips shown in the tray: only ones you could put down right now, on at
+ * least one circle. A chip is left out if it's over the table maximum (with
+ * what's already on that circle) or more than you have left in your stack.
+ * `bets` is what's on each circle so far (one entry with a single spot).
+ */
+export function trayChips(bankroll: number, bets: readonly number[], rules: Pick<Rules, 'maxBet'>): ChipValue[] {
+  const total = bets.reduce((a, b) => a + b, 0);
+  const circles = bets.length > 0 ? bets : [0];
+  return CHIP_VALUES.filter((value) =>
+    circles.some((onSpot) => canAddChip(onSpot, value, bankroll - (total - onSpot), rules)),
+  );
+}
+
+/**
+ * Show a Buy in button in the tray instead of chips: you can't put down even
+ * the smallest chip, or your bankroll is below the table minimum.
+ */
+export function trayNeedsBuyIn(bankroll: number, bets: readonly number[], rules: Pick<Rules, 'minBet'>): boolean {
+  const left = bankroll - bets.reduce((a, b) => a + b, 0);
+  return bankroll < rules.minBet || left < CHIP_VALUES[0];
 }
 
 /** The most you can bet right now: the table max, or your whole-chip bankroll if that's lower. */

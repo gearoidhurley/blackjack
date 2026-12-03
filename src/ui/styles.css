@@ -572,7 +572,6 @@ button {
   display: flex;
   /* Centred when it fits; when it doesn't, it scrolls sideways from the first chip. */
   justify-content: safe center;
-  gap: clamp(6px, 2vw, 12px);
   max-width: 100%;
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -590,6 +589,40 @@ button {
   flex: 0 0 auto;
 }
 
+/* Each chip sits in a slot. A chip you can't use has its slot folded shut:
+   the slot narrows to nothing while the chip shrinks and fades, so the chips
+   either side slide together smoothly. Unfolding brings it back. */
+.chip-slot {
+  --gap: clamp(6px, 2vw, 12px);
+  display: flex;
+  justify-content: center;
+  flex: 0 0 auto;
+  max-width: 72px;
+  padding: 0 calc(var(--gap) / 2);
+  /* Clip sideways only, so the picked chip can still lift up. */
+  overflow-x: clip;
+  transition:
+    max-width calc(320ms * var(--speed, 1)) ease,
+    padding calc(320ms * var(--speed, 1)) ease;
+}
+
+.chip-slot .chip-button {
+  transition:
+    transform calc(320ms * var(--speed, 1)) ease,
+    opacity calc(240ms * var(--speed, 1)) ease,
+    filter 0.12s;
+}
+
+.chip-slot.gone {
+  max-width: 0;
+  padding: 0;
+}
+
+.chip-slot.gone .chip-button {
+  opacity: 0;
+  transform: scale(0.3);
+}
+
 .chip-button {
   padding: 0;
   border: none;
@@ -604,11 +637,9 @@ button {
   transform: scale(0.92);
 }
 
-/* Over the table maximum or your bankroll: greyed out. */
+/* A chip you can't use isn't greyed out: it's hidden (see .chip-slot.gone). */
 .chip-button:disabled {
-  opacity: 0.35;
-  filter: grayscale(1);
-  cursor: not-allowed;
+  cursor: default;
 }
 
 .controls {
@@ -2592,4 +2623,20 @@ dialog.buy-in::backdrop {
 
 .history-no-decisions {
   margin: 6px 0 0;
+}
+
+/* Not enough chips to bet: Buy in sits where the chips would be. */
+.chip-rack-buy-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  min-height: 58px;
+}
+
+.chip-rack-buy-in .prompt {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
 }
