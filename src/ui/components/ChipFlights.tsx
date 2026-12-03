@@ -22,8 +22,10 @@ function centre(el: Element | null): Point | null {
 function pileSpot(pile: Element | null, index: number): Point | null {
   if (!pile) return null;
   const r = pile.getBoundingClientRect();
+  // On small seats the pile is drawn smaller: measure how much.
+  const scale = r.width > 0 ? r.width / CHIP : 1;
   const level = Math.min(index, PILE_MAX - 1); // a full pile stops growing
-  return { x: r.left + r.width / 2, y: r.bottom - CHIP / 2 - level * PILE_STEP };
+  return { x: r.left + r.width / 2, y: r.bottom - ((CHIP / 2 + level * PILE_STEP) * scale) };
 }
 
 interface Props {

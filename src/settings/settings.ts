@@ -7,8 +7,8 @@ import { isValidBetUnit, SPREAD_OPTIONS } from './trainerSettings';
 export const DECK_OPTIONS = [1, 2, 4, 6, 8] as const;
 export type DeckCount = (typeof DECK_OPTIONS)[number];
 
-/** How many betting spots you can play at once. */
-export const SPOT_OPTIONS = [1, 2, 3] as const;
+/** How many betting spots you can play at once: up to seven, like a real table. */
+export const SPOT_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
 export type SpotCount = (typeof SPOT_OPTIONS)[number];
 
 export const PENETRATION_MIN = 0.5;
@@ -42,7 +42,7 @@ export interface Settings {
   /** Table limits (per spot); changes apply from the next hand. maxBet Infinity = no limit. */
   minBet: number;
   maxBet: number;
-  /** Betting spots played each round, 1 to 3. */
+  /** Betting spots played each round, 1 to 7. */
   spots: SpotCount;
 }
 

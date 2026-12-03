@@ -17,7 +17,7 @@ describe('settings', () => {
 
   it('round-trips through storage (survives a refresh)', () => {
     const storage = fakeStorage();
-    const mine = { numDecks: 2, penetration: 0.6, cardFace: 'traditional', showCount: true, fastAnimations: true, trainer: true, betUnit: 25, betSpread: 12, hitSplitAces: true, resplitAces: true, minBet: 25, maxBet: 1000, spots: 3 } as const;
+    const mine = { numDecks: 2, penetration: 0.6, cardFace: 'traditional', showCount: true, fastAnimations: true, trainer: true, betUnit: 25, betSpread: 12, hitSplitAces: true, resplitAces: true, minBet: 25, maxBet: 1000, spots: 7 } as const;
     saveSettings(mine, storage);
     expect(loadSettings(storage)).toEqual(mine);
   });
@@ -31,7 +31,7 @@ describe('settings', () => {
 
   it('replaces only the bad fields with defaults', () => {
     const storage = fakeStorage({
-      [SETTINGS_KEY]: JSON.stringify({ numDecks: 3, penetration: 0.8, cardFace: 'neon', cardBack: 'green', showCount: 'yes', fastAnimations: 1, trainer: 'on', betUnit: 2.5, betSpread: 7, hitSplitAces: 'yes', resplitAces: 0, minBet: 50, maxBet: 20, spots: 4 }),
+      [SETTINGS_KEY]: JSON.stringify({ numDecks: 3, penetration: 0.8, cardFace: 'neon', cardBack: 'green', showCount: 'yes', fastAnimations: 1, trainer: 'on', betUnit: 2.5, betSpread: 7, hitSplitAces: 'yes', resplitAces: 0, minBet: 50, maxBet: 20, spots: 8 }),
     });
     expect(loadSettings(storage)).toEqual({
       numDecks: 6, // 3 isn't an option
@@ -46,7 +46,7 @@ describe('settings', () => {
       resplitAces: false, // not a true/false: not allowed
       minBet: 10, // max below min: both limits fall back together
       maxBet: 500,
-      spots: 1, // 4 isn't an option
+      spots: 1, // 8 isn't an option
     });
   });
 

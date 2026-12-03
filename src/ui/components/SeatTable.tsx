@@ -7,7 +7,7 @@ import { PlayingCard } from './PlayingCard';
 import type { ChipValue } from '../chips';
 
 /**
- * The multi-spot table (2 or 3 spots), laid out like an online casino:
+ * The multi-spot table (2 to 7 spots), laid out like an online casino:
  * a seat per spot in a gentle arc along the bottom, each with its betting
  * circle and its cards fanned upward from it. Seats run right to left: the
  * first spot played sits on the right.
@@ -43,9 +43,11 @@ export function SeatTable(props: Props) {
     <div className={`seat-table seats-${seats}`} style={{ '--seats': seats } as CSSProperties}>
       {Array.from({ length: seats }, (_, spot) => {
         // Position from the left (seats run right to left), used for the arc.
+        // -1 is the far left seat and +1 the far right (two seats: ±0.5), so a
+        // full table of seven curves no more steeply than three seats do.
         const fromLeft = seats - 1 - spot;
-        const side = fromLeft - (seats - 1) / 2; // e.g. -1, 0, +1
-        const arc = { '--side': side, '--lift': Math.abs(side) } as CSSProperties;
+        const side = (fromLeft - (seats - 1) / 2) / Math.max(1, (seats - 1) / 2);
+        const arc = { '--side': side, '--lift': side * side } as CSSProperties;
         return props.mode === 'betting' ? (
           <BettingSeat key={spot} spot={spot} style={arc} {...props} />
         ) : (
@@ -95,6 +97,8 @@ function PlayingSeat({ spot, style, game, busy, settled, items, totalText }: Pla
           const outcome = settled ? hand.outcome : null;
           const profit = hand.payout - hand.bet;
           const badge = outcome && (profit > 0 ? `${BADGE[outcome]} +${formatChips(profit)}` : BADGE[outcome]);
+          // On a narrow seat (a full table on a phone) the badge is just the winnings.
+          const shortBadge = outcome && (profit > 0 ? `${outcome === 'blackjack' ? 'BJ ' : ''}+${formatChips(profit)}` : BADGE[outcome]);
           // "BJ" keeps the bubble small; the result badge spells out "Blackjack".
           const total = totalText(hand, cards).replace('Blackjack', 'BJ');
           return (
@@ -109,7 +113,14 @@ function PlayingSeat({ spot, style, game, busy, settled, items, totalText }: Pla
                 ))}
                 {total && <span className="seat-total">{total}</span>}
               </div>
-              {badge && <span className={`seat-badge ${profit > 0 ? 'good' : profit < 0 ? 'bad' : ''}`}>{badge}</span>}
+              {badge && (
+                <span className={`seat-badge ${profit > 0 ? 'good' : profit < 0 ? 'bad' : ''}`} aria-label={badge}>
+                  <span className="badge-long">{badge}</span>
+                  <span className="badge-short" aria-hidden="true">
+                    {shortBadge}
+                  </span>
+                </span>
+              )}
             </div>
           );
         })}

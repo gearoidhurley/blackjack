@@ -1,7 +1,7 @@
 // Saving your bankroll in the browser so it survives a page reload.
 // The data is checked carefully when loading: it could be missing, from an
 // older version, or edited by hand.
-import { DEFAULT_RULES } from '../engine';
+import { DEFAULT_RULES, MAX_SPOTS } from '../engine';
 import { CHIP_VALUES, type ChipValue } from '../ui/chips';
 import { browserStorage, readJsonObject, removeKey, writeJson, type ReadStorage, type WriteStorage } from '../storage';
 
@@ -30,11 +30,11 @@ export function loadSession(storage: ReadStorage | undefined = browserStorage())
   if (isChipList(lastBetChips) && lastBetChips.reduce((a, b) => a + b, 0) === lastBet) {
     session.lastBetChips = lastBetChips;
   }
-  // Same for the per-spot lists: 1 to 3 chip lists (empty = that circle sat out) adding up to the last bet.
+  // Same for the per-spot lists: 1 to 7 chip lists (empty = that circle sat out) adding up to the last bet.
   if (
     Array.isArray(lastSpotChips) &&
     lastSpotChips.length >= 1 &&
-    lastSpotChips.length <= 3 &&
+    lastSpotChips.length <= MAX_SPOTS &&
     lastSpotChips.every((chips) => (Array.isArray(chips) && chips.length === 0) || isChipList(chips)) &&
     (lastSpotChips as ChipValue[][]).flat().reduce((a, b) => a + b, 0) === lastBet
   ) {

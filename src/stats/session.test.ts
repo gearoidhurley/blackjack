@@ -46,7 +46,13 @@ describe('saved session', () => {
     // A circle that sat out is saved as an empty list.
     saveSession({ bankroll: 900, lastBet: 25, lastSpotChips: [[], [25]], totalBoughtIn: 1000 }, storage);
     expect(loadSession(storage)?.lastSpotChips).toEqual([[], [25]]);
-    for (const lastSpotChips of [[[25], [5]], [[25], [7]], [[5], [5], [5], [20]], 'x']) {
+    // Seven circles of 5 is a full table; an eighth circle is one too many.
+    const sevenFives = Array.from({ length: 7 }, () => [5]);
+    expect(
+      loadSession(fakeStorage({ [SESSION_KEY]: JSON.stringify({ bankroll: 9, lastBet: 35, lastSpotChips: sevenFives, totalBoughtIn: 9 }) }))
+        ?.lastSpotChips,
+    ).toEqual(sevenFives);
+    for (const lastSpotChips of [[[25], [5]], [[25], [7]], [...sevenFives, []], 'x']) {
       const bad = fakeStorage({ [SESSION_KEY]: JSON.stringify({ bankroll: 9, lastBet: 35, lastSpotChips, totalBoughtIn: 9 }) });
       expect(loadSession(bad)?.lastSpotChips).toBeUndefined();
     }

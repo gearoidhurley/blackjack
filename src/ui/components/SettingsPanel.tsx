@@ -153,7 +153,7 @@ export function SettingsPanel({ open, onClose, settings, onChange, shoe, limitsN
 
         <section className="settings-section">
           <h3>Spots</h3>
-          <fieldset className="option-group">
+          <fieldset className="option-group spots">
             <legend>Hands to play each round</legend>
             {SPOT_OPTIONS.map((n) => (
               <label key={n} className={`option compact ${settings.spots === n ? 'selected' : ''}`}>
@@ -164,7 +164,7 @@ export function SettingsPanel({ open, onClose, settings, onChange, shoe, limitsN
           </fieldset>
           <p className="settings-hint">
             Each spot has its own betting circle and bet; the table limits apply to each. Hands are played right to
-            left, like a real table. Applies from your next bet.
+            left, like a real table, and the seats shrink to fit as you add more. Applies from your next bet.
           </p>
         </section>
 

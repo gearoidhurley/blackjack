@@ -350,7 +350,7 @@ export class BlackjackGame {
 
   /**
    * Place the bets and deal the opening cards. One bet plays one spot; an
-   * array is one bet per spot (up to 3), played in that order. A spot with
+   * array is one bet per spot (up to 7), played in that order. A spot with
    * a bet of 0 isn't dealt in; its hands keep their spot number, so the
    * screen knows which circle they belong to.
    */
@@ -551,8 +551,8 @@ export class BlackjackGame {
   }
 }
 
-/** Most spots you can play at once. */
-export const MAX_SPOTS = 3;
+/** Most spots you can play at once: seven, a real table's full house. */
+export const MAX_SPOTS = 7;
 
 let nextHandId = 1;
 function newHand(cards: Card[], bet: number, spot: number): PlayerHand {

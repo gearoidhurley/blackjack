@@ -154,7 +154,7 @@ describe('playing several spots', () => {
     expect(game.betsError([10, 5])).toBe('Minimum bet is 10');
     expect(game.betsError([10, 600])).toBe('Maximum bet is 500');
     expect(game.betsError([50, 40, 20])).toBe('Not enough chips');
-    expect(game.betsError([10, 10, 10, 10])).toBe('Play 1 to 3 spots');
+    expect(game.betsError([10, 10, 10, 10, 10, 10, 10, 10])).toBe('Play 1 to 7 spots');
     expect(game.betsError([40, 30, 30])).toBeNull();
   });
 
@@ -196,6 +196,22 @@ describe('playing several spots', () => {
     game.stand(); // dealer 10,7 = 17
     expect(game.playerHands.map((h) => h.outcome)).toEqual(['win', 'win']);
     expect(game.lastRoundNet).toBe(35);
+  });
+
+  it('a full table: seven spots are dealt and played in order, each settled on its own', () => {
+    // Spots get 10 + (2..8); dealer 10,7 = 17. Totals 12..18: 12-16 lose, 17 pushes, 18 wins.
+    const firsts: Rank[] = ['10', '10', '10', '10', '10', '10', '10'];
+    const seconds: Rank[] = ['2', '3', '4', '5', '6', '7', '8'];
+    const game = new BlackjackGame({ bankroll: 1000, shoe: Shoe.stacked(cards(...firsts, '10', ...seconds, '7')) });
+    game.startRound([10, 10, 10, 10, 10, 10, 10]);
+    expect(game.seatCount).toBe(7);
+    expect(game.playerHands.map((h) => h.spot)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    for (let i = 0; i < 7; i++) {
+      expect(game.activeHandIndex).toBe(i);
+      game.stand();
+    }
+    expect(game.playerHands.map((h) => h.outcome)).toEqual(['lose', 'lose', 'lose', 'lose', 'lose', 'push', 'win']);
+    expect(game.lastRoundNet).toBe(-50 + 0 + 10);
   });
 
   it('at least one circle needs a bet; empty circles are not held to the minimum', () => {
