@@ -63,6 +63,10 @@ button {
   background: radial-gradient(ellipse at 50% 35%, var(--felt) 0%, var(--felt-dark) 75%);
   user-select: none;
   -webkit-user-select: none;
+  /* Cards fly in from the shoe at the right edge; on a phone the first
+     frames start just past the screen. Clip them there, so the page never
+     gets wider than the screen and shifts sideways. */
+  overflow-x: clip;
 }
 
 /* Keep clear of notches and rounded corners (needs viewport-fit=cover in index.html). */
@@ -2742,4 +2746,22 @@ kbd {
   padding: 0 14px;
   font-size: 14px;
   margin: 2px 0 12px;
+}
+
+/* Five in-hand buttons when the table has surrender: "Surrender" gets a
+   little more room, and on phones the row tightens so it fits on one line. */
+.controls .btn[data-shortcut='r'] {
+  flex-grow: 1.35;
+}
+
+@media (max-width: 480px) {
+  .controls:has(.btn[data-shortcut='r']) {
+    gap: 6px;
+  }
+
+  .controls:has(.btn[data-shortcut='r']) .btn {
+    font-size: 14px;
+    padding-left: 2px;
+    padding-right: 2px;
+  }
 }

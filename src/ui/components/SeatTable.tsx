@@ -78,7 +78,7 @@ function BettingSeat({ spot, style, piles, pileRef, onBet, canBet, chip }: Betti
   );
 }
 
-const BADGE: Record<string, string> = { win: 'Win', blackjack: 'Blackjack', push: 'Push', lose: 'Lose', bust: 'Bust' };
+const BADGE: Record<string, string> = { win: 'Win', blackjack: 'Blackjack', push: 'Push', lose: 'Lose', bust: 'Bust', surrender: 'Surrender' };
 
 function PlayingSeat({ spot, style, game, busy, settled, items, totalText }: PlayingProps & { spot: number; style: CSSProperties }) {
   const hands = game.playerHands.filter((h) => h.spot === spot);
@@ -133,7 +133,7 @@ function PlayingSeat({ spot, style, game, busy, settled, items, totalText }: Pla
           {hands.map((hand) => {
             const outcome = settled ? hand.outcome : null;
             const won = outcome === 'win' || outcome === 'blackjack';
-            const lost = outcome === 'lose' || outcome === 'bust';
+            const lost = outcome === 'lose' || outcome === 'bust' || outcome === 'surrender';
             return (
               <div key={hand.id} className="seat-chip-pair">
                 <ChipStack amount={hand.bet} hideAmount stackClass={lost ? 'chips-lost' : ''} />

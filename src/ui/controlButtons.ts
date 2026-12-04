@@ -17,7 +17,7 @@ export interface ControlButton {
 export function playButtons(game: BlackjackGame, busy: boolean): ControlButton[] {
   const doubleOk = game.doubleAllowedByRules();
   const splitOk = game.splitAllowedByRules();
-  return [
+  const buttons: ControlButton[] = [
     { label: 'Hit', action: 'hit', shortcut: 'h', enabled: !busy && game.canHit() },
     { label: 'Stand', action: 'stand', shortcut: 's', enabled: !busy && game.canStand() },
     // Double and Split stay available when you're short of chips: pressing
@@ -37,6 +37,17 @@ export function playButtons(game: BlackjackGame, busy: boolean): ControlButton[]
       title: splitOk && !game.canSplit() ? 'Not enough chips: buy in more to split' : undefined,
     },
   ];
+  // Only at tables with surrender, and only shown while it's on offer (your first two cards).
+  if (game.rules.surrender === 'late' && game.canSurrender()) {
+    buttons.push({
+      label: 'Surrender',
+      action: 'surrender',
+      shortcut: 'r',
+      enabled: !busy,
+      title: 'Give up this hand and get half your bet back (R)',
+    });
+  }
+  return buttons;
 }
 
 /** The insurance question's two buttons. */

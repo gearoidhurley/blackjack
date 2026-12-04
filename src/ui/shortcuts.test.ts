@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BlackjackGame, Shoe } from '../engine';
-import { cards } from '../engine/__tests__/helpers';
+import { cards, rigged } from '../engine/__tests__/helpers';
 import { insuranceButtons, playButtons } from './controlButtons';
 import { buttonFor, SHORTCUTS, shortcutFor } from './shortcuts';
 
@@ -45,6 +45,20 @@ describe('keyboard shortcuts', () => {
     expect(press('d')).toBeUndefined();
     expect(press('p')).toBeUndefined();
     expect(press('h')?.action).toBe('hit');
+  });
+
+  it('R surrenders, only at tables with surrender and only on your first two cards', () => {
+    const atAC = rigged(['10', '6'], ['10', '7'], ['2'], { rules: { surrender: 'late' } });
+    atAC.startRound(10);
+    const buttons = () => playButtons(atAC, false).map((b) => ({ ...b, disabled: !b.enabled, visible: true }));
+    expect(buttonFor(buttons(), 'r')?.action).toBe('surrender');
+    atAC.hit(); // three cards: no more surrender
+    expect(buttonFor(buttons(), 'r')).toBeUndefined();
+    expect(playButtons(atAC, false).map((b) => b.label)).toEqual(['Hit', 'Stand', 'Double', 'Split']);
+
+    const noSurrender = rigged(['10', '6'], ['10', '7']);
+    noSurrender.startRound(10);
+    expect(playButtons(noSurrender, false).some((b) => b.action === 'surrender')).toBe(false);
   });
 
   it('I and N answer insurance', () => {

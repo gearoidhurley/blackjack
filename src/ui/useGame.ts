@@ -524,6 +524,7 @@ export function useGame(settings: Settings) {
         return;
       }
     }
+    if (action === 'surrender' && !game.canSurrender()) return;
     decisions.current.push({
       cards: [...hand.cards],
       dealerUp,
@@ -532,6 +533,7 @@ export function useGame(settings: Settings) {
       // for less), so the trainer still expects the right double or split.
       canDouble: game.doubleAllowedByRules(),
       canSplit: game.splitAllowedByRules(),
+      canSurrender: game.canSurrender(),
       ...count,
     });
     decisionHands.current.push(hand.id);
@@ -540,6 +542,7 @@ export function useGame(settings: Settings) {
       if (action === 'hit') g.hit();
       else if (action === 'stand') g.stand();
       else if (action === 'double') g.double(funding);
+      else if (action === 'surrender') g.surrender();
       else g.split(funding);
     });
   };

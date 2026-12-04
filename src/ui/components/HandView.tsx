@@ -24,7 +24,7 @@ interface Props {
 /** A row of cards with the total above and, for the player, the chips and result below. */
 export function HandView({ cards, totalText, bet, doubled, active, outcome, payout = 0 }: Props) {
   const won = outcome === 'win' || outcome === 'blackjack';
-  const lost = outcome === 'lose' || outcome === 'bust';
+  const lost = outcome === 'lose' || outcome === 'bust' || outcome === 'surrender';
   return (
     <div className={`hand ${active ? 'active' : ''} ${outcome ? `outcome-${outcome}` : ''}`}>
       <div className="hand-total">{totalText}</div>
