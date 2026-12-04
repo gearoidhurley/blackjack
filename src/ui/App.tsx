@@ -14,6 +14,8 @@ import { useGame } from './useGame';
 import { speedOf } from './animation/schedule';
 import { SettingsPanel } from './components/SettingsPanel';
 import { HistoryPanel } from './components/HistoryPanel';
+import { ShortcutsHelp } from './components/ShortcutsHelp';
+import { listenForShortcuts } from './shortcuts';
 import { BuyInDialog } from './components/BuyInDialog';
 import { ShortOfChipsDialog } from './components/ShortOfChipsDialog';
 import { SeatTable } from './components/SeatTable';
@@ -29,6 +31,9 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [buyInOpen, setBuyInOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  // Keyboard shortcuts press the matching on-screen button (only if it's showing and enabled).
+  useEffect(() => listenForShortcuts(), []);
   const g = useGame(settings);
 
   // Traditional faces are pictures: start loading all 52 as soon as the style
@@ -142,6 +147,14 @@ export function App() {
             aria-label="Buy in more chips"
           >
             + Buy in
+          </button>
+          <button
+            className="icon-button shortcuts-button"
+            onClick={() => setShortcutsOpen(true)}
+            aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts"
+          >
+            ?
           </button>
           <button className="icon-button" onClick={() => setHistoryOpen(true)} aria-label="History" title="Hand history">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -331,6 +344,7 @@ export function App() {
         </section>
       </SettingsPanel>
 
+      <ShortcutsHelp open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <HistoryPanel open={historyOpen} onClose={() => setHistoryOpen(false)} history={g.history} />
 
       {/* Double or split you can't cover: buy in on the spot, double for less, or cancel. */}

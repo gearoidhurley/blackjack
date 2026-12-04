@@ -77,7 +77,8 @@ export function BetPanel(props: Props) {
               className="btn primary"
               disabled={!canRebet(1)}
               onClick={() => props.onRebet(1)}
-              title={canRebet(1) ? 'Same chips as last hand' : cantCover}
+              title={canRebet(1) ? 'Same chips as last hand (Space)' : cantCover}
+              data-shortcut="space"
             >
               Rebet {formatChips(lastBet)}
             </button>
@@ -96,7 +97,7 @@ export function BetPanel(props: Props) {
               Clear
             </button>
             {/* Greyed out until the bet is within the table limits. Pressed while chips fly, it waits and deals when they land. */}
-            <button className="btn primary" disabled={!ready || props.dealQueued} onClick={props.onDeal}>
+            <button className="btn primary" disabled={!ready || props.dealQueued} onClick={props.onDeal} title="Deal (Space)" data-shortcut="space">
               {props.dealQueued ? 'Dealing…' : bet > 0 ? `Deal ${formatChips(bet)}` : 'Tap chips to bet'}
             </button>
           </>
