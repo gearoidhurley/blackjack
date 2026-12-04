@@ -68,6 +68,15 @@ export interface SimConfig {
   trackShoes?: boolean;
   /** Also work out what each chart change costs, against this chart (basic strategy). */
   compareChart?: StrategyChart;
+  /** Keep every hand's result, shoe by shoe (for drawing possible sessions). */
+  collectPool?: boolean;
+}
+
+/** Every hand's result (units), and where each shoe starts, in the order they were played. */
+export interface HandPool {
+  results: Float32Array;
+  /** Index into `results` of each shoe's first hand. */
+  shoeStarts: Uint32Array;
 }
 
 export interface Histogram {
@@ -105,6 +114,8 @@ export interface SimResult {
   shoeNets?: number[];
   /** Cost (units, summed) of each chart cell that differs from compareChart, and how often it came up. */
   cellCosts?: Record<string, { times: number; cost: number }>;
+  /** Every hand's result, when asked for. */
+  pool?: HandPool;
 }
 
 /** Rules for the engine. Bets in units: minimum 1, effectively no maximum, and a bankroll that never runs out. */
@@ -360,6 +371,8 @@ export function simulate(config: SimConfig, onProgress?: Progress): SimResult {
 
   const shoeNets: number[] = [];
   let shoeNet = 0;
+  const poolResults = config.collectPool ? new Float32Array(hands) : null;
+  const shoeStarts: number[] = [0];
   const blockSize = 100;
   const blocks: number[] = [];
   let block = 0;
@@ -376,6 +389,7 @@ export function simulate(config: SimConfig, onProgress?: Progress): SimResult {
       shuffler = seededRng(shoeSeed(config.seed, ++shoeNumber));
       shoeNets.push(shoeNet);
       shoeNet = 0;
+      if (shoeStarts.at(-1) !== played) shoeStarts.push(played);
     }
     game.shuffleIfDue();
     let units = 1;
@@ -409,6 +423,7 @@ export function simulate(config: SimConfig, onProgress?: Progress): SimResult {
       continue;
     }
     const result = game.bankroll - before;
+    if (poolResults) poolResults[played] = result;
     played++;
     totalBet += units;
     net += result;
@@ -442,6 +457,9 @@ export function simulate(config: SimConfig, onProgress?: Progress): SimResult {
     insuranceDecisions,
     cellCosts: config.compareChart ? cellCosts : undefined,
     shoeNets: config.trackShoes ? [...shoeNets, shoeNet] : undefined,
+    pool: poolResults
+      ? { results: poolResults.subarray(0, played).slice(), shoeStarts: Uint32Array.from(shoeStarts.filter((i) => i < played)) }
+      : undefined,
   };
 }
 

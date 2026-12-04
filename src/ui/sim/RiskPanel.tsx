@@ -2,7 +2,7 @@
 // risk, from a simulation's average result and swing per hand.
 import { useState } from 'react';
 import { bankrollForRisk, handsToOvercomeLuck, riskOfRuin, RISK_LEVELS } from '../../sim/risk';
-import { money, whole } from './simShared';
+import { chance, chips } from './readable';
 
 interface Props {
   /** Average result and standard deviation per hand, in units. */
@@ -13,8 +13,6 @@ interface Props {
   /** Leave out the heading (when the section already has one). */
   bare?: boolean;
 }
-
-const pctText = (r: number) => (r < 0.001 ? 'under 0.1%' : r > 0.999 ? '100%' : `${(r * 100).toFixed(r < 0.1 ? 1 : 0)}%`);
 
 export function RiskPanel({ ev, sd, unit, bare }: Props) {
   const [bankroll, setBankroll] = useState(() => 200 * unit);
@@ -35,11 +33,7 @@ export function RiskPanel({ ev, sd, unit, bare }: Props) {
         />
       </label>
       <p className="risk-answer">
-        Chance of losing it all: <strong>{pctText(risk)}</strong>
-        <small>
-          {' '}
-          ({whole(units)} units of {money(unit)})
-        </small>
+        Chance of losing it all: <strong>{chance(risk)}</strong>
       </p>
       {ev <= 0 ? (
         <p className="sim-note">
@@ -61,9 +55,7 @@ export function RiskPanel({ ev, sd, unit, bare }: Props) {
                 return (
                   <tr key={r}>
                     <th scope="row">{r === 0.135 ? '13.5%' : `${r * 100}%`}</th>
-                    <td>
-                      {money(b * unit)} chips <small>({whole(b)} units)</small>
-                    </td>
+                    <td>{chips(b * unit)} chips</td>
                   </tr>
                 );
               })}
@@ -76,7 +68,7 @@ export function RiskPanel({ ev, sd, unit, bare }: Props) {
           </p>
           {n0 && (
             <p className="sim-note">
-              Skill beats luck after about <strong>{whole(n0)} hands</strong>: that’s when your expected win equals one standard
+              Skill beats luck after about <strong>{chips(n0)} hands</strong>: that’s when your expected win equals one standard
               deviation of luck.
             </p>
           )}

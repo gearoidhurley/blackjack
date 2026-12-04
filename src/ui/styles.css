@@ -3651,6 +3651,275 @@ dialog.site-menu {
   }
 }
 
+/* Simulator results: verdict, headline numbers, more detail */
+.verdict {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border-left: 5px solid;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.verdict.good {
+  border-color: var(--good);
+  background: rgba(126, 226, 168, 0.12);
+}
+
+.verdict.warn {
+  border-color: #f2b84b;
+  background: rgba(242, 184, 75, 0.13);
+}
+
+.verdict.bad {
+  border-color: var(--bad);
+  background: rgba(255, 138, 128, 0.13);
+}
+
+.headline-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.headline-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  min-width: 0;
+}
+
+.headline-card dt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.headline-card dd {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.headline-card strong {
+  font-size: 28px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.headline-card small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.explain-btn {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgba(226, 194, 107, 0.55);
+  background: transparent;
+  color: var(--gold);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.explain-btn[aria-expanded='true'] {
+  background: var(--gold);
+  color: #0b2a1c;
+}
+
+.explain-text {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.results-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.more-detail {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 8px;
+}
+
+.more-detail > summary {
+  cursor: pointer;
+  padding: 8px 0;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.more-detail[open] > summary {
+  margin-bottom: 6px;
+}
+
+.detail-list {
+  margin: 0 0 12px;
+  display: flex;
+  flex-direction: column;
+}
+
+.detail-row {
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.detail-row dt {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.detail-row dd {
+  margin: 2px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.detail-row strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-row small {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* Possible sessions (Monte Carlo) */
+.sessions-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: flex-end;
+}
+
+.sessions-options .sim-field {
+  flex: 1 1 240px;
+}
+
+.sessions-canvas {
+  position: relative;
+  width: 100%;
+}
+
+.sessions-canvas canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  touch-action: pan-y;
+}
+
+.sessions-broke {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.chart-key {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.chart-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.key-swatch {
+  display: inline-block;
+  flex: none;
+  width: 18px;
+  vertical-align: middle;
+}
+
+.key-swatch.line {
+  height: 2px;
+  border-radius: 1px;
+}
+
+.key-swatch.line.thick {
+  height: 4px;
+  border-radius: 2px;
+}
+
+.key-swatch.band {
+  height: 12px;
+  border-radius: 3px;
+  opacity: 0.3;
+}
+
+.key-swatch.dashed {
+  height: 0;
+  border-top: 2px dashed var(--ink);
+}
+
+.key-swatch.dotted {
+  height: 0;
+  border-top: 2px dotted var(--muted);
+}
+
+.key-cross {
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.sessions-summary th .key-swatch {
+  margin-right: 4px;
+}
+
+.sessions-broke .key-swatch {
+  margin-right: 6px;
+}
+
+.sessions-summary td {
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .headline-cards,
+  .results-inputs {
+    grid-template-columns: 1fr;
+  }
+  .verdict {
+    font-size: 16px;
+  }
+  .headline-card strong {
+    font-size: 24px;
+  }
+}
+
 /* "Add to Home Screen" tip (iPhone/iPad, once). */
 .install-hint-backdrop {
   position: fixed;

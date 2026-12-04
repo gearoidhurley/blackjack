@@ -2,6 +2,7 @@
 // of your session's up/down after each hand. Both show a readout on hover/tap.
 import { useEffect, useState, type PointerEvent } from 'react';
 import type { Histogram } from '../../sim/simulate';
+import { short, ticks } from './chartScale';
 import { signed } from './simShared';
 
 const H = 220;
@@ -19,24 +20,6 @@ function useChartWidth(): number {
   return narrow ? 380 : 640;
 }
 const PAD = { left: 44, right: 12, top: 12, bottom: 28 };
-
-/** Round tick spacing: 1, 2 or 5 × a power of ten, about `count` ticks across `span`. */
-function niceStep(span: number, count: number): number {
-  const raw = Math.max(span / count, 1e-9);
-  const power = 10 ** Math.floor(Math.log10(raw));
-  const unit = raw / power;
-  return (unit <= 1 ? 1 : unit <= 2 ? 2 : unit <= 5 ? 5 : 10) * power;
-}
-
-function ticks(lo: number, hi: number, count: number): number[] {
-  const step = niceStep(hi - lo, count);
-  const out: number[] = [];
-  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(Math.round(v * 1e6) / 1e6);
-  return out;
-}
-
-const short = (v: number) =>
-  (Math.abs(v) >= 10_000 ? `${Math.round(v / 1000)}k` : String(Math.round(v * 10) / 10)).replace('-', '−');
 
 /** How 100-hand blocks ended: losses on the left, wins on the right. */
 export function ResultsHistogram({ histogram, unitName }: { histogram: Histogram; unitName: string }) {

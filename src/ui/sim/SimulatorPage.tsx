@@ -5,11 +5,13 @@ import { useMemo, useState } from 'react';
 import { presetOf, RULE_PRESETS } from '../../engine';
 import type { Settings } from '../../settings/settings';
 import { loadBankrollSeries } from '../../stats/bankrollSeries';
+import { loadSession } from '../../stats/session';
 import { loadTrainerScore } from '../../stats/trainerScore';
 import { habitsFrom } from '../../sim/playLikeMe';
 import { ruleVariants, type RuleVariant } from '../../sim/ruleComparison';
 import { loadStrategies, saveStrategies, type SavedStrategies } from '../../sim/savedStrategies';
-import { pairedMargin95, type MistakeHabit, type SimConfig, type SimResult } from '../../sim/simulate';
+import { bankrollForRisk } from '../../sim/risk';
+import { pairedMargin95, type HandPool, type MistakeHabit, type SimConfig, type SimResult } from '../../sim/simulate';
 import {
   basicStrategy,
   BASIC_STRATEGY_ID,
@@ -21,15 +23,15 @@ import {
 } from '../../sim/strategy';
 import { SiteMenu } from '../components/SiteMenu';
 import { ResultsHistogram, SessionLine } from './Charts';
+import { chance, chips, edgeText, headlineOf, signedChips, verdict } from './readable';
 import { RiskPanel } from './RiskPanel';
+import { Sessions } from './Sessions';
 import {
   DEFAULT_HANDS,
   edgeName,
   HAND_OPTIONS,
-  money,
   pct,
   pctSize,
-  signed,
   signedMoney,
   simRulesOf,
   unitOf,
@@ -52,6 +54,9 @@ export interface EdgeRun {
   label: string;
   mode: Mode;
   result: SimResult;
+  /** How it was run, and every hand's result (for possible sessions). */
+  config: SimConfig;
+  pool: HandPool;
   habits: (MistakeHabit & { label: string; times: number })[] | null;
 }
 
@@ -106,6 +111,12 @@ export function SimulatorPage({ settings }: { settings: Settings }) {
   const [compareRun, setCompareRun] = useState<CompareRun | null>(null);
   const [rulesRun, setRulesRun] = useState<RulesRun | null>(null);
   const trainer = useMemo(() => loadTrainerScore(), []);
+  // Your bankroll at the table (or 200 bets if you haven't bought in), and a typical pace.
+  const [bankroll, setBankroll] = useState(() => {
+    const atTable = loadSession()?.bankroll ?? 0;
+    return atTable > 0 ? Math.round(atTable) : 200 * unit;
+  });
+  const [handsPerHour, setHandsPerHour] = useState(100);
 
   const job = (patch: Partial<SimConfig>): SimConfig => ({
     rules,
@@ -141,12 +152,16 @@ export function SimulatorPage({ settings }: { settings: Settings }) {
       });
       share = [0.2, 1];
     }
-    const results = await runner.run([job({ strategy, habits: habits ?? undefined })], share);
+    const config = job({ strategy, habits: habits ?? undefined });
+    const results = await runner.run([{ ...config, collectPool: true }], share);
     if (!results) return;
+    const { pool, ...result } = results[0];
     setEdgeRun({
       label: `${strategy.name}${likeMe ? ', played like you' : ''}`,
       mode,
-      result: results[0],
+      result,
+      config,
+      pool: pool!,
       habits,
     });
   };
@@ -292,7 +307,19 @@ export function SimulatorPage({ settings }: { settings: Settings }) {
                 </p>
               </>,
             )}
-            {edgeRun && <EdgeResults run={edgeRun} unit={unit} />}
+            {edgeRun && (
+              <>
+                <EdgeResults
+                  run={edgeRun}
+                  unit={unit}
+                  bankroll={bankroll}
+                  setBankroll={setBankroll}
+                  handsPerHour={handsPerHour}
+                  setHandsPerHour={setHandsPerHour}
+                />
+                <Sessions key={edgeRun.config.seed} source={edgeRun} unit={unit} bankroll={bankroll} />
+              </>
+            )}
           </>
         )}
 
@@ -431,77 +458,202 @@ function Stat({ label, value, note }: { label: string; value: React.ReactNode; n
   );
 }
 
-function EdgeResults({ run, unit }: { run: EdgeRun; unit: number }) {
-  const r = run.result;
-  const lo = r.edge - r.edgeMargin95;
-  const hi = r.edge + r.edgeMargin95;
+/** A number you can type: whole, at least `min`, and it keeps what you typed while you type. */
+function NumberField({
+  label,
+  value,
+  min,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  onChange: (n: number) => void;
+}) {
   return (
-    <section className="sim-card" aria-live="polite">
+    <label className="sim-field">
+      {label}
+      <input
+        type="number"
+        inputMode="numeric"
+        min={min}
+        value={value}
+        onChange={(e) => onChange(Math.max(min, Math.round(Number(e.target.value) || min)))}
+      />
+    </label>
+  );
+}
+
+/** One of the four big numbers, with a "?" that explains it in a sentence. */
+function HeadlineCard({ label, value, sub, help }: { label: string; value: string; sub?: string; help: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="headline-card">
+      <dt>
+        {label}
+        <button
+          type="button"
+          className="explain-btn"
+          aria-expanded={open}
+          aria-label={`What does “${label}” mean?`}
+          onClick={() => setOpen((o) => !o)}
+        >
+          ?
+        </button>
+      </dt>
+      <dd>
+        <strong>{value}</strong>
+        {sub && <small>{sub}</small>}
+        {open && <span className="explain-text">{help}</span>}
+      </dd>
+    </div>
+  );
+}
+
+/** A row in "More detail": the number and a one-line explanation. */
+function Detail({ label, value, children }: { label: string; value: string; children: React.ReactNode }) {
+  return (
+    <div className="detail-row">
+      <dt>{label}</dt>
+      <dd>
+        <strong>{value}</strong>
+        <small>{children}</small>
+      </dd>
+    </div>
+  );
+}
+
+function EdgeResults({
+  run,
+  unit,
+  bankroll,
+  setBankroll,
+  handsPerHour,
+  setHandsPerHour,
+}: {
+  run: EdgeRun;
+  unit: number;
+  bankroll: number;
+  setBankroll: (n: number) => void;
+  handsPerHour: number;
+  setHandsPerHour: (n: number) => void;
+}) {
+  const r = run.result;
+  const h = headlineOf(r, unit, bankroll, handsPerHour);
+  const say = verdict(h, run.mode, bankroll);
+  const bankrollFor = (risk: number) => {
+    const b = bankrollForRisk(r.evPerHand, r.sdPerHand, risk);
+    return b === null ? 'No amount' : `${chips(b * unit)} chips`;
+  };
+  return (
+    <section className="sim-card results" aria-live="polite">
       <h2>
         {run.label} · {run.mode === 'flat' ? 'flat bet' : 'counting'}
       </h2>
-      <dl className="sim-stats">
-        <Stat
+      <p className={`verdict ${say.tone}`}>{say.text}</p>
+      <dl className="headline-cards">
+        <HeadlineCard
           label={edgeName(r.edge)}
-          value={pctSize(r.edge)}
-          note={
+          value={edgeText(Math.abs(r.edge)).replace('+', '')}
+          sub={r.edge < 0 ? 'for the casino' : 'for you'}
+          help={
             r.edge < 0
-              ? `The casino keeps about ${pctSize(r.edge)} of everything you bet, in the long run.`
-              : `You win about ${pctSize(r.edge)} of everything you bet, in the long run.`
+              ? `Of every chip you bet, the casino keeps about ${pctSize(r.edge)} in the long run.`
+              : `Of every chip you bet, you win back about ${pctSize(r.edge)} extra in the long run.`
           }
         />
-        <Stat
-          label="95% range"
-          value={`${pct(lo)} to ${pct(hi)}`}
-          note="Even a million hands has some luck in it: the true edge is almost certainly in this range."
+        <HeadlineCard
+          label="Average per hour"
+          value={`${signedChips(h.perHour)} chips`}
+          sub={`at ${chips(handsPerHour)} hands an hour`}
+          help="Your average win (+) or loss (−) over an hour of play; any single hour swings far more than this."
         />
-        <Stat
-          label="Per 100 hands"
-          value={`${signed(r.evPerHand * 100)} units`}
-          note={`About ${signedMoney(r.evPerHand * 100 * unit)} chips with a ${money(unit)} unit, on average.`}
+        <HeadlineCard
+          label="Risk of losing your bankroll"
+          value={chance(h.risk)}
+          sub={`with ${chips(bankroll)} chips`}
+          help={
+            r.evPerHand <= 0
+              ? 'With the house ahead, every bankroll runs out if you keep playing long enough.'
+              : 'The chance your bankroll hits zero if you keep playing this way, before your edge pays off.'
+          }
         />
-        <Stat
-          label="Swing per hand"
-          value={`${r.sdPerHand.toFixed(2)} units`}
-          note={`The standard deviation: over 100 hands you’ll usually land within ±${whole(r.sdPerHand * 10 * unit)} chips of the average (one SD), sometimes twice that.`}
-        />
-        <Stat
-          label="Average bet"
-          value={`${r.averageBet.toFixed(2)} units`}
-          note={`${whole(r.hands)} hands played${r.roundsSatOut > 0 ? `, ${whole(r.roundsSatOut)} rounds sat out` : ''}.`}
-        />
-        <Stat
-          label="100-hand stretches down"
-          value={`${Math.round(r.blocksDown * 100)}%`}
-          note="How often you’d finish 100 hands behind."
+        <HeadlineCard
+          label="Bankroll for 5% risk"
+          value={h.bankrollFor5 === null ? 'No amount' : `${chips(h.bankrollFor5)} chips`}
+          sub={h.bankrollFor5 === null ? 'without an edge' : `${chips(h.bankrollFor5 / unit)} bets of ${chips(unit)}`}
+          help={
+            h.bankrollFor5 === null
+              ? 'Without an edge no bankroll is big enough: it only makes the money last longer.'
+              : 'How many chips you’d need so that there’s only a 1-in-20 chance of ever going broke.'
+          }
         />
       </dl>
-      <h3 className="drill-subhead">Results of every 100 hands</h3>
-      <ResultsHistogram histogram={r.histogram} unitName="units" />
-      {run.habits && (
-        <>
-          <h3 className="drill-subhead">Your habits used</h3>
-          <p className="sim-note">
-            How often you make each mistake when that hand comes up, from your trainer history. With only a few hands played the
-            rates lean towards playing it right, until there’s enough history to trust.
-          </p>
-          {run.habits.length === 0 ? (
-            <p className="sim-note">No trainer mistakes matched these hands, so this is the same as perfect play.</p>
-          ) : (
-            <ul className="habit-list">
-              {run.habits.slice(0, 10).map((h) => (
-                <li key={h.label}>
-                  <span>{h.label.replace(' · count', '')}</span>
-                  <small>
-                    {Math.round(h.rate * 100)}% of the time ({h.times}×)
-                  </small>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
-      <RiskPanel ev={r.evPerHand} sd={r.sdPerHand} unit={unit} />
+      <div className="results-inputs">
+        <NumberField label="Your bankroll (chips)" value={bankroll} min={1} onChange={setBankroll} />
+        <NumberField label="Hands an hour" value={handsPerHour} min={1} onChange={setHandsPerHour} />
+      </div>
+
+      <details className="more-detail">
+        <summary>More detail</summary>
+        <dl className="detail-list">
+          <Detail label="95% range of the edge" value={`${edgeText(r.edge - r.edgeMargin95)} to ${edgeText(r.edge + r.edgeMargin95)}`}>
+            Even {chips(r.hands)} hands include some luck: the true edge is almost certainly in this range.
+          </Detail>
+          <Detail label="Swing per hand (standard deviation)" value={`${chips(r.sdPerHand * unit)} chips`}>
+            How much one hand typically moves your chips; over 100 hands that adds up to about ±{chips(r.sdPerHand * 10 * unit)}.
+          </Detail>
+          <Detail label="Average bet" value={`${chips(r.averageBet * unit)} chips`}>
+            Your average first bet per hand
+            {r.roundsSatOut > 0 ? `, not counting ${chips(r.roundsSatOut)} rounds you sat out` : ''} ({chips(r.hands)} hands played).
+          </Detail>
+          <Detail label="100-hand stretches that end down" value={chance(r.blocksDown)}>
+            How often 100 hands in a row leave you behind, even when the edge is yours.
+          </Detail>
+          <Detail
+            label="Hands until skill beats luck"
+            value={h.handsToBeatLuck === null ? 'Never' : `${chips(h.handsToBeatLuck)} hands`}
+          >
+            {h.handsToBeatLuck === null
+              ? 'Without an edge, luck is all there is: the longer you play, the surer the loss.'
+              : `After this many hands your expected win is bigger than a typical run of luck: about ${chips(h.handsToBeatLuck / handsPerHour)} hours at your pace.`}
+          </Detail>
+          <Detail label="Bankroll for 1% risk" value={bankrollFor(0.01)}>
+            For only a 1-in-100 chance of going broke.
+          </Detail>
+          <Detail label="Bankroll for 13.5% risk" value={bankrollFor(0.135)}>
+            The classic figure when you bet in proportion to your edge.
+          </Detail>
+        </dl>
+        <h3 className="drill-subhead">Results of every 100 hands</h3>
+        <ResultsHistogram
+          histogram={{ ...r.histogram, start: r.histogram.start * unit, width: r.histogram.width * unit }}
+          unitName="chips"
+        />
+        {run.habits && (
+          <>
+            <h3 className="drill-subhead">Your habits used</h3>
+            <p className="sim-note">
+              How often you make each mistake when that hand comes up, from your trainer history. With only a few hands played the
+              rates lean towards playing it right, until there’s enough history to trust.
+            </p>
+            {run.habits.length === 0 ? (
+              <p className="sim-note">No trainer mistakes matched these hands, so this is the same as perfect play.</p>
+            ) : (
+              <ul className="habit-list">
+                {run.habits.slice(0, 10).map((hb) => (
+                  <li key={hb.label}>
+                    <span>{hb.label.replace(' · count', '')}</span>
+                    <small>
+                      {Math.round(hb.rate * 100)}% of the time ({hb.times}×)
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </details>
     </section>
   );
 }
@@ -520,10 +672,10 @@ function CompareResults({ run, unit }: { run: CompareRun; unit: number }) {
   const rows: [string, (r: SimResult) => string][] = [
     ['Edge', (r) => `${pct(r.edge)}`],
     ['95% range', (r) => `±${pctSize(r.edgeMargin95)}`],
-    ['Per 100 hands', (r) => `${signed(r.evPerHand * 100)} u (${signedMoney(r.evPerHand * 100 * unit)})`],
-    ['Swing per hand', (r) => `${r.sdPerHand.toFixed(2)} u`],
-    ['Average bet', (r) => `${r.averageBet.toFixed(2)} u`],
-    [`Risk of ruin, ${money(bankroll)} chips`, (r) => ror(r, bankroll / unit)],
+    ['Per 100 hands', (r) => `${signedChips(r.evPerHand * 100 * unit)} chips`],
+    ['Swing per hand', (r) => `${chips(r.sdPerHand * unit)} chips`],
+    ['Average bet', (r) => `${chips(r.averageBet * unit)} chips`],
+    [`Risk of ruin, ${chips(bankroll)} chips`, (r) => ror(r, bankroll / unit)],
   ];
   const costs = Object.entries(mine.cellCosts ?? {})
     .map(([key, c]) => ({ key, times: c.times, edge: -c.cost / mine.totalBet }))
@@ -572,7 +724,7 @@ function CompareResults({ run, unit }: { run: CompareRun; unit: number }) {
           const m = pairedMargin95(mine, basic);
           return m === null ? null : <> (±{pctSize(m)}, 95% range)</>;
         })()}
-        . “u” = units.
+        .
       </p>
       <h3 className="drill-subhead">What each chart change costs (or gains)</h3>
       {costs.length === 0 ? (

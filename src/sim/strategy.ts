@@ -256,3 +256,17 @@ export function handLabel(hand: DeviationHand): string {
 }
 
 export const upLabel = (up: CardValue) => (up === 1 ? 'A' : String(up));
+
+/**
+ * The same strategy with a steeper bet ramp: twice the bets at higher counts
+ * (the formula's top bet doubled, or every step of your table above the first
+ * doubled), for comparing how much more it wins and how much more it risks.
+ */
+export function steeperRamp(strategy: PlayerStrategy, maxUnits: number): { strategy: PlayerStrategy; maxUnits: number } {
+  const plan = strategy.betting;
+  if (plan.kind === 'formula') return { strategy, maxUnits: maxUnits * 2 };
+  return {
+    strategy: { ...strategy, betting: { ...plan, units: plan.units.map((u, i) => (i === 0 ? u : Math.min(100, u * 2))) } },
+    maxUnits,
+  };
+}
