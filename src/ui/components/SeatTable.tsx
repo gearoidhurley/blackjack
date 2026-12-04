@@ -5,6 +5,7 @@ import { ChipStack, SpotPile } from './Chip';
 import type { CardItem } from './HandView';
 import { PlayingCard } from './PlayingCard';
 import type { ChipValue } from '../chips';
+import { seatStake } from '../tableState';
 
 /**
  * The multi-spot table (2 to 7 spots), laid out like an online casino:
@@ -85,6 +86,7 @@ function PlayingSeat({ spot, style, game, busy, settled, items, totalText }: Pla
     (game.phase === 'playerTurn' && hand === game.activeHand) ||
     (game.phase === 'insurance' && !busy && hand === game.insuranceHand);
   const seatActive = hands.some(isActive);
+  const stake = seatStake(hands, settled);
 
   return (
     <div className={`seat ${hands.length === 0 ? 'sitting-out' : ''} ${seatActive ? 'active' : ''}`} style={style}>
@@ -140,7 +142,8 @@ function PlayingSeat({ spot, style, game, busy, settled, items, totalText }: Pla
             );
           })}
         </div>
-        <span className="seat-stake">{hands.length > 0 ? formatChips(hands.reduce((sum, h) => sum + h.bet, 0)) : ''}</span>
+        {/* During the hand: what's bet. Once settled: what came back (nothing if it was lost, so a lost bet doesn't look stuck in the circle). */}
+        <span className="seat-stake">{stake > 0 ? formatChips(stake) : ''}</span>
       </div>
     </div>
   );

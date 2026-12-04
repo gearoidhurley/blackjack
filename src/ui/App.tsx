@@ -87,6 +87,7 @@ export function App() {
   // Up or down for the session: the bankroll shown minus everything bought in.
   // It counts alongside the bankroll, so the two always move together.
   const sessionResult = useAnimatedNumber(g.upDown, countMs);
+  const shownInPlay = useAnimatedNumber(g.inPlay, countMs);
 
   const countProps = {
     show: settings.showCount,
@@ -121,7 +122,17 @@ export function App() {
             <div>
               <span className="bankroll-label">Bankroll</span> <strong>{formatChips(shownBankroll)}</strong>
             </div>
-            {!g.needsBuyIn && <SessionResult result={sessionResult} boughtIn={game.totalBoughtIn} />}
+            {!g.needsBuyIn && (
+              <div className="bankroll-sub">
+                <SessionResult result={sessionResult} boughtIn={game.totalBoughtIn} />
+                {/* Bets on the table: not won or lost yet, so not in Up/Down until the hand settles. */}
+                {shownInPlay > 0 && (
+                  <span className="in-play" title="Bet but not yet won or lost">
+                    In play {formatChips(shownInPlay)}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
           <button
             className="pill-button"
@@ -264,6 +275,7 @@ export function App() {
             onNewBet={g.startNewBet}
             onClear={g.clearBet}
             onDeal={g.deal}
+            dealQueued={g.dealQueued}
             onBuyIn={() => setBuyInOpen(true)}
           />
         ) : (

@@ -288,7 +288,7 @@ export function reviewHand({ rules, decisions, bet, startTrueCount, ramp }: Revi
           return {
             judged: true,
             check,
-            text: `True count ${tcText(startTrueCount)} → recommended bet ${check.recommended} (${units}). You bet ${bet}: ${verdict}.`,
+            text: `True count ${tcText(startTrueCount)} → recommended bet ${check.recommended.toLocaleString('en-US')} (${units}). You bet ${bet.toLocaleString('en-US')}: ${verdict}.`,
           };
         })();
 

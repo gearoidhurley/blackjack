@@ -29,6 +29,8 @@ interface Props {
   onNewBet: () => void;
   onClear: () => void;
   onDeal: () => void;
+  /** Deal was pressed while chips were still flying: it deals as soon as they land. */
+  dealQueued?: boolean;
   onBuyIn: () => void;
 }
 
@@ -93,9 +95,9 @@ export function BetPanel(props: Props) {
             <button className="btn" disabled={bet === 0 || moving} onClick={props.onClear}>
               Clear
             </button>
-            {/* Greyed out until the bet is within the table limits and the chips have landed. */}
-            <button className="btn primary" disabled={!ready} onClick={props.onDeal}>
-              {bet > 0 ? `Deal ${formatChips(bet)}` : 'Tap chips to bet'}
+            {/* Greyed out until the bet is within the table limits. Pressed while chips fly, it waits and deals when they land. */}
+            <button className="btn primary" disabled={!ready || props.dealQueued} onClick={props.onDeal}>
+              {props.dealQueued ? 'Dealing…' : bet > 0 ? `Deal ${formatChips(bet)}` : 'Tap chips to bet'}
             </button>
           </>
         )}

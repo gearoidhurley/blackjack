@@ -1283,6 +1283,25 @@ input[type='range'] {
   color: var(--bad);
 }
 
+.bankroll-sub {
+  display: flex;
+  gap: 8px;
+}
+
+.in-play {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* On phones the stake under each circle shows what's in play; the top bar has no room. */
+@media (max-width: 600px) {
+  .in-play {
+    display: none;
+  }
+}
+
 .pill-button {
   min-height: 40px;
   padding: 0 12px;
@@ -1308,11 +1327,28 @@ input[type='range'] {
   }
 
   .topbar-right {
-    gap: 8px;
+    gap: 6px;
   }
 
   .pill-button {
     padding: 0 10px;
+  }
+
+  /* Title, bankroll, Buy in, History and Settings must all fit a 360-390px phone. */
+  .topbar {
+    gap: 8px;
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+
+  .topbar h1 {
+    font-size: 14px;
+    letter-spacing: 0.06em;
+  }
+
+  .topbar .icon-button {
+    width: 36px;
+    height: 36px;
   }
 }
 

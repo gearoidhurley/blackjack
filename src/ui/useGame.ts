@@ -32,11 +32,12 @@ import { effectiveUnit } from '../settings/trainerSettings';
 import { clearTrainerScore, loadTrainerScore, saveTrainerScore } from '../stats/trainerScore';
 import type { Settings } from '../settings/settings';
 import { readDevOptions } from './devOptions';
+import { betweenHandsView, dealPress, runAnimationClock, type AnimationClock } from './tableState';
 import { clearSession, loadSession, saveSession, type SavedSession } from '../stats/session';
 import { addToHistory, clearHistory, historyEntry, loadHistory, saveHistory } from '../stats/history';
 import { buildSchedule, chooseTiming, EMPTY_SCHEDULE, snapshot, type Schedule } from './animation/schedule';
 import { canAddChip, chipBreakdown, trayChips, trayNeedsBuyIn, type ChipValue } from './chips';
-import { shownBankroll, upOrDown } from './bankrollView';
+import { inPlay, shownBankroll, upOrDown } from './bankrollView';
 
 /**
  * A new game whose shoe uses your saved deck and penetration settings.
@@ -84,8 +85,6 @@ export function useGame(settings: Settings) {
   const [schedule, setSchedule] = useState<Schedule>(EMPTY_SCHEDULE);
   const [elapsed, setElapsed] = useState(Infinity); // ms since the last action
   const [bankrollBefore, setBankrollBefore] = useState(game.bankroll);
-  const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
-  useEffect(() => () => clearInterval(timer.current), []);
 
   // ----- Reshuffle between hands -----
   // Once a round's cards have settled, if the cut card came out the dealer
@@ -105,18 +104,27 @@ export function useGame(settings: Settings) {
   // requestAnimationFrame: browsers pause that in background tabs, which would
   // leave the game stuck mid-deal. Timers only slow down, and since we read the
   // real time, the game simply catches up.)
+  //
+  // The game itself never waits for this: each action is settled in the engine
+  // at once (bankroll, result, round over). The clock only decides when cards
+  // and results appear. Even so, it can't get stuck: a fallback timer ends it
+  // shortly after it should have finished, and hiding the page skips to the end.
+  const cardClock = useRef<AnimationClock | null>(null);
+  useEffect(() => () => cardClock.current?.cancel(), []);
   const startClock = (totalMs: number) => {
-    clearInterval(timer.current);
+    cardClock.current?.cancel();
     const start = clockNow();
     setElapsed(0);
-    timer.current = setInterval(() => {
-      const ms = performance.now() - start;
-      setElapsed(ms);
-      if (ms >= totalMs) {
-        clearInterval(timer.current);
+    cardClock.current = runAnimationClock(
+      start + totalMs,
+      clockNow,
+      (t) => setElapsed(t - start),
+      () => {
+        cardClock.current = null;
+        setElapsed(Infinity);
         afterCardsSettle();
-      }
-    }, 16);
+      },
+    );
   };
 
   // Deck / penetration changes wait for the next shuffle (never mid-shoe).
@@ -173,17 +181,31 @@ export function useGame(settings: Settings) {
   const nextChipId = useRef(1);
   const [now, setNow] = useState(() => performance.now());
 
-  // A clock that ticks only while some chip is still waiting or moving.
+  // A clock that ticks only while some chip is still waiting or moving. It
+  // always ends with the clock at (or past) the moment the last chip lands, so
+  // "chips moving" can't stay on, and a fallback timer makes sure it ends.
   const chipsDoneAt = Math.max(0, ...placed.map((m) => m.landAt), ...returning.map((m) => m.landAt));
   useEffect(() => {
-    if (chipsDoneAt <= performance.now()) return;
-    const tick = setInterval(() => {
-      const t = clockNow();
-      setNow(t);
-      if (t >= chipsDoneAt) clearInterval(tick);
-    }, 16);
-    return () => clearInterval(tick);
+    if (chipsDoneAt === 0) return;
+    const clock = runAnimationClock(chipsDoneAt, clockNow, setNow, () => setNow(Math.max(clockNow(), chipsDoneAt)));
+    return clock.cancel;
   }, [chipsDoneAt]);
+
+  // The page is hidden (another tab, the phone's screen locks) or loses focus:
+  // skip every animation straight to its end, so nothing is left half-done.
+  useEffect(() => {
+    const skipToEnd = () => {
+      cardClock.current?.finish();
+      setPlaced((prev) => (prev.some((m) => m.landAt > 0) ? prev.map((m) => ({ ...m, leaveAt: 0, landAt: 0 })) : prev));
+      setReturning([]);
+    };
+    document.addEventListener('visibilitychange', skipToEnd);
+    window.addEventListener('blur', skipToEnd);
+    return () => {
+      document.removeEventListener('visibilitychange', skipToEnd);
+      window.removeEventListener('blur', skipToEnd);
+    };
+  }, []);
 
   // ----- Several spots: one betting circle each -----
   const spotCount = settings.spots;
@@ -227,7 +249,15 @@ export function useGame(settings: Settings) {
 
   // Bets leave the bankroll straight away; winnings only show once the cards finish.
   // While you build a bet, each chip comes off the number as it leaves your stack.
-  const bankrollState = { bankroll: game.bankroll, bankrollBefore, busy, awayFromStack: chips.awayFromStack };
+  // Up/Down only moves once a hand settles; until then its bets are "in play".
+  const bankrollState = {
+    bankroll: game.bankroll,
+    bankrollBefore,
+    busy,
+    awayFromStack: chips.awayFromStack,
+    betweenHands: betting,
+    bankrollBeforeRound: game.bankrollBeforeRound,
+  };
   const displayBankroll = shownBankroll(bankrollState);
 
   // ----- Trainer: what you did this hand, reviewed once it's over -----
@@ -372,6 +402,7 @@ export function useGame(settings: Settings) {
   /** Clear / New bet: the chips go back to your stack. */
   const clearBet = () => {
     if (chips.moving || placed.length === 0) return;
+    setDealQueued(false);
     const t = clockNow();
     const back = returnChips(placed, t, timing, nextChipId.current);
     nextChipId.current += back.length;
@@ -380,11 +411,16 @@ export function useGame(settings: Settings) {
     setNow(t);
   };
 
+  /** Deal was pressed while chips were still flying: it deals as soon as they land. */
+  const [dealQueued, setDealQueued] = useState(false);
+
   const deal = () => {
-    if (chips.moving || busy) return;
+    const press = dealPress({ betReady: bet > 0 && game.betsError(bets) === null, chipsMoving: chips.moving, busy });
+    if (press === 'wait') return setDealQueued(true); // never dropped: see the effect below
+    setDealQueued(false);
+    if (press === 'not-ready') return;
     // Normally the shoe was already shuffled when the last round ended; this is just a safety net.
     game.shuffleIfDue();
-    if (game.betsError(bets) !== null) return;
     // For the trainer: the total bet and the true count it was placed at (saved now, before the deal).
     handStart.current = {
       bet,
@@ -407,9 +443,17 @@ export function useGame(settings: Settings) {
     setBetStarted(false);
   };
 
+  // A waiting Deal goes ahead the moment the chips have landed.
+  useEffect(() => {
+    if (!dealQueued || chips.moving || busy) return;
+    const go = setTimeout(deal, 0);
+    return () => clearTimeout(go);
+  });
+
   /** End this session: clear the bankroll, fresh shoe, and ask for a new buy-in. */
   const newSession = () => {
-    clearInterval(timer.current);
+    cardClock.current?.cancel();
+    cardClock.current = null;
     clearSession();
     const fresh = createGame(settings, null);
     setGame(fresh);
@@ -494,6 +538,16 @@ export function useGame(settings: Settings) {
   /** Why Deal isn't ready yet (a bet outside the limits, or more than your bankroll), or null. Empty circles just sit out. */
   const betProblem = bet === 0 ? null : game.betsError(bets);
 
+  // New bet / Rebet, or the circles: between hands there's always a way to bet.
+  const view = betweenHandsView({
+    betting,
+    busy,
+    betStarted,
+    handsOnTable: game.playerHands.length > 0,
+    bet,
+    lastChips,
+  });
+
   return {
     game,
     timing,
@@ -505,13 +559,19 @@ export function useGame(settings: Settings) {
     spotCount,
     /** Several spots: the chip picked in the tray, and picking another. */
     selectedChip,
-    pickChip: (value: ChipValue) => setPickedChip(value),
+    /** Pick a chip (several spots). Picking one also starts your next bet, so the circles show. */
+    pickChip: (value: ChipValue) => {
+      setPickedChip(value);
+      if (betting && !busy) setBetStarted(true);
+    },
     betOnSpot,
     /** Can the picked chip go on this circle right now? */
     canBetOnSpot: (spot: number) => betting && !busy && canAdd(selectedChip, spot),
     betProblem,
-    /** At least one circle has a bet, all bets are within the limits, and the chips have landed. */
-    readyToDeal: bet > 0 && betProblem === null && !chips.moving,
+    /** At least one circle has a bet within the limits. (Pressed while chips fly, Deal waits for them.) */
+    readyToDeal: bet > 0 && betProblem === null,
+    /** Deal was pressed and is waiting for the chips to land. */
+    dealQueued,
     /** The chips in the tray: only ones you can put down right now. */
     trayChips: tray,
     /** Show Buy in in the tray instead of chips. */
@@ -526,11 +586,11 @@ export function useGame(settings: Settings) {
     lastBet: sumChips((rebetPlan(lastChips, 1, spotCount, Infinity, { maxBet: Infinity }) ?? []).flat()),
     startNewBet,
     /** Between hands, before you've started your next bet: show New bet / Rebet. */
-    showRebetMenu: betting && !busy && !betStarted && bet === 0 && lastChips.length > 0 && lastChips[0].length > 0,
+    showRebetMenu: view.showRebetMenu,
     /** Where every chip is right now: in the circle, or in the air. */
     chips,
     /** Show the betting circle (rather than last hand's cards). */
-    showSpot: game.playerHands.length === 0 || betStarted,
+    showSpot: view.showSpot,
     deal,
     play,
     /** Double or split you couldn't cover: the popup is open for this play (or null). */
@@ -557,8 +617,10 @@ export function useGame(settings: Settings) {
     holeFaceDown,
     holeCounted,
     displayBankroll,
-    /** Up (+) or down (-) for the session: always the bankroll shown minus everything bought in. */
+    /** Up (+) or down (-) for the session: the settled bankroll minus everything bought in. */
     upDown: upOrDown(bankrollState, game.totalBoughtIn),
+    /** Chips bet but not yet won or lost (Up/Down = bankroll shown + in play - bought in). */
+    inPlay: inPlay(bankrollState),
   };
 }
 
