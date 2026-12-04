@@ -12,13 +12,21 @@ function fakeStorage(initial: Record<string, string> = {}) {
 }
 
 describe('settings', () => {
+  it('checks the sound settings', () => {
+    const storage = {
+      getItem: () => JSON.stringify({ soundOn: 'loud', volume: 3, haptics: 1 }),
+    };
+    const loaded = loadSettings(storage);
+    expect([loaded.soundOn, loaded.volume, loaded.haptics]).toEqual([DEFAULT_SETTINGS.soundOn, DEFAULT_SETTINGS.volume, DEFAULT_SETTINGS.haptics]);
+  });
+
   it('defaults when nothing is saved', () => {
     expect(loadSettings(fakeStorage())).toEqual(DEFAULT_SETTINGS);
   });
 
   it('round-trips through storage (survives a refresh)', () => {
     const storage = fakeStorage();
-    const mine = { numDecks: 2, penetration: 0.6, cardFace: 'traditional', showCount: true, fastAnimations: true, trainer: true, betUnit: 25, betSpread: 12, hitSplitAces: true, resplitAces: true, minBet: 25, maxBet: 1000, spots: 7, dealerHitsSoft17: true, blackjackPayout: 1.2, doubleOn: '9-11', doubleAfterSplit: false, holeCard: 'none', originalBetsOnly: true, surrender: 'late' } as const;
+    const mine = { numDecks: 2, penetration: 0.6, cardFace: 'traditional', showCount: true, fastAnimations: true, trainer: true, betUnit: 25, betSpread: 12, hitSplitAces: true, resplitAces: true, minBet: 25, maxBet: 1000, spots: 7, dealerHitsSoft17: true, blackjackPayout: 1.2, doubleOn: '9-11', doubleAfterSplit: false, holeCard: 'none', originalBetsOnly: true, surrender: 'late', soundOn: false, volume: 0.25, haptics: false } as const;
     saveSettings(mine, storage);
     expect(loadSettings(storage)).toEqual(mine);
   });
@@ -56,6 +64,10 @@ describe('settings', () => {
       holeCard: 'peek',
       originalBetsOnly: false,
       surrender: 'none',
+      // Sound settings weren't saved either: the defaults.
+      soundOn: true,
+      volume: 0.6,
+      haptics: true,
     });
   });
 

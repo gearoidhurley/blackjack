@@ -37,6 +37,8 @@ import { clearSession, loadSession, saveSession, type SavedSession } from '../st
 import { addResult, clearBankrollSeries, loadBankrollSeries, saveBankrollSeries } from '../stats/bankrollSeries';
 import { addToHistory, clearHistory, historyEntry, loadHistory, saveHistory } from '../stats/history';
 import { buildSchedule, chooseTiming, EMPTY_SCHEDULE, snapshot, type Schedule } from './animation/schedule';
+import { cuesFor, feelingOf, VIBRATION, type RoundFeeling, type SoundName } from './sound/cues';
+import { playSound, vibrate } from './sound/player';
 import { canAddChip, chipBreakdown, trayChips, trayNeedsBuyIn, type ChipValue } from './chips';
 import { inPlay, shownBankroll, upOrDown } from './bankrollView';
 
@@ -319,6 +321,24 @@ export function useGame(settings: Settings) {
     clearTrainerScore();
   };
 
+  // ----- Sounds and vibration, in time with the cards -----
+  const soundTimers = useRef<number[]>([]);
+  useEffect(() => () => soundTimers.current.forEach((id) => clearTimeout(id)), []);
+  const sound = (name: SoundName) => {
+    if (settings.soundOn) playSound(name, settings.volume);
+  };
+  const playCues = (next: Schedule, feeling: RoundFeeling | null) => {
+    soundTimers.current.forEach((id) => clearTimeout(id));
+    soundTimers.current = [];
+    if (settings.soundOn) {
+      for (const cue of cuesFor(next, feeling)) {
+        soundTimers.current.push(window.setTimeout(() => sound(cue.sound), cue.at));
+      }
+    }
+    const pattern = feeling && settings.haptics ? VIBRATION[feeling] : undefined;
+    if (pattern) soundTimers.current.push(window.setTimeout(() => vibrate(pattern), next.totalMs));
+  };
+
   const act = (action: (game: BlackjackGame) => void) => {
     if (busy) return; // ignore clicks while cards are moving
     const before = snapshot(game);
@@ -331,6 +351,8 @@ export function useGame(settings: Settings) {
     }
     save();
     const next = buildSchedule(before, snapshot(game), timing);
+    const roundEnded = game.phase === 'roundOver' && !wasOver;
+    playCues(next, roundEnded ? feelingOf(game.playerHands.map((h) => h.outcome)) : null);
     setSchedule(next);
     startClock(next.totalMs);
     redraw();
@@ -385,6 +407,7 @@ export function useGame(settings: Settings) {
   const addChip = (value: ChipValue, spot = 0) => {
     if (!betting || busy || spot >= spotCount) return;
     const t = clockNow();
+    if (canAdd(value, spot, placed)) sound('chip');
     setPlaced((prev) => {
       if (!canAdd(value, spot, prev)) return prev;
       const moves = queueChips([value], t, prev, timing, nextChipId.current, spot);

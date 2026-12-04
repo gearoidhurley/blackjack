@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { playSound } from '../sound/player';
 import { NO_LIMIT, parseTableLimits, type TableLimits } from '../../settings/tableLimits';
 import { parseBetUnit, SPREAD_OPTIONS } from '../../settings/trainerSettings';
 import { formatChips } from '../format';
@@ -257,6 +258,39 @@ export function SettingsPanel({
           <p className="settings-hint">
             Cards, chips and results move in half the time. If your device is set to reduce motion, everything is
             instant either way.
+          </p>
+        </section>
+
+        <section className="settings-section">
+          <h3>Sound and vibration</h3>
+          <label className="switch">
+            <input type="checkbox" role="switch" checked={settings.soundOn} onChange={(e) => onChange({ soundOn: e.target.checked })} />
+            <span className="switch-track" aria-hidden="true" />
+            <span className="switch-text">Sound effects</span>
+          </label>
+          <label className="volume-row">
+            <span>Volume</span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={settings.volume}
+              disabled={!settings.soundOn}
+              aria-valuetext={`${Math.round(settings.volume * 100)}%`}
+              onChange={(e) => onChange({ volume: Number(e.target.value) })}
+              onPointerUp={() => settings.soundOn && playSound('chip', settings.volume)}
+            />
+            <output>{Math.round(settings.volume * 100)}%</output>
+          </label>
+          <p className="settings-hint">Cards, chips, wins and blackjacks. On an iPhone the silent switch mutes them.</p>
+          <label className="switch">
+            <input type="checkbox" role="switch" checked={settings.haptics} onChange={(e) => onChange({ haptics: e.target.checked })} />
+            <span className="switch-track" aria-hidden="true" />
+            <span className="switch-text">Vibration</span>
+          </label>
+          <p className="settings-hint">
+            A buzz for blackjack, a bust or a win, on phones that allow it (Android). iPhones don’t let websites vibrate.
           </p>
         </section>
 

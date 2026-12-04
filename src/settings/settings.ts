@@ -59,6 +59,12 @@ export interface Settings {
   maxBet: number;
   /** Betting spots played each round, 1 to 7. */
   spots: SpotCount;
+  /** Sound effects on. */
+  soundOn: boolean;
+  /** Sound volume, 0 to 1. */
+  volume: number;
+  /** Vibrate on blackjack, bust and wins (phones that allow it). */
+  haptics: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -83,6 +89,9 @@ export const DEFAULT_SETTINGS: Settings = {
   minBet: 10,
   maxBet: 500,
   spots: 1,
+  soundOn: true,
+  volume: 0.6,
+  haptics: true,
 };
 
 export const SETTINGS_KEY = 'blackjack.settings.v1';
@@ -127,6 +136,9 @@ export function loadSettings(storage: ReadStorage | undefined = browserStorage()
     hitSplitAces: pick(typeof data.hitSplitAces === 'boolean', data.hitSplitAces, d.hitSplitAces),
     resplitAces: pick(typeof data.resplitAces === 'boolean', data.resplitAces, d.resplitAces),
     spots: pick((SPOT_OPTIONS as readonly unknown[]).includes(data.spots), data.spots, d.spots),
+    soundOn: pick(typeof data.soundOn === 'boolean', data.soundOn, d.soundOn),
+    volume: typeof data.volume === 'number' && data.volume >= 0 && data.volume <= 1 ? data.volume : d.volume,
+    haptics: pick(typeof data.haptics === 'boolean', data.haptics, d.haptics),
     // The two limits only make sense together, so they're checked as a pair.
     // A maximum saved as null is "No limit".
     ...(isValidTableLimits(data.minBet, data.maxBet === null ? NO_LIMIT : data.maxBet)

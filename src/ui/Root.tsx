@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSettings } from '../settings/useSettings';
 import { App } from './App';
 import { CardFaceContext } from './cardFace';
+import { InstallHint } from './components/InstallHint';
 import { DrillsPage } from './drills/DrillsPage';
 import { pageFromHash, type Page } from './pages';
 import { SimulatorPage } from './sim/SimulatorPage';
@@ -29,6 +30,7 @@ export function Root() {
       <App settings={settings} updateSettings={update} hidden={page !== 'table'} />
       {page === 'drills' && <DrillsPage settings={settings} />}
       {page === 'simulator' && <SimulatorPage settings={settings} />}
+      <InstallHint />
     </CardFaceContext.Provider>
   );
 }

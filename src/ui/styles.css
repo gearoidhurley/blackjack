@@ -3650,3 +3650,90 @@ dialog.site-menu {
     font-size: 18px;
   }
 }
+
+/* "Add to Home Screen" tip (iPhone/iPad, once). */
+.install-hint-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.install-hint {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(360px, 100%);
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid rgba(226, 194, 107, 0.5);
+  background: #0b2a1c;
+  color: var(--ink);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.install-hint h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.install-steps {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.install-steps li + li {
+  margin-top: 6px;
+}
+
+.install-hint-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.install-in-menu {
+  margin: 6px 6px 4px;
+  padding: 10px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.install-in-menu .install-steps {
+  margin-top: 4px;
+}
+
+.share-icon {
+  width: 14px;
+  height: 17px;
+  vertical-align: -3px;
+  color: #4da3ff;
+}
+
+
+.volume-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.volume-row input {
+  flex: 1;
+  accent-color: var(--gold);
+}
+
+.volume-row output {
+  min-width: 3em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
