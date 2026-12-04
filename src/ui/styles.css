@@ -3119,3 +3119,534 @@ dialog.site-menu {
   letter-spacing: normal;
   text-transform: none;
 }
+
+/* =====================================================================
+   Simulator page
+   ===================================================================== */
+.sim {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sim-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(226, 194, 107, 0.18);
+  min-width: 0;
+}
+
+.sim-card h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.sim-card .option-group {
+  margin: 0;
+}
+
+.sim-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.sim-note strong {
+  color: var(--ink);
+}
+
+.sim-error {
+  margin: 0;
+  color: var(--bad);
+}
+
+.sim-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sim-field select,
+.sim-field input,
+.add-play select,
+.ramp-table input {
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(226, 194, 107, 0.35);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px; /* 16px stops iPhones zooming in on focus */
+}
+
+.sim-controls .switch {
+  align-self: flex-start;
+}
+
+.sim-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-progress progress {
+  flex: 1;
+  height: 10px;
+  accent-color: var(--gold);
+}
+
+.sim-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.sim-stat {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.sim-stat dt {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.sim-stat dd {
+  margin: 2px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sim-stat strong {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-stat small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* Charts */
+.chart {
+  margin: 0;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+
+.chart-axis {
+  fill: var(--muted);
+  font-size: 12px;
+}
+
+.chart-baseline,
+.chart-grid {
+  stroke: rgba(255, 255, 255, 0.12);
+  stroke-width: 1;
+}
+
+.chart-zero {
+  stroke: rgba(255, 255, 255, 0.4);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.chart-bar.up {
+  fill: var(--good);
+}
+
+.chart-bar.down {
+  fill: var(--bad);
+}
+
+.chart-bar.hover {
+  opacity: 0.75;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.chart-cross {
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 1;
+}
+
+.chart-dot {
+  fill: var(--gold);
+  stroke: #0b2a1c;
+  stroke-width: 2;
+}
+
+.chart-readout {
+  min-height: 2.8em;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Strategy chart editor */
+.chart-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.strategy-grid-wrap {
+  overflow-x: auto;
+}
+
+.strategy-grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px;
+  table-layout: fixed;
+}
+
+.strategy-grid th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.strategy-grid thead th {
+  padding-bottom: 2px;
+}
+
+.strategy-grid tbody th[scope='row'] {
+  width: 44px;
+  text-align: right;
+  padding-right: 4px;
+}
+
+.strategy-grid .chart-section {
+  padding: 10px 0 2px;
+  text-align: left;
+  color: var(--gold);
+  font-size: 13px;
+}
+
+.strategy-grid td {
+  padding: 0;
+}
+
+.cell {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  font: 700 12px/1 inherit;
+  font-family: inherit;
+  color: #10170f;
+  cursor: pointer;
+}
+
+.cell.hit {
+  background: #f4efe2;
+}
+.cell.stand {
+  background: #e8b04a;
+}
+.cell.double {
+  background: #6fc28f;
+}
+.cell.split {
+  background: #79a8e8;
+}
+.cell.surrender {
+  background: #c9a3e6;
+}
+
+.cell {
+  position: relative;
+}
+
+/* Changed from basic strategy: a white ring and a dot in the corner, visible on every colour. */
+.cell.changed {
+  outline: 2px solid #fff;
+  outline-offset: 0;
+  box-shadow: 0 0 0 2px #0b2a1c inset;
+}
+
+.cell.changed::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #c62828;
+  box-shadow: 0 0 0 1px #fff;
+}
+
+.cell:focus-visible {
+  outline: 3px solid #fff;
+}
+
+.cell-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.cell-key div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cell-key dt {
+  width: 28px;
+  min-height: 22px;
+  cursor: default;
+}
+
+.cell-key dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* Count plays */
+.count-play-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.count-play-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.count-play-list li.off .count-play-name {
+  opacity: 0.5;
+}
+
+.count-play-list .switch {
+  padding: 4px;
+  background: none;
+}
+
+.count-play-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.count-play-name small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tag {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(226, 194, 107, 0.2);
+  color: var(--gold);
+  font-size: 11px;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stepper .btn.small-btn {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  flex: none;
+}
+
+.stepper output {
+  min-width: 30px;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.add-play {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.add-play label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.add-play .chart-actions {
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+}
+
+/* Betting */
+.ramp-table {
+  border-collapse: collapse;
+  max-width: 320px;
+}
+
+.ramp-table th,
+.ramp-table td {
+  padding: 4px 10px 4px 0;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.ramp-table thead th {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ramp-table input {
+  width: 80px;
+}
+
+.sit-out {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.sit-out-at {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+/* Results */
+.habit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.habit-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 14px;
+}
+
+.habit-list small {
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.risk-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.risk-answer {
+  margin: 0;
+  font-size: 15px;
+}
+
+.risk-answer strong {
+  font-size: 20px;
+  color: var(--gold);
+}
+
+.risk-answer small {
+  color: var(--muted);
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.compare-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.strategy-picker .sim-field input {
+  max-width: 320px;
+}
+
+.strategy-picker .chart-actions {
+  justify-content: flex-start;
+}
+
+@media (max-width: 520px) {
+  .sim-card {
+    padding: 12px 10px;
+  }
+  .strategy-grid tbody th[scope='row'] {
+    width: 34px;
+    font-size: 11px;
+  }
+  .cell {
+    min-height: 28px;
+    font-size: 11px;
+  }
+  .sim-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sim-stat strong {
+    font-size: 18px;
+  }
+}

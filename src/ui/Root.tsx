@@ -4,6 +4,7 @@ import { App } from './App';
 import { CardFaceContext } from './cardFace';
 import { DrillsPage } from './drills/DrillsPage';
 import { pageFromHash, type Page } from './pages';
+import { SimulatorPage } from './sim/SimulatorPage';
 
 /**
  * The whole app: the table, plus the Drills and Simulator pages. The table
@@ -27,6 +28,7 @@ export function Root() {
     <CardFaceContext.Provider value={settings.cardFace}>
       <App settings={settings} updateSettings={update} hidden={page !== 'table'} />
       {page === 'drills' && <DrillsPage settings={settings} />}
+      {page === 'simulator' && <SimulatorPage settings={settings} />}
     </CardFaceContext.Provider>
   );
 }

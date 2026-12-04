@@ -99,6 +99,11 @@ export class Shoe {
     return this.cards.slice(0, this.position);
   }
 
+  /** The cards dealt from position `from` up to now (the simulator counts as it goes, without re-reading the whole shoe). */
+  dealtSince(from: number): readonly Card[] {
+    return this.cards.slice(from, this.position);
+  }
+
   /** True once the cut card has come out. Checked between rounds. */
   get cutCardReached(): boolean {
     return this.position >= this.cutCardIndex;

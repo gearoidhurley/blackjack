@@ -34,6 +34,7 @@ import { tableRulesOf, type Settings } from '../settings/settings';
 import { readDevOptions } from './devOptions';
 import { betweenHandsView, dealPress, runAnimationClock, type AnimationClock } from './tableState';
 import { clearSession, loadSession, saveSession, type SavedSession } from '../stats/session';
+import { addResult, clearBankrollSeries, loadBankrollSeries, saveBankrollSeries } from '../stats/bankrollSeries';
 import { addToHistory, clearHistory, historyEntry, loadHistory, saveHistory } from '../stats/history';
 import { buildSchedule, chooseTiming, EMPTY_SCHEDULE, snapshot, type Schedule } from './animation/schedule';
 import { canAddChip, chipBreakdown, trayChips, trayNeedsBuyIn, type ChipValue } from './chips';
@@ -343,6 +344,7 @@ export function useGame(settings: Settings) {
       saveHistory(next);
       return next;
     });
+    saveBankrollSeries(addResult(loadBankrollSeries(), game.sessionResult));
   }
 
   function save(lastSpotChips = lastChips) {
@@ -488,6 +490,7 @@ export function useGame(settings: Settings) {
     resetTrainerScore();
     setHistory([]);
     clearHistory();
+    clearBankrollSeries();
   };
 
   // ----- Short of chips to double or split: the popup -----

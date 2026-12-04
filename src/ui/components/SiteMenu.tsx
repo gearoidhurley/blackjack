@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { hashFor, PAGES, type Page } from "../pages";
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { hashFor, PAGES, type Page } from '../pages';
 
 /**
  * The page title doubles as the menu: tap "≡ Blackjack" (or "≡ Drills"…) to
@@ -17,10 +17,7 @@ export function SiteMenu({ current }: { current: Page }) {
     if (!open && el.open) el.close();
   }, [open]);
 
-  const title =
-    current === "table"
-      ? "Blackjack"
-      : PAGES.find((p) => p.id === current)!.name;
+  const title = current === 'table' ? 'Blackjack' : PAGES.find((p) => p.id === current)!.name;
 
   return (
     <>
@@ -49,8 +46,8 @@ export function SiteMenu({ current }: { current: Page }) {
                 <li key={p.id}>
                   <a
                     href={hashFor(p.id)}
-                    className={p.id === current ? "current" : ""}
-                    aria-current={p.id === current ? "page" : undefined}
+                    className={p.id === current ? 'current' : ''}
+                    aria-current={p.id === current ? 'page' : undefined}
                     onClick={() => setOpen(false)}
                   >
                     <strong>{p.name}</strong>
