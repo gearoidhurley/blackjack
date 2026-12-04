@@ -37,4 +37,20 @@ export const OUTCOME_LABEL: Record<Outcome, string> = {
   push: 'Push',
   lose: 'Lose',
   bust: 'Bust',
+  surrender: 'Surrender',
 };
+
+/** The rules printed on the felt, e.g. "Blackjack pays 3 to 2 · Dealer stands on soft 17 · Insurance pays 2 to 1". */
+export function feltText(rules: {
+  blackjackPayout: number;
+  dealerHitsSoft17: boolean;
+  holeCard?: 'peek' | 'none';
+  surrender?: 'none' | 'late';
+}): string {
+  const pays = rules.blackjackPayout === 1.2 ? '6 to 5' : rules.blackjackPayout === 1.5 ? '3 to 2' : `${rules.blackjackPayout} to 1`;
+  const parts = [`Blackjack pays ${pays}`, `Dealer ${rules.dealerHitsSoft17 ? 'hits' : 'stands on'} soft 17`];
+  if (rules.holeCard === 'none') parts.push('No hole card');
+  if (rules.surrender === 'late') parts.push('Late surrender');
+  parts.push('Insurance pays 2 to 1');
+  return parts.join(' · ');
+}

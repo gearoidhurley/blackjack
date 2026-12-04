@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, loadSettings, normalisePenetration, saveSettings, SETTINGS_KEY } from './settings';
+import { DEFAULT_SETTINGS, loadSettings, normalisePenetration, saveSettings, SETTINGS_KEY, tableRulesOf } from './settings';
+import { RULE_PRESETS } from '../engine';
 
 function fakeStorage(initial: Record<string, string> = {}) {
   const map = new Map(Object.entries(initial));
@@ -17,7 +18,7 @@ describe('settings', () => {
 
   it('round-trips through storage (survives a refresh)', () => {
     const storage = fakeStorage();
-    const mine = { numDecks: 2, penetration: 0.6, cardFace: 'traditional', showCount: true, fastAnimations: true, trainer: true, betUnit: 25, betSpread: 12, hitSplitAces: true, resplitAces: true, minBet: 25, maxBet: 1000, spots: 7 } as const;
+    const mine = { numDecks: 2, penetration: 0.6, cardFace: 'traditional', showCount: true, fastAnimations: true, trainer: true, betUnit: 25, betSpread: 12, hitSplitAces: true, resplitAces: true, minBet: 25, maxBet: 1000, spots: 7, dealerHitsSoft17: true, blackjackPayout: 1.2, doubleOn: '9-11', doubleAfterSplit: false, holeCard: 'none', originalBetsOnly: true, surrender: 'late' } as const;
     saveSettings(mine, storage);
     expect(loadSettings(storage)).toEqual(mine);
   });
@@ -47,6 +48,14 @@ describe('settings', () => {
       minBet: 10, // max below min: both limits fall back together
       maxBet: 500,
       spots: 1, // 8 isn't an option
+      // Table rules weren't saved: Las Vegas Strip.
+      dealerHitsSoft17: false,
+      blackjackPayout: 1.5,
+      doubleOn: 'any',
+      doubleAfterSplit: true,
+      holeCard: 'peek',
+      originalBetsOnly: false,
+      surrender: 'none',
     });
   });
 
@@ -74,6 +83,12 @@ describe('settings', () => {
     const { hitSplitAces: _h, resplitAces: _r, ...old } = DEFAULT_SETTINGS;
     const storage = fakeStorage({ [SETTINGS_KEY]: JSON.stringify(old) });
     expect(loadSettings(storage)).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('table rules default to Las Vegas Strip (also for older saves), and bad values fall back', () => {
+    const { dealerHitsSoft17: _a, holeCard: _b, surrender: _c, ...old } = DEFAULT_SETTINGS;
+    const loaded = loadSettings(fakeStorage({ [SETTINGS_KEY]: JSON.stringify({ ...old, doubleOn: '8-12', blackjackPayout: 2 }) }));
+    expect(tableRulesOf(loaded)).toEqual(RULE_PRESETS.find((p) => p.id === 'vegas-strip')!.rules);
   });
 
   it('plays one spot by default (also for older saves)', () => {

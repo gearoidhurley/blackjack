@@ -30,7 +30,7 @@ import {
 } from '../engine';
 import { effectiveUnit } from '../settings/trainerSettings';
 import { clearTrainerScore, loadTrainerScore, saveTrainerScore } from '../stats/trainerScore';
-import type { Settings } from '../settings/settings';
+import { tableRulesOf, type Settings } from '../settings/settings';
 import { readDevOptions } from './devOptions';
 import { betweenHandsView, dealPress, runAnimationClock, type AnimationClock } from './tableState';
 import { clearSession, loadSession, saveSession, type SavedSession } from '../stats/session';
@@ -55,7 +55,7 @@ function createGame(settings: Settings, saved?: SavedSession | null): BlackjackG
     totalBoughtIn: saved?.totalBoughtIn ?? 0,
     rng,
     shoe,
-    rules: { numDecks, penetration, minBet, maxBet, hitSplitAces, resplitAces },
+    rules: { ...tableRulesOf(settings), penetration, minBet, maxBet, hitSplitAces, resplitAces },
   });
 }
 
@@ -134,6 +134,26 @@ export function useGame(settings: Settings) {
       game.shoe.setNextShuffle({ numDecks: settings.numDecks, penetration: settings.penetration });
     }
   }, [game, settings.numDecks, settings.penetration]);
+
+  // Table rules (presets, soft 17, doubling, hole card, surrender…) start with
+  // the next shoe, never mid-shoe. The trainer reads game.rules, so it always
+  // judges by the rules actually being played.
+  const shoeRules = tableRulesOf(settings);
+  const shoeRulesKey = JSON.stringify(shoeRules);
+  useEffect(() => {
+    game.setShoeRules(JSON.parse(shoeRulesKey));
+    redraw();
+  }, [game, shoeRulesKey]);
+
+  /** Shuffle now and start a new shoe (between hands), so new rules start at once. */
+  const newShoe = () => {
+    if (!(betting && !busy)) return;
+    game.newShoe();
+    setShuffling(true);
+    clearTimeout(shuffleTimer.current);
+    shuffleTimer.current = setTimeout(() => setShuffling(false), SHUFFLE_MESSAGE_MS);
+    redraw();
+  };
 
   // Table limits apply between hands straight away, otherwise once the hand is over.
   useEffect(() => {
@@ -593,6 +613,8 @@ export function useGame(settings: Settings) {
     showSpot: view.showSpot,
     deal,
     play,
+    /** Start a new shoe now (between hands), so changed rules start at once. */
+    newShoe,
     /** Double or split you couldn't cover: the popup is open for this play (or null). */
     shortOf,
     shortfall: game.shortfall,

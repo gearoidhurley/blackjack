@@ -2735,3 +2735,11 @@ kbd {
   text-align: center;
   color: var(--ink);
 }
+
+/* "Shuffle now and use the new rules" in Settings. */
+.btn.small-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+  margin: 2px 0 12px;
+}

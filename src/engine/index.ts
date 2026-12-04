@@ -8,3 +8,4 @@ export * from './random';
 export * from './rules';
 export * from './shoe';
 export * from './strategy';
+export * from './presets';

@@ -85,7 +85,7 @@ describe('blackjack', () => {
   it('blackjack beats a three-card 21', () => {
     const hand: PlayerHand = {
       id: 1, spot: 0, cards: cards('A', 'K'), bet: 10, doubled: false, fromSplit: false,
-      splitAces: false, done: true, outcome: null, payout: 0,
+      splitAces: false, surrendered: false, done: true, outcome: null, payout: 0,
     };
     settleHand(hand, cards('7', '7', '7'), false, 1.5);
     expect(hand.outcome).toBe('blackjack');

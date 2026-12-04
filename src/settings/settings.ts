@@ -1,5 +1,6 @@
 // Player settings: card design, shoe setup, the counting panel, the trainer, animation speed and table limits.
 // Saved in the browser so they survive a refresh.
+import type { DoubleOn, HoleCard, SurrenderRule, TableRules } from '../engine';
 import { browserStorage, readJsonObject, writeJson, type ReadStorage, type WriteStorage } from '../storage';
 import { isValidTableLimits, NO_LIMIT } from './tableLimits';
 import { isValidBetUnit, SPREAD_OPTIONS } from './trainerSettings';
@@ -10,6 +11,11 @@ export type DeckCount = (typeof DECK_OPTIONS)[number];
 /** How many betting spots you can play at once: up to seven, like a real table. */
 export const SPOT_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
 export type SpotCount = (typeof SPOT_OPTIONS)[number];
+
+export const BLACKJACK_PAYOUTS = [1.5, 1.2] as const;
+export const DOUBLE_ON_OPTIONS: readonly DoubleOn[] = ['any', '9-11', '10-11'];
+export const HOLE_CARD_OPTIONS: readonly HoleCard[] = ['peek', 'none'];
+export const SURRENDER_OPTIONS: readonly SurrenderRule[] = ['none', 'late'];
 
 export const PENETRATION_MIN = 0.5;
 export const PENETRATION_MAX = 0.9;
@@ -24,6 +30,15 @@ export type CardFace = (typeof CARD_FACES)[number]['id'];
 
 export interface Settings {
   numDecks: DeckCount;
+  // Table rules (presets set these together; changes start with the next shoe).
+  dealerHitsSoft17: boolean;
+  /** 1.5 = 3:2, 1.2 = 6:5. */
+  blackjackPayout: number;
+  doubleOn: DoubleOn;
+  doubleAfterSplit: boolean;
+  holeCard: HoleCard;
+  originalBetsOnly: boolean;
+  surrender: SurrenderRule;
   penetration: number;
   cardFace: CardFace;
   showCount: boolean;
@@ -48,6 +63,14 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   numDecks: 6,
+  // Las Vegas Strip rules.
+  dealerHitsSoft17: false,
+  blackjackPayout: 1.5,
+  doubleOn: 'any',
+  doubleAfterSplit: true,
+  holeCard: 'peek',
+  originalBetsOnly: false,
+  surrender: 'none',
   penetration: 0.75,
   cardFace: 'classic',
   showCount: false,
@@ -84,6 +107,13 @@ export function loadSettings(storage: ReadStorage | undefined = browserStorage()
   const d = DEFAULT_SETTINGS;
   return {
     numDecks: pick((DECK_OPTIONS as readonly unknown[]).includes(data.numDecks), data.numDecks, d.numDecks),
+    dealerHitsSoft17: pick(typeof data.dealerHitsSoft17 === 'boolean', data.dealerHitsSoft17, d.dealerHitsSoft17),
+    blackjackPayout: pick((BLACKJACK_PAYOUTS as readonly unknown[]).includes(data.blackjackPayout), data.blackjackPayout, d.blackjackPayout),
+    doubleOn: pick((DOUBLE_ON_OPTIONS as readonly unknown[]).includes(data.doubleOn), data.doubleOn, d.doubleOn),
+    doubleAfterSplit: pick(typeof data.doubleAfterSplit === 'boolean', data.doubleAfterSplit, d.doubleAfterSplit),
+    holeCard: pick((HOLE_CARD_OPTIONS as readonly unknown[]).includes(data.holeCard), data.holeCard, d.holeCard),
+    originalBetsOnly: pick(typeof data.originalBetsOnly === 'boolean', data.originalBetsOnly, d.originalBetsOnly),
+    surrender: pick((SURRENDER_OPTIONS as readonly unknown[]).includes(data.surrender), data.surrender, d.surrender),
     penetration:
       typeof data.penetration === 'number' && Number.isFinite(data.penetration)
         ? normalisePenetration(data.penetration)
@@ -108,4 +138,18 @@ export function loadSettings(storage: ReadStorage | undefined = browserStorage()
 export function saveSettings(settings: Settings, storage: WriteStorage | undefined = browserStorage()): void {
   // A file can't hold Infinity: "No limit" is saved as null.
   writeJson(SETTINGS_KEY, { ...settings, maxBet: settings.maxBet === NO_LIMIT ? null : settings.maxBet }, storage);
+}
+
+/** The table rules part of the settings. */
+export function tableRulesOf(s: Settings): TableRules {
+  return {
+    numDecks: s.numDecks,
+    dealerHitsSoft17: s.dealerHitsSoft17,
+    blackjackPayout: s.blackjackPayout,
+    doubleOn: s.doubleOn,
+    doubleAfterSplit: s.doubleAfterSplit,
+    holeCard: s.holeCard,
+    originalBetsOnly: s.originalBetsOnly,
+    surrender: s.surrender,
+  };
 }

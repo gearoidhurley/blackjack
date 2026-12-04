@@ -4,7 +4,15 @@
 // play, below it the other.
 //
 // Unlike basic strategy, these are the standard published numbers, not
-// something we calculate.
+// something we calculate. With late surrender, the "Fab 4" surrender plays
+// are added.
+//
+// No hole card (European): these numbers were worked out for tables where
+// the dealer peeks. Against a 10 or an ace, standing vs hitting comes out
+// exactly the same either way (you risk one bet whatever happens), so those
+// plays are kept. Plays that put more money out (doubling, splitting) or
+// surrender are different without a peek, so against a 10 or ace they're
+// left out and basic strategy for the table's rules is used instead.
 import type { CardValue, Play, StrategyRules } from './basicStrategy';
 
 export type InsurancePlay = 'insurance' | 'no-insurance';
@@ -57,6 +65,45 @@ export const ILLUSTRIOUS_18: readonly Deviation[] = [
   { name: '13 vs 3', hand: hard(13), up: 3, index: -2, atOrAbove: 'stand', below: 'hit' },
 ];
 
+const withSurrender = (rules: StrategyRules) => rules.surrender === 'late';
+
+/** The "Fab 4" late-surrender plays (Hi-Lo), used only at tables with surrender. */
+export const FAB_4: readonly Deviation[] = [
+  { name: '14 vs 10 (surrender)', hand: hard(14), up: 10, index: 3, atOrAbove: 'surrender', below: 'hit', onlyIf: withSurrender },
+  { name: '15 vs 10 (surrender)', hand: hard(15), up: 10, index: 0, atOrAbove: 'surrender', below: 'hit', onlyIf: withSurrender },
+  { name: '15 vs 9 (surrender)', hand: hard(15), up: 9, index: 2, atOrAbove: 'surrender', below: 'hit', onlyIf: withSurrender },
+  {
+    name: '15 vs A (surrender)',
+    hand: hard(15),
+    up: 1,
+    index: 1,
+    atOrAbove: 'surrender',
+    below: 'hit',
+    onlyIf: (rules) => withSurrender(rules) && !rules.dealerHitsSoft17,
+  },
+  {
+    name: '15 vs A (surrender)',
+    hand: hard(15),
+    up: 1,
+    index: -1,
+    atOrAbove: 'surrender',
+    below: 'hit',
+    onlyIf: (rules) => withSurrender(rules) && rules.dealerHitsSoft17,
+  },
+];
+
+/** Every count play for these rules. */
+export function deviationsFor(rules: StrategyRules): Deviation[] {
+  return [...ILLUSTRIOUS_18, ...FAB_4].filter((d) => (!d.onlyIf || d.onlyIf(rules)) && keptWithoutPeek(rules, d));
+}
+
+/** No hole card: against a 10 or ace, only the stand-or-hit plays (and insurance) still hold. */
+function keptWithoutPeek(rules: StrategyRules, d: Deviation): boolean {
+  if (rules.holeCard !== 'none' || d.hand.kind === 'insurance' || (d.up !== 1 && d.up !== 10)) return true;
+  const plays = [d.atOrAbove, d.below];
+  return plays.every((p) => p === 'hit' || p === 'stand');
+}
+
 /** True counts are rounded down for index plays and betting (+2.9 plays as +2). */
 export const wholeTrueCount = (trueCount: number): number => Math.floor(trueCount + 1e-9);
 
@@ -76,13 +123,21 @@ export function findDeviation(
   rules: StrategyRules,
   situation:
     | { kind: 'insurance' }
-    | { kind: 'hand'; total: number; soft: boolean; pairValue: CardValue | null; up: CardValue; canDouble: boolean; canSplit: boolean },
+    | {
+        kind: 'hand';
+        total: number;
+        soft: boolean;
+        pairValue: CardValue | null;
+        up: CardValue;
+        canDouble: boolean;
+        canSplit: boolean;
+        canSurrender?: boolean;
+      },
   basic: Play | InsurancePlay,
   trueCount: number,
 ): DeviationCheck | null {
   const tc = wholeTrueCount(trueCount);
-  for (const deviation of ILLUSTRIOUS_18) {
-    if (deviation.onlyIf && !deviation.onlyIf(rules)) continue;
+  for (const deviation of deviationsFor(rules)) {
     const { hand } = deviation;
     if (situation.kind === 'insurance') {
       if (hand.kind !== 'insurance') continue;
@@ -92,6 +147,8 @@ export function findDeviation(
       if (hand.kind === 'pair' && (situation.pairValue !== hand.value || !situation.canSplit)) continue;
       const needsDouble = deviation.atOrAbove === 'double' || deviation.below === 'double';
       if (needsDouble && !situation.canDouble) continue;
+      const needsSurrender = deviation.atOrAbove === 'surrender' || deviation.below === 'surrender';
+      if (needsSurrender && !situation.canSurrender) continue;
     }
     if (basic !== deviation.atOrAbove && basic !== deviation.below) continue;
     return { deviation, play: tc >= deviation.index ? deviation.atOrAbove : deviation.below };

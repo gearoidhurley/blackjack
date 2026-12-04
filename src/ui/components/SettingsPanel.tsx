@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { NO_LIMIT, parseTableLimits, type TableLimits } from '../../settings/tableLimits';
 import { parseBetUnit, SPREAD_OPTIONS } from '../../settings/trainerSettings';
 import { formatChips } from '../format';
-import { cutCardIndexFor, type Card, type Shoe } from '../../engine';
+import { cutCardIndexFor, type Card, type Shoe, type TableRules } from '../../engine';
+import { TableRulesSection } from './TableRulesSection';
 import {
   CARD_FACES,
   DECK_OPTIONS,
@@ -24,6 +25,10 @@ interface Props {
   /** Limits in force right now, and any waiting for the current hand to end. */
   limitsNow: TableLimits;
   limitsPending: TableLimits | null;
+  /** Table rules being played now, whether new ones are waiting for the next shoe, and how to start one now. */
+  rulesNow: TableRules;
+  rulesPending: boolean;
+  onNewShoe?: () => void;
   /** Extra sections (e.g. session controls) supplied by the page. */
   children?: ReactNode;
 }
@@ -42,7 +47,19 @@ const percent = (fraction: number) => `${Math.round(fraction * 100)}%`;
  * Escape-to-close and keeps keyboard focus inside the panel for free.
  * Opening it mid-hand is fine: nothing here changes the round in progress.
  */
-export function SettingsPanel({ open, onClose, settings, onChange, shoe, limitsNow, limitsPending, children }: Props) {
+export function SettingsPanel({
+  open,
+  onClose,
+  settings,
+  onChange,
+  shoe,
+  limitsNow,
+  limitsPending,
+  rulesNow,
+  rulesPending,
+  onNewShoe,
+  children,
+}: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -100,6 +117,14 @@ export function SettingsPanel({ open, onClose, settings, onChange, shoe, limitsN
             Traditional faces: the public-domain (CC0) English-pattern deck by Dmitry Fomin, from Wikimedia Commons.
           </p>
         </section>
+
+        <TableRulesSection
+          settings={settings}
+          onChange={onChange}
+          rulesNow={rulesNow}
+          rulesPending={rulesPending}
+          onNewShoe={onNewShoe}
+        />
 
         <section className="settings-section">
           <h3>Shoe</h3>

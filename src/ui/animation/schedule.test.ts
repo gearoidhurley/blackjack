@@ -32,6 +32,20 @@ describe('animation timeline', () => {
     expect(s.totalMs).toBe(300 + 300 + 50);
   });
 
+  it('no hole card (European): the dealer’s second card is dealt face up after you stand, no flip', () => {
+    // Deal order without a hole card: player, dealer up, player; then the dealer's cards after you stand.
+    const game = rigged(['10', '9'], ['6', '10'], ['5'], { rules: { holeCard: 'none' } });
+    game.startRound(10);
+    expect(game.dealerCards).toHaveLength(1);
+    const before = snapshot(game);
+    game.stand();
+    const s = buildSchedule(before, snapshot(game), T);
+    const [, second, third] = game.dealerCards;
+    expect(s.flipDelay).toBeNull();
+    expect(s.delays[cardId(second)]).toBe(0);
+    expect(s.delays[cardId(third)]).toBe(500);
+  });
+
   it('a hit animates only the one new card', () => {
     const game = rigged(['10', '2'], ['9', '7'], ['3']);
     game.startRound(10);

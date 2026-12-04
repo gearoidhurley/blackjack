@@ -25,6 +25,8 @@ export interface Decision {
   /** What the table allowed at that moment. */
   canDouble: boolean;
   canSplit: boolean;
+  /** Surrender was open (first two cards, table allows it). Missing = no. */
+  canSurrender?: boolean;
   /**
    * True count at that moment, saved when you made the decision (the game
    * always tracks it), or null if unknown. The review judges against this
@@ -67,6 +69,7 @@ const PLAY_NAME: Record<Action, string> = {
   stand: 'Stand',
   double: 'Double',
   split: 'Split',
+  surrender: 'Surrender',
   insurance: 'Take insurance',
   'no-insurance': 'No insurance',
 };
@@ -117,6 +120,8 @@ function whatYouDid(action: Action, s: Situation): string {
       return `You doubled ${handName(s)} ${vs}.`;
     case 'split':
       return `You split ${handName(s, true)} ${vs}.`;
+    case 'surrender':
+      return `You surrendered ${handName(s)} ${vs}.`;
     case 'insurance':
       return 'You took insurance.';
     case 'no-insurance':
@@ -134,6 +139,13 @@ export function reason(correct: Action, did: Action, s: Situation): string {
     return 'Insurance only pays when over a third of the cards left are tens; without a high count it loses money.';
   }
   if (correct === 'insurance') return 'At true count +3 or higher enough tens are left that insurance pays.';
+
+  if (correct === 'surrender') {
+    return `${t} against a ${u} loses well over half the time: giving up half your bet loses less than playing it.`;
+  }
+  if (did === 'surrender') {
+    return `${t} against a ${u} isn’t bad enough to give up: playing it on loses less than half a bet on average.`;
+  }
 
   if (correct === 'split') {
     if (s.pairValue === 1) return 'Two hands starting with an ace are far stronger than one soft 12.';
@@ -189,20 +201,20 @@ export interface CorrectPlay {
 
 /**
  * The correct play: basic strategy for these rules, changed by the
- * Illustrious 18 whenever the true count says so.
+ * Illustrious 18 (and the Fab 4 surrenders, when the table has surrender)
+ * whenever the true count says so.
  */
 export function correctPlay(rules: StrategyRules, d: Decision): CorrectPlay {
   const s = situationOf(d);
   const isInsurance = d.action === 'insurance' || d.action === 'no-insurance';
-  const basic: Action = isInsurance
-    ? 'no-insurance'
-    : basicPlay(rules, { cards: s.values, up: s.up }, { canDouble: d.canDouble, canSplit: d.canSplit });
+  const options = { canDouble: d.canDouble, canSplit: d.canSplit, canSurrender: d.canSurrender ?? false };
+  const basic: Action = isInsurance ? 'no-insurance' : basicPlay(rules, { cards: s.values, up: s.up }, options);
   if (d.trueCount === null) return { correct: basic, basic, deviation: null };
   const found = findDeviation(
     rules,
     isInsurance
       ? { kind: 'insurance' }
-      : { kind: 'hand', total: s.total, soft: s.soft, pairValue: s.pairValue, up: s.up, canDouble: d.canDouble, canSplit: d.canSplit },
+      : { kind: 'hand', total: s.total, soft: s.soft, pairValue: s.pairValue, up: s.up, ...options },
     basic,
     d.trueCount,
   );
@@ -221,6 +233,8 @@ function playOn(play: Action, s: Situation): string {
       return `Double ${handName(s)} ${vs}`;
     case 'split':
       return `Split ${handName(s, true)} ${vs}`;
+    case 'surrender':
+      return `Surrender ${handName(s)} ${vs}`;
     case 'insurance':
       return 'Take insurance';
     case 'no-insurance':

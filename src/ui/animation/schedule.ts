@@ -170,9 +170,11 @@ export function buildSchedule(before: TableSnapshot, after: TableSnapshot, t: Ti
     }
   }
 
-  // The hole card flips once the player's cards have landed.
+  // The hole card flips once the player's cards have landed. (With no hole
+  // card, European style, the dealer's second card is simply dealt face up.)
   let flipDelay: number | null = null;
-  if (after.holeRevealed && (freshDeal || !before.holeRevealed)) {
+  const holeOnTable = freshDeal ? after.dealer.length >= 2 : before.dealer.length >= 2;
+  if (after.holeRevealed && holeOnTable && (freshDeal || !before.holeRevealed)) {
     flipDelay = end;
     end = flipDelay + t.flipDuration;
     next = end;

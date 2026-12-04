@@ -9,7 +9,7 @@ import { ChipTray, SpotPile } from './components/Chip';
 import { ChipFlights } from './components/ChipFlights';
 import { Controls } from './components/Controls';
 import { HandView, type CardItem } from './components/HandView';
-import { describeTotal, formatChips } from './format';
+import { describeTotal, formatChips, feltText } from './format';
 import { useGame } from './useGame';
 import { speedOf } from './animation/schedule';
 import { SettingsPanel } from './components/SettingsPanel';
@@ -185,7 +185,7 @@ export function App() {
         {/* With 3-4 split hands we need the room, so the rules banner steps aside. */}
         {(seatLayout ? seats <= 2 : handsShown <= 2) && (
           <div className="table-rules">
-            Blackjack pays 3 to 2 · Dealer stands on soft 17 · Insurance pays 2 to 1
+            {feltText(game.rules)}
           </div>
         )}
 
@@ -316,6 +316,9 @@ export function App() {
         shoe={game.shoe}
         limitsNow={game.rules}
         limitsPending={game.pendingTableLimits}
+        rulesNow={game.rules}
+        rulesPending={game.pendingShoeRules !== null}
+        onNewShoe={betweenHands ? g.newShoe : undefined}
       >
         <section className="settings-section">
           <h3>Session</h3>

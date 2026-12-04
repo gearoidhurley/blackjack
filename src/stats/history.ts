@@ -136,8 +136,8 @@ export function loadHistory(storage: ReadStorage | undefined = browserStorage())
   return data.filter(isEntry).slice(0, HISTORY_LIMIT);
 }
 
-const ACTIONS: readonly string[] = ['hit', 'stand', 'double', 'split', 'insurance', 'no-insurance'];
-const OUTCOMES: readonly string[] = ['blackjack', 'win', 'push', 'lose', 'bust'];
+const ACTIONS: readonly string[] = ['hit', 'stand', 'double', 'split', 'surrender', 'insurance', 'no-insurance'];
+const OUTCOMES: readonly string[] = ['blackjack', 'win', 'push', 'lose', 'bust', 'surrender'];
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const obj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 

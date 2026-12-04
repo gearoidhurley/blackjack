@@ -18,25 +18,36 @@
 //    out the best play from there (doubling only if double-after-split is on;
 //    split aces get one card, unless the table lets you play them normally). Re-splitting is left out; it almost never
 //    changes the right play.
-import type { Rules } from '../rules';
+//  - No hole card (European): if the dealer turns out NOT to have blackjack,
+//    the hand plays exactly as above. If they do, you lose whatever you put
+//    out (two bets after doubling or splitting, unless only original bets
+//    are lost). So each play's value is
+//      P(no blackjack) x value above - P(blackjack) x chips at risk.
+//    Hitting and standing risk one bet either way, so only doubling,
+//    splitting and surrendering change.
+//  - Surrender is worth exactly -0.5 (half the bet back).
+import { doubleTotalAllowed, type Rules } from '../rules';
 
 /** Card values 1 (ace) to 10 (ten, jack, queen, king). */
 export type CardValue = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 export const CARD_VALUES: readonly CardValue[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
-export type Play = 'hit' | 'stand' | 'double' | 'split';
+export type Play = 'hit' | 'stand' | 'double' | 'split' | 'surrender';
 
 /** The rules that change the right play. */
 export type StrategyRules = Pick<Rules, 'numDecks' | 'dealerHitsSoft17' | 'doubleAfterSplit'> &
   // Split aces: one card only (the default) or played normally; re-splitting allowed or not.
-  Partial<Pick<Rules, 'hitSplitAces' | 'resplitAces'>>;
+  Partial<Pick<Rules, 'hitSplitAces' | 'resplitAces' | 'doubleOn' | 'holeCard' | 'originalBetsOnly' | 'surrender'>>;
 
 /** Expected value (in bets) of each play; null when it isn't possible. */
 export interface PlayValues {
   stand: number;
   hit: number;
+  /** -Infinity when the table doesn't allow doubling this total. */
   double: number;
   split: number | null;
+  /** null when the table has no surrender. */
+  surrender: number | null;
 }
 
 /** Chances of each card value coming next, indexed 1-10 (index 0 unused). */
@@ -169,7 +180,20 @@ const cache = new Map<string, PlayValues>();
  */
 export function playValues(rules: StrategyRules, a: CardValue, b: CardValue, up: CardValue): PlayValues {
   const hitSplitAces = rules.hitSplitAces ?? false;
-  const key = `${rules.numDecks}|${rules.dealerHitsSoft17}|${rules.doubleAfterSplit}|${hitSplitAces}|${a},${b}|${up}`;
+  const doubleOn = rules.doubleOn ?? 'any';
+  const noHoleCard = rules.holeCard === 'none';
+  const key = [
+    rules.numDecks,
+    rules.dealerHitsSoft17,
+    rules.doubleAfterSplit,
+    hitSplitAces,
+    doubleOn,
+    noHoleCard,
+    rules.originalBetsOnly ?? false,
+    rules.surrender ?? 'none',
+    `${a},${b}`,
+    up,
+  ].join('|');
   const known = cache.get(key);
   if (known) return known;
 
@@ -191,19 +215,36 @@ export function playValues(rules: StrategyRules, a: CardValue, b: CardValue, up:
       if (a === 1 && !hitSplitAces) ev = calc.stand(s, hasAce);
       else {
         ev = calc.play(s, hasAce);
-        if (rules.doubleAfterSplit) ev = Math.max(ev, calc.double(s, hasAce));
+        if (rules.doubleAfterSplit && doubleTotalAllowed(doubleOn, best(s, hasAce), isSoft(s, hasAce))) {
+          ev = Math.max(ev, calc.double(s, hasAce));
+        }
       }
       oneHand += odds[v] * ev;
     }
     split = 2 * oneHand;
   }
 
-  const values: PlayValues = {
+  let values: PlayValues = {
     stand: calc.stand(sum, ace),
     hit: calc.hit(sum, ace),
-    double: calc.double(sum, ace),
+    double: doubleTotalAllowed(doubleOn, best(sum, ace), isSoft(sum, ace)) ? calc.double(sum, ace) : -Infinity,
     split,
+    surrender: rules.surrender === 'late' ? -0.5 : null,
   };
+  // No hole card: the dealer may still have blackjack (an ace or ten showing).
+  const pBJ = !noHoleCard ? 0 : up === 1 ? odds[10] : up === 10 ? odds[1] : 0;
+  if (pBJ > 0) {
+    const extraLost = rules.originalBetsOnly ? 1 : 2;
+    const mix = (ev: number, atRisk: number) => (1 - pBJ) * ev - pBJ * atRisk;
+    values = {
+      stand: mix(values.stand, 1),
+      hit: mix(values.hit, 1),
+      double: mix(values.double, extraLost),
+      split: values.split === null ? null : mix(values.split, extraLost),
+      // Surrendered before the dealer's second card: half back whatever it is.
+      surrender: values.surrender,
+    };
+  }
   cache.set(key, values);
   return values;
 }
@@ -212,6 +253,8 @@ export function playValues(rules: StrategyRules, a: CardValue, b: CardValue, up:
 export interface Options {
   canDouble: boolean;
   canSplit: boolean;
+  /** Surrender is open right now (first two cards, the table allows it). */
+  canSurrender?: boolean;
 }
 
 /** The best allowed play from a set of values. Ties go to the simpler play. */
@@ -222,7 +265,11 @@ export function bestOf(values: PlayValues, options: Options): Play {
     play = 'double';
     ev = values.double;
   }
-  if (options.canSplit && values.split !== null && values.split > ev) play = 'split';
+  if (options.canSplit && values.split !== null && values.split > ev) {
+    play = 'split';
+    ev = values.split;
+  }
+  if (options.canSurrender && values.surrender !== null && values.surrender > ev) play = 'surrender';
   return play;
 }
 
@@ -282,16 +329,21 @@ export function valuesFor(rules: StrategyRules, { cards, up }: HandShape): PlayV
   const { total, soft } = totalOf(cards);
   const [a, b] = representativeCards(total, soft);
   const values = playValues(rules, a, b, up);
-  // A three-card hand can't be split, even if its typical two-card hand could.
-  return { ...values, split: null };
+  // A three-card hand can't be split or surrendered, even if its typical two-card hand could.
+  return { ...values, split: null, surrender: null };
 }
 
 /** One chart cell, in the short form printed on strategy cards. */
-export type ChartCell = 'H' | 'S' | 'D' | 'Ds' | 'P';
+export type ChartCell = 'H' | 'S' | 'D' | 'Ds' | 'P' | 'Rh' | 'Rs' | 'Rp';
 
 const UP_CARDS: readonly CardValue[] = [2, 3, 4, 5, 6, 7, 8, 9, 10, 1];
 
 function cell(values: PlayValues, pair: boolean): ChartCell {
+  // Surrender if allowed; otherwise hit, stand or split.
+  if (bestOf(values, { canDouble: true, canSplit: pair, canSurrender: true }) === 'surrender') {
+    const otherwise = bestOf(values, { canDouble: false, canSplit: pair });
+    return otherwise === 'split' ? 'Rp' : otherwise === 'stand' ? 'Rs' : 'Rh';
+  }
   if (pair && bestOf(values, { canDouble: true, canSplit: true }) === 'split') return 'P';
   const withDouble = bestOf(values, { canDouble: true, canSplit: false });
   if (withDouble !== 'double') return withDouble === 'hit' ? 'H' : 'S';

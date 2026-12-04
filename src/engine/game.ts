@@ -12,13 +12,13 @@ import { decksRemaining, hiLoCount, hiLoValue, trueCount } from './count';
 import { dealerShouldHit } from './dealer';
 import { handValue, isBlackjack, isBust } from './hand';
 import type { Rng } from './random';
-import { DEFAULT_RULES, type Rules } from './rules';
+import { DEFAULT_RULES, doubleTotalAllowed, type Rules, type TableRules } from './rules';
 import { Shoe } from './shoe';
 
 /** Where we are in a round. The UI shows different buttons for each phase. */
 export type Phase = 'betting' | 'insurance' | 'playerTurn' | 'roundOver';
 
-export type Outcome = 'blackjack' | 'win' | 'push' | 'lose' | 'bust';
+export type Outcome = 'blackjack' | 'win' | 'push' | 'lose' | 'bust' | 'surrender';
 
 export interface PlayerHand {
   /** Permanent ID for this hand (unique in the session), so the screen can follow it when hands are inserted by a split. */
@@ -32,6 +32,8 @@ export interface PlayerHand {
   fromSplit: boolean;
   /** Split aces get exactly one card each. */
   splitAces: boolean;
+  /** Given up for half the bet back. */
+  surrendered: boolean;
   done: boolean;
   outcome: Outcome | null;
   /** Chips returned to the bankroll when the round settled (stake included). */
@@ -76,6 +78,10 @@ export class BlackjackGame {
   private nextTableLimits: { minBet: number; maxBet: number } | null = null;
   /** New split-ace rules waiting for the current hand to finish, or null. */
   private nextSplitAceRules: SplitAceRules | null = null;
+  /** New table rules waiting for the next shoe, or null. */
+  private nextShoeRules: TableRules | null = null;
+  /** Each spot's bet when the round was dealt (0 = sat out), before any doubles or splits. */
+  private originalBets: number[] = [];
   readonly shoe: Shoe;
   bankroll: number;
   /** Everything bought in this session, to see if you're up or down. */
@@ -185,6 +191,44 @@ export class BlackjackGame {
     }
   }
 
+  /** Table rules chosen that will start with the next shoe (null if none). */
+  get pendingShoeRules(): TableRules | null {
+    return this.nextShoeRules;
+  }
+
+  /**
+   * Change the table rules (decks, soft 17, blackjack payout, doubling, hole
+   * card, surrender). Rules never change in the middle of a shoe: they start
+   * with the next shuffle. The one exception is a shoe nothing has been dealt
+   * from yet, which is simply reshuffled with the new rules.
+   */
+  setShoeRules(rules: TableRules): void {
+    const now = this.currentRules;
+    const same = (Object.keys(rules) as (keyof TableRules)[]).every((k) => rules[k] === now[k]);
+    if (same && this.shoe.nextShuffleConfig.numDecks === rules.numDecks) {
+      this.nextShoeRules = null;
+      return;
+    }
+    this.nextShoeRules = { ...rules };
+    this.shoe.setNextShuffle({ numDecks: rules.numDecks, penetration: this.shoe.nextShuffleConfig.penetration });
+    if (this.canBuyIn() && this.shoe.dealtSinceShuffle().length === 0) this.newShoe();
+  }
+
+  /** Start a new shoe now (between hands), with any rule changes waiting for it. */
+  newShoe(): void {
+    if (!this.canBuyIn()) throw new Error('You can only change shoes between hands');
+    this.shoe.shuffle();
+    this.shuffledForNextRound = true;
+    this.applyShoeRules();
+  }
+
+  /** A new shoe has started: rules waiting for it apply now. */
+  private applyShoeRules(): void {
+    if (this.nextShoeRules) this.currentRules = { ...this.currentRules, ...this.nextShoeRules };
+    this.nextShoeRules = null;
+    this.currentRules = { ...this.currentRules, numDecks: this.shoe.numDecks };
+  }
+
   /** The bankroll just before the current (or last) round's bet was placed. */
   get bankrollBeforeRound(): number {
     return this.bankrollAtRoundStart;
@@ -222,6 +266,7 @@ export class BlackjackGame {
     if (!this.shoe.cutCardReached) return false;
     this.shoe.shuffle();
     this.shuffledForNextRound = true;
+    this.applyShoeRules();
     return true;
   }
 
@@ -304,7 +349,20 @@ export class BlackjackGame {
     if (hand.cards.length !== 2) return false;
     if (hand.splitAces && !this.rules.hitSplitAces) return false;
     if (hand.fromSplit && !this.rules.doubleAfterSplit) return false;
-    return true;
+    const { total, soft } = handValue(hand.cards);
+    return doubleTotalAllowed(this.rules.doubleOn, total, soft);
+  }
+
+  /** Late surrender: your first two cards on a spot (not after a split), when the table allows it. */
+  canSurrender(): boolean {
+    const hand = this.activeHand;
+    if (this.rules.surrender !== 'late' || this.phase !== 'playerTurn' || !hand) return false;
+    return hand.cards.length === 2 && !hand.fromSplit && !hand.done;
+  }
+
+  /** The table has no hole card: the dealer's second card comes after everyone has played. */
+  get noHoleCard(): boolean {
+    return this.rules.holeCard === 'none';
   }
 
   /** Allowed by the rules and you can cover it from your bankroll. */
@@ -369,6 +427,7 @@ export class BlackjackGame {
     this.bankroll -= bets.reduce((a, b) => a + b, 0);
     this.seatCount = bets.length;
     this.playerHands = bets.flatMap((b, spot) => (b > 0 ? [newHand([], b, spot)] : []));
+    this.originalBets = [...bets];
     this.activeHandIndex = 0;
     this.dealerCards = [];
     this.holeCardRevealed = false;
@@ -378,12 +437,15 @@ export class BlackjackGame {
     this.lastRoundNet = 0;
 
     // Casino order: a card to each spot, dealer (face up), a second card to
-    // each spot, dealer (face down).
+    // each spot, dealer (face down). With no hole card (European) the
+    // dealer's second card waits until every player has finished.
     for (const hand of this.playerHands) hand.cards.push(this.shoe.draw());
     this.dealerCards.push(this.shoe.draw());
     for (const hand of this.playerHands) hand.cards.push(this.shoe.draw());
-    this.dealerCards.push(this.shoe.draw());
-    this.holeCardShuffle = this.shoe.shuffleCount;
+    if (!this.noHoleCard) {
+      this.dealerCards.push(this.shoe.draw());
+      this.holeCardShuffle = this.shoe.shuffleCount;
+    }
 
     if (this.dealerUpCard!.rank === 'A' && this.rules.offerInsurance) {
       this.phase = 'insurance';
@@ -417,6 +479,13 @@ export class BlackjackGame {
 
   stand(): void {
     if (!this.canStand()) throw new Error('Cannot stand now');
+    this.advanceToNextHand();
+  }
+
+  /** Give up the hand: half the bet comes back when the round settles. */
+  surrender(): void {
+    if (!this.canSurrender()) throw new Error('Cannot surrender now');
+    this.activeHand!.surrendered = true;
     this.advanceToNextHand();
   }
 
@@ -484,14 +553,14 @@ export class BlackjackGame {
     return needed;
   }
 
-  /** The dealer checks the hole card for blackjack (only possible with an ace or ten showing). */
+  /**
+   * The dealer checks the hole card for blackjack (only possible with an ace
+   * or ten showing). With no hole card there's nothing to check yet: play
+   * goes straight to the players, and insurance is settled at the end.
+   */
   private afterPeek(): void {
-    const dealerBJ = isBlackjack(this.dealerCards);
-    if (this.insuranceBet > 0) {
-      this.insuranceResult = dealerBJ ? 'won' : 'lost';
-      // Insurance pays 2:1, so a win returns the stake plus twice the stake.
-      if (dealerBJ) this.bankroll += this.insuranceBet * 3;
-    }
+    const dealerBJ = !this.noHoleCard && isBlackjack(this.dealerCards);
+    if (!this.noHoleCard) this.settleInsurance(dealerBJ);
     if (dealerBJ || this.playerHands.every(isNatural)) {
       this.finishRound();
       return;
@@ -522,12 +591,22 @@ export class BlackjackGame {
     this.autoFinishIfNeeded();
   }
 
+  /** Insurance pays 2:1, so a win returns the stake plus twice the stake. */
+  private settleInsurance(dealerBJ: boolean): void {
+    if (this.insuranceBet === 0 || this.insuranceResult !== null) return;
+    this.insuranceResult = dealerBJ ? 'won' : 'lost';
+    if (dealerBJ) this.bankroll += this.insuranceBet * 3;
+  }
+
   private finishRound(): void {
     this.holeCardRevealed = true;
+    // No hole card: the dealer's second card now, after everyone has played.
+    if (this.dealerCards.length === 1) this.dealerCards.push(this.shoe.draw());
     const dealerBJ = isBlackjack(this.dealerCards);
+    this.settleInsurance(dealerBJ);
 
     // The dealer only draws if there's a hand still in play that needs beating.
-    const handsInPlay = this.playerHands.some((h) => !isBust(h.cards) && !isNatural(h));
+    const handsInPlay = this.playerHands.some((h) => !h.surrendered && !isBust(h.cards) && !isNatural(h));
     if (!dealerBJ && handsInPlay) {
       while (dealerShouldHit(this.dealerCards, this.rules)) this.dealerCards.push(this.shoe.draw());
     }
@@ -535,8 +614,13 @@ export class BlackjackGame {
     for (const hand of this.playerHands) {
       hand.done = true;
       settleHand(hand, this.dealerCards, dealerBJ, this.rules.blackjackPayout);
-      this.bankroll += hand.payout;
     }
+    // European "original bets only": a dealer blackjack takes just the
+    // original bet on each spot; doubled and split chips come back.
+    if (dealerBJ && this.noHoleCard && this.rules.originalBetsOnly) {
+      this.originalBets.forEach((original, spot) => refundToOriginalBet(this.playerHands.filter((h) => h.spot === spot), original));
+    }
+    for (const hand of this.playerHands) this.bankroll += hand.payout;
     this.lastRoundNet = this.bankroll - this.bankrollAtRoundStart;
     this.phase = 'roundOver';
     // Limits changed during the hand take effect now, ready for the next one.
@@ -556,7 +640,19 @@ export const MAX_SPOTS = 7;
 
 let nextHandId = 1;
 function newHand(cards: Card[], bet: number, spot: number): PlayerHand {
-  return { id: nextHandId++, spot, cards, bet, doubled: false, fromSplit: false, splitAces: false, done: false, outcome: null, payout: 0 };
+  return {
+    id: nextHandId++,
+    spot,
+    cards,
+    bet,
+    doubled: false,
+    fromSplit: false,
+    splitAces: false,
+    surrendered: false,
+    done: false,
+    outcome: null,
+    payout: 0,
+  };
 }
 
 function isNatural(hand: PlayerHand): boolean {
@@ -570,7 +666,8 @@ export function settleHand(hand: PlayerHand, dealerCards: Card[], dealerBJ: bool
   const natural = isNatural(hand);
 
   let outcome: Outcome;
-  if (player > 21) outcome = 'bust';
+  if (hand.surrendered) outcome = 'surrender';
+  else if (player > 21) outcome = 'bust';
   else if (natural && dealerBJ) outcome = 'push';
   else if (natural) outcome = 'blackjack';
   else if (dealerBJ) outcome = 'lose';
@@ -583,5 +680,23 @@ export function settleHand(hand: PlayerHand, dealerCards: Card[], dealerBJ: bool
     outcome === 'blackjack' ? hand.bet + hand.bet * blackjackPayout
     : outcome === 'win' ? hand.bet * 2
     : outcome === 'push' ? hand.bet
+    : outcome === 'surrender' ? hand.bet / 2
     : 0;
+}
+
+/**
+ * "Original bets only" after a dealer blackjack (no-hole-card tables): of the
+ * hands lost to the blackjack on one spot, only the original bet is kept by
+ * the dealer; the rest (the doubled half, the extra split hands) comes back
+ * as a push. Hands already bust or surrendered are left as they were.
+ */
+function refundToOriginalBet(hands: PlayerHand[], original: number): void {
+  let toLose = original;
+  for (const hand of hands) {
+    if (hand.outcome !== 'lose') continue;
+    const lost = Math.min(hand.bet, toLose);
+    toLose -= lost;
+    hand.payout = hand.bet - lost;
+    if (lost === 0) hand.outcome = 'push';
+  }
 }

@@ -15,6 +15,7 @@ const SHOULD: Record<Action, string> = {
   stand: 'stand',
   double: 'double',
   split: 'split',
+  surrender: 'surrender',
   insurance: 'take insurance',
   'no-insurance': 'decline insurance',
 };
@@ -24,6 +25,7 @@ const ACTION_NAME: Record<Action, string> = {
   stand: 'Stand',
   double: 'Double',
   split: 'Split',
+  surrender: 'Surrender',
   insurance: 'Insurance',
   'no-insurance': 'No insurance',
 };
