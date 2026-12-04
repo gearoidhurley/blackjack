@@ -9,6 +9,8 @@ const schedule = (
   moved: [],
   flipDelay: null,
   totalMs: 1000,
+  activeFrom: null,
+  activeChanges: [],
   ...extra,
 });
 

@@ -6,7 +6,7 @@
 // new card should land and when the hole card should flip.
 //
 // This file is plain logic with no React, so it has its own unit tests.
-import { cardKey, type BlackjackGame, type Card } from '../../engine';
+import { cardKey, dealOrder, type BlackjackGame, type Card } from '../../engine';
 
 /** The cards on the table at one moment, as plain data. */
 export interface TableSnapshot {
@@ -15,6 +15,8 @@ export interface TableSnapshot {
   /** Each player hand with its permanent ID, in playing order. */
   hands: { id: number; cards: Card[] }[];
   holeRevealed: boolean;
+  /** The hand being played (highlighted), or null outside the player's turn. */
+  activeHandId: number | null;
 }
 
 export interface Timing {
@@ -32,6 +34,8 @@ export interface Timing {
   chipFly: number;
   /** Gap between chips when several move one after another. */
   chipGap: number;
+  /** Pause after a hand's last card lands before play (and the highlight) moves to the next hand. */
+  handPause: number;
 }
 
 export const DEFAULT_TIMING: Timing = {
@@ -42,6 +46,7 @@ export const DEFAULT_TIMING: Timing = {
   resultPause: 150,
   chipFly: 320,
   chipGap: 110,
+  handPause: 350,
 };
 
 export const NO_MOTION: Timing = {
@@ -52,6 +57,7 @@ export const NO_MOTION: Timing = {
   resultPause: 0,
   chipFly: 0,
   chipGap: 0,
+  handPause: 0,
 };
 
 /** "Fast animations" runs everything in half the time. */
@@ -88,9 +94,27 @@ export interface Schedule {
   flipDelay: number | null;
   /** When everything is finished and results can be shown. */
   totalMs: number;
+  /** The highlighted hand at the start of the action (null = none). */
+  activeFrom: number | null;
+  /** When the highlight moves to another hand during the action, in order. */
+  activeChanges: { at: number; handId: number | null }[];
 }
 
-export const EMPTY_SCHEDULE: Schedule = { delays: {}, moved: [], flipDelay: null, totalMs: 0 };
+export const EMPTY_SCHEDULE: Schedule = {
+  delays: {},
+  moved: [],
+  flipDelay: null,
+  totalMs: 0,
+  activeFrom: null,
+  activeChanges: [],
+};
+
+/** The hand to highlight `elapsed` ms into an action. */
+export function activeHandAt(schedule: Schedule, elapsed: number): number | null {
+  let id = schedule.activeFrom;
+  for (const change of schedule.activeChanges) if (change.at <= elapsed) id = change.handId;
+  return id;
+}
 
 /**
  * A card's identity on the table: its own permanent ID (see cardKey in the
@@ -107,6 +131,7 @@ export function snapshot(game: BlackjackGame): TableSnapshot {
     dealer: [...game.dealerCards],
     hands: game.playerHands.map((h) => ({ id: h.id, cards: [...h.cards] })),
     holeRevealed: game.holeCardRevealed,
+    activeHandId: game.phase === 'playerTurn' ? (game.activeHand?.id ?? null) : null,
   };
 }
 
@@ -117,11 +142,15 @@ interface Placed {
   index: number;
   /** Already on the table, but now in a different hand (slid across by a split). */
   moved: boolean;
+  /** When it came out of the shoe (see dealOrder). */
+  dealt: number;
+  /** The hand's permanent id. */
+  handId: number;
 }
 
-function playerCards(s: TableSnapshot): (Placed & { handId: number })[] {
+function playerCards(s: TableSnapshot): Placed[] {
   return s.hands.flatMap((h, hand) =>
-    h.cards.map((c, index) => ({ id: cardId(c), hand, index, moved: false, handId: h.id })),
+    h.cards.map((c, index) => ({ id: cardId(c), hand, index, moved: false, handId: h.id, dealt: dealOrder(c) })),
   );
 }
 
@@ -152,6 +181,10 @@ export function buildSchedule(before: TableSnapshot, after: TableSnapshot, t: Ti
     else if (from !== p.handId) newPlayer.push({ ...p, moved: true });
   }
   const freshDeal = after.round !== before.round;
+  // The highlighted hand, as the animation goes along.
+  const activeFrom = freshDeal ? null : before.activeHandId;
+  let active = activeFrom;
+  const activeChanges: { at: number; handId: number | null }[] = [];
 
   if (freshDeal) {
     // Casino order: one card to each spot (right to left), the dealer's up-card,
@@ -161,13 +194,31 @@ export function buildSchedule(before: TableSnapshot, after: TableSnapshot, t: Ti
     const [d1, d2] = newDealer;
     for (const id of [...firsts, d1, ...seconds, d2]) if (id) place(id, t.dealGap);
   } else {
-    // Player cards first. Sorting by position in the hand means that on a
-    // split the card sliding to the new hand moves before new cards arrive.
-    newPlayer.sort((a, b) => a.index - b.index || a.hand - b.hand);
+    // Player cards in the order they came out of the shoe. A card sliding to
+    // a new hand on a split was dealt earlier, so it moves first.
+    newPlayer.sort((a, b) => a.dealt - b.dealt);
     for (const p of newPlayer) {
-      if (p.moved) moved.push(p.id); // slid across by a split
+      if (p.moved) {
+        moved.push(p.id); // slid across by a split: play stays on the hand being played
+      } else if (p.handId !== active) {
+        // A card for the next hand: let this hand's last card land, pause, then move on.
+        if (active !== null) next = Math.max(next, end + t.handPause);
+        active = p.handId;
+        activeChanges.push({ at: next, handId: active });
+      }
       place(p.id, t.dealGap);
     }
+  }
+
+  // Play moves on without a new card (e.g. the next spot already has its two
+  // cards), or the player's turn ends: once everything so far has landed
+  // (and, when moving to another hand, after the same pause).
+  if (after.activeHandId !== active) {
+    const pause = active !== null && after.activeHandId !== null && end > 0 ? t.handPause : 0;
+    const at = end + pause;
+    activeChanges.push({ at, handId: after.activeHandId });
+    end = at;
+    next = Math.max(next, at);
   }
 
   // The hole card flips once the player's cards have landed. (With no hole
@@ -185,5 +236,5 @@ export function buildSchedule(before: TableSnapshot, after: TableSnapshot, t: Ti
     for (const id of newDealer) place(id, t.dealerGap);
   }
 
-  return { delays, moved, flipDelay, totalMs: end > 0 ? end + t.resultPause : 0 };
+  return { delays, moved, flipDelay, totalMs: end > 0 ? end + t.resultPause : 0, activeFrom, activeChanges };
 }

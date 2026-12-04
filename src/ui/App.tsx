@@ -224,6 +224,7 @@ export function App({ settings, updateSettings, hidden = false }: AppProps) {
                 mode="playing"
                 game={game}
                 busy={busy}
+                activeHandId={g.activeHandId}
                 settled={settled}
                 items={(hand) => toItems(hand.cards)}
                 totalText={(hand, items) =>
@@ -247,7 +248,7 @@ export function App({ settings, updateSettings, hidden = false }: AppProps) {
                       })}
                       bet={hand.bet}
                       doubled={hand.doubled}
-                      active={game.phase === 'playerTurn' && hand === game.activeHand && game.playerHands.length > 1}
+                      active={hand.id === g.activeHandId && game.playerHands.length > 1}
                       outcome={settled ? hand.outcome : null}
                       payout={hand.payout}
                     />

@@ -27,6 +27,19 @@ export function cutCardIndexFor(numDecks: number, penetration: number): number {
   return Math.min(Math.floor(total * penetration), total - SHOE_RESERVE);
 }
 
+/**
+ * The order cards came out of the shoe: each card gets the next number as
+ * it's drawn (1, 2, 3… across the whole session). The screen animates new
+ * cards in this order, so they arrive exactly as they were dealt.
+ */
+const dealNumbers = new WeakMap<Card, number>();
+let nextDealNumber = 1;
+
+/** When this card was drawn (higher = later), or Infinity if it hasn't been. */
+export function dealOrder(card: Card): number {
+  return dealNumbers.get(card) ?? Infinity;
+}
+
 export class Shoe {
   private config: ShoeConfig;
   /** A change waiting for the next shuffle, or null if none. */
@@ -91,7 +104,9 @@ export class Shoe {
   draw(): Card {
     // Safety net: the reserve behind the cut card means this never happens in play.
     if (this.position >= this.cards.length) this.shuffle();
-    return this.cards[this.position++];
+    const card = this.cards[this.position++];
+    dealNumbers.set(card, nextDealNumber++);
+    return card;
   }
 
   /** Every card dealt since the last shuffle, in order (used for card counting). */

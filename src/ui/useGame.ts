@@ -36,7 +36,7 @@ import { betweenHandsView, dealPress, runAnimationClock, type AnimationClock } f
 import { clearSession, loadSession, saveSession, type SavedSession } from '../stats/session';
 import { addResult, clearBankrollSeries, loadBankrollSeries, saveBankrollSeries } from '../stats/bankrollSeries';
 import { addToHistory, clearHistory, historyEntry, loadHistory, saveHistory } from '../stats/history';
-import { buildSchedule, chooseTiming, EMPTY_SCHEDULE, snapshot, type Schedule } from './animation/schedule';
+import { activeHandAt, buildSchedule, chooseTiming, EMPTY_SCHEDULE, snapshot, type Schedule } from './animation/schedule';
 import { cuesFor, feelingOf, VIBRATION, type RoundFeeling, type SoundName } from './sound/cues';
 import { playSound, vibrate } from './sound/player';
 import { canAddChip, chipBreakdown, trayChips, trayNeedsBuyIn, type ChipValue } from './chips';
@@ -185,6 +185,15 @@ export function useGame(settings: Settings) {
   /** Has this card mostly landed (so it counts in the total shown)? */
   const hasLanded = (id: string) => (schedule.delays[id] ?? -Infinity) + timing.cardDuration * 0.6 <= elapsed;
   const isMoved = (id: string) => schedule.moved.includes(id);
+  /**
+   * The hand to highlight. While cards are moving it follows the animation, so
+   * it only moves on once the current hand's last card has landed.
+   */
+  const activeHandId = busy
+    ? activeHandAt(schedule, elapsed)
+    : game.phase === 'playerTurn'
+      ? (game.activeHand?.id ?? null)
+      : null;
 
   const flip = schedule.flipDelay;
   /** The hole card is drawn face down until its flip time. */
@@ -665,6 +674,7 @@ export function useGame(settings: Settings) {
     hasStarted,
     hasLanded,
     isMoved,
+    activeHandId,
     holeFaceDown,
     holeCounted,
     displayBankroll,

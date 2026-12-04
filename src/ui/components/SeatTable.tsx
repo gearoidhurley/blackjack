@@ -29,6 +29,8 @@ interface PlayingProps {
   mode: 'playing';
   game: BlackjackGame;
   busy: boolean;
+  /** The hand to highlight right now (follows the animation). */
+  activeHandId: number | null;
   /** The round is over and the cards have landed: results can show. */
   settled: boolean;
   /** The cards on the table right now (only cards whose moment has come). */
@@ -80,10 +82,10 @@ function BettingSeat({ spot, style, piles, pileRef, onBet, canBet, chip }: Betti
 
 const BADGE: Record<string, string> = { win: 'Win', blackjack: 'Blackjack', push: 'Push', lose: 'Lose', bust: 'Bust', surrender: 'Surrender' };
 
-function PlayingSeat({ spot, style, game, busy, settled, items, totalText }: PlayingProps & { spot: number; style: CSSProperties }) {
+function PlayingSeat({ spot, style, game, busy, activeHandId, settled, items, totalText }: PlayingProps & { spot: number; style: CSSProperties }) {
   const hands = game.playerHands.filter((h) => h.spot === spot);
   const isActive = (hand: PlayerHand) =>
-    (game.phase === 'playerTurn' && hand === game.activeHand) ||
+    hand.id === activeHandId ||
     (game.phase === 'insurance' && !busy && hand === game.insuranceHand);
   const seatActive = hands.some(isActive);
   const stake = seatStake(hands, settled);
