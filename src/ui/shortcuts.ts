@@ -77,12 +77,14 @@ export function listenForShortcuts(): () => void {
       disabled: el.disabled,
       visible: el.getClientRects().length > 0,
     }));
-    // Space would also "click" whichever button has focus (a chip, say), so it's always ours.
+    const target = buttonFor(buttons, id);
+    if (!target) return;
+    // Space would also "click" whichever button has focus (a chip, say), so it's ours when it presses something.
     if (id === 'space') {
       e.preventDefault();
       pressedSpace = true;
     }
-    buttonFor(buttons, id)?.el.click();
+    target.el.click();
   };
   // The browser presses a focused button when Space comes back up; we've already acted on it.
   const onKeyUp = (e: KeyboardEvent) => {

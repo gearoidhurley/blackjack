@@ -23,11 +23,19 @@ import { CountPanel } from './components/CountPanel';
 import { TrainerReview } from './components/TrainerReview';
 import { TrainerScoreView } from './components/TrainerScoreView';
 import { countForDisplay } from './countView';
-import { useSettings } from '../settings/useSettings';
+import type { Settings } from '../settings/settings';
+import { SiteMenu } from './components/SiteMenu';
 import { formatLimit } from '../settings/tableLimits';
 
-export function App() {
-  const { settings, update: updateSettings } = useSettings();
+interface AppProps {
+  settings: Settings;
+  updateSettings: (patch: Partial<Settings>) => void;
+  /** Another page (Drills, Simulator) is showing: the table stays set up behind it, hidden. */
+  hidden?: boolean;
+}
+
+/** The blackjack table. */
+export function App({ settings, updateSettings, hidden = false }: AppProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [buyInOpen, setBuyInOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -119,9 +127,11 @@ export function App() {
 
   return (
     <CardFaceContext.Provider value={settings.cardFace}>
-    <div className="app" style={motionVars}>
+    <div className="app" style={motionVars} hidden={hidden}>
       <header className="topbar">
-        <h1>Blackjack</h1>
+        <h1>
+          <SiteMenu current="table" />
+        </h1>
         <div className="topbar-right">
           <div className="bankroll">
             <div>

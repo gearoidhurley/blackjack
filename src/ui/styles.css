@@ -2765,3 +2765,357 @@ kbd {
     padding-right: 2px;
   }
 }
+
+/* =====================================================================
+   Pages (Drills, Simulator) and the menu on the page title
+   ===================================================================== */
+.app[hidden] {
+  display: none;
+}
+
+.site-menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.site-menu-icon {
+  font-size: 1.3em;
+  line-height: 1;
+  opacity: 0.85;
+}
+
+dialog.site-menu {
+  margin: 64px auto auto max(12px, env(safe-area-inset-left));
+  width: min(320px, calc(100vw - 24px));
+  padding: 8px;
+  border: 1px solid rgba(226, 194, 107, 0.4);
+  border-radius: 14px;
+  background: #0b2a1c;
+  color: var(--ink);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+}
+
+dialog.site-menu::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.site-menu ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.site-menu a {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.site-menu a strong {
+  font-size: 16px;
+}
+
+.site-menu a span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.site-menu a:hover,
+.site-menu a:focus-visible {
+  background: rgba(226, 194, 107, 0.12);
+}
+
+.site-menu a.current strong {
+  color: var(--gold);
+}
+
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at 50% 20%, var(--felt) 0%, var(--felt-dark) 75%);
+  color: var(--ink);
+  overflow-x: clip;
+}
+
+.page .topbar h1 {
+  margin: 0;
+  font-size: clamp(15px, 4vw, 20px);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 12px max(12px, env(safe-area-inset-left)) 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tab {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(226, 194, 107, 0.35);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--ink);
+  font: 600 14px/1 inherit;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tab.selected {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #2a1f05;
+}
+
+.page-body {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px max(16px, env(safe-area-inset-left)) max(32px, env(safe-area-inset-bottom));
+}
+
+/* ----- Drills ----- */
+.drill {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.drill .option-group {
+  margin: 0;
+}
+
+.drill-progress {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.drill-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.btn.drill-start {
+  max-width: 320px;
+  flex: none;
+  width: 100%;
+  align-self: center;
+}
+
+.drill-subhead {
+  margin: 12px 0 0;
+  font-size: 15px;
+}
+
+.flash-card {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  border: none;
+  background: none;
+  --card-w: clamp(110px, 32vw, 150px);
+  cursor: default;
+}
+
+.drill-answer {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.drill-answer label {
+  width: 100%;
+  font-weight: 600;
+}
+
+.drill-answer input {
+  flex: 1 1 120px;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(226, 194, 107, 0.5);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--ink);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.drill-result {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.3);
+  line-height: 1.45;
+}
+
+.drill-result.good {
+  border-color: rgba(126, 226, 168, 0.5);
+}
+
+.drill-result.good strong:first-child {
+  color: var(--good);
+}
+
+.drill-result.bad {
+  border-color: rgba(255, 138, 128, 0.5);
+}
+
+.drill-result.bad strong:first-child {
+  color: var(--bad);
+}
+
+.new-best {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.tc-question {
+  display: flex;
+  justify-content: center;
+  gap: 32px;
+  padding: 12px 0;
+}
+
+.tc-question > div,
+.flash-count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.tc-question strong,
+.flash-count strong {
+  font-size: clamp(32px, 10vw, 48px);
+  font-variant-numeric: tabular-nums;
+}
+
+.tc-label {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tc-ask {
+  margin: 0;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.answer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+
+.answer-grid .btn {
+  max-width: none;
+}
+
+.btn.right-answer {
+  border-color: var(--good);
+  background: rgba(126, 226, 168, 0.2);
+  opacity: 1;
+}
+
+.btn.wrong-answer {
+  border-color: var(--bad);
+  background: rgba(255, 138, 128, 0.2);
+  opacity: 1;
+}
+
+.flash-question {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 20px 32px;
+  padding: 8px 0;
+  --card-w: clamp(64px, 19vw, 92px);
+}
+
+.flash-hand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.flash-cards {
+  display: flex;
+  gap: 6px;
+}
+
+.drill-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.drill-table th,
+.drill-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: left;
+}
+
+.drill-table th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* Phones: the tabs share the width (long names wrap) instead of running off the edge. */
+@media (max-width: 520px) {
+  .tabs {
+    overflow-x: visible;
+  }
+  .tab {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 4px 6px;
+    font-size: 13px;
+    line-height: 1.15;
+    white-space: normal;
+  }
+}
+
+dialog.site-menu {
+  font: 400 16px/1.3 inherit;
+  font-family: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
