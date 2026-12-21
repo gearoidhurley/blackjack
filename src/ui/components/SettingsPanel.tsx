@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { playSound } from '../sound/player';
 import { NO_LIMIT, parseTableLimits, type TableLimits } from '../../settings/tableLimits';
 import { parseBetUnit, SPREAD_OPTIONS } from '../../settings/trainerSettings';
@@ -12,6 +12,7 @@ import {
   PENETRATION_MIN,
   PENETRATION_STEP,
   SPOT_OPTIONS,
+  THEMES,
   type Settings,
 } from '../../settings/settings';
 import { PlayingCard } from './PlayingCard';
@@ -91,6 +92,22 @@ export function SettingsPanel({
             ✕
           </button>
         </header>
+
+        <section className="settings-section">
+          <h3>Table theme</h3>
+          <fieldset className="theme-choices" aria-label="Table theme">
+            {THEMES.map((t) => (
+              <label key={t.id} className={`theme-choice ${settings.theme === t.id ? 'selected' : ''}`}>
+                <input type="radio" name="theme" checked={settings.theme === t.id} onChange={() => onChange({ theme: t.id })} />
+                <span
+                  className="theme-swatch"
+                  style={{ '--sw-felt': t.felt, '--sw-dark': t.dark, '--sw-rail': t.rail, '--sw-back': t.back } as CSSProperties}
+                />
+                {t.name}
+              </label>
+            ))}
+          </fieldset>
+        </section>
 
         <section className="settings-section">
           <h3>Card design</h3>
@@ -259,6 +276,16 @@ export function SettingsPanel({
             Cards, chips and results move in half the time. If your device is set to reduce motion, everything is
             instant either way.
           </p>
+        </section>
+
+        <section className="settings-section">
+          <h3>Dealer</h3>
+          <label className="switch">
+            <input type="checkbox" role="switch" checked={settings.dealerTalk} onChange={(e) => onChange({ dealerTalk: e.target.checked })} />
+            <span className="switch-track" aria-hidden="true" />
+            <span className="switch-text">Table talk</span>
+          </label>
+          <p className="settings-hint">The dealer calls totals and results and wishes you luck. They never judge how you play.</p>
         </section>
 
         <section className="settings-section">

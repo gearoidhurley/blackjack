@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { THEMES } from '../settings/settings';
 import { useSettings } from '../settings/useSettings';
 import { App } from './App';
 import { CardFaceContext } from './cardFace';
@@ -15,6 +16,13 @@ import { SimulatorPage } from './sim/SimulatorPage';
 export function Root() {
   const { settings, update } = useSettings();
   const [page, setPage] = useState<Page>(() => pageFromHash(window.location.hash));
+
+  // The theme is a label on the page itself, so every page and dialog picks up its colours.
+  useEffect(() => {
+    document.documentElement.dataset.theme = settings.theme;
+    const dark = THEMES.find((t) => t.id === settings.theme)!.dark;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark);
+  }, [settings.theme]);
 
   useEffect(() => {
     const onHash = () => {

@@ -28,6 +28,15 @@ export const CARD_FACES = [
 ] as const;
 export type CardFace = (typeof CARD_FACES)[number]['id'];
 
+/** Table looks: felt, rail, card backs and accent colour. */
+export const THEMES = [
+  { id: 'classic', name: 'Classic green', felt: '#0d5c3a', dark: '#073a24', rail: '#6b3f1d', back: '#8e1b2c' },
+  { id: 'midnight', name: 'Midnight blue', felt: '#1d3f86', dark: '#0a1738', rail: '#4b5a78', back: '#2a55b8' },
+  { id: 'highroller', name: 'High roller', felt: '#2f2a24', dark: '#0e0c0a', rail: '#a37b2c', back: '#26211a' },
+  { id: 'neon', name: 'Vegas neon', felt: '#43187a', dark: '#14062e', rail: '#19c8e6', back: '#c02a9c' },
+] as const;
+export type ThemeId = (typeof THEMES)[number]['id'];
+
 export interface Settings {
   numDecks: DeckCount;
   // Table rules (presets set these together; changes start with the next shoe).
@@ -41,6 +50,9 @@ export interface Settings {
   surrender: SurrenderRule;
   penetration: number;
   cardFace: CardFace;
+  theme: ThemeId;
+  /** The dealer says a few words during the hand. */
+  dealerTalk: boolean;
   showCount: boolean;
   /** Animations in half the time. */
   fastAnimations: boolean;
@@ -79,6 +91,8 @@ export const DEFAULT_SETTINGS: Settings = {
   surrender: 'none',
   penetration: 0.75,
   cardFace: 'classic',
+  theme: 'classic',
+  dealerTalk: true,
   showCount: false,
   fastAnimations: false,
   trainer: false,
@@ -128,6 +142,8 @@ export function loadSettings(storage: ReadStorage | undefined = browserStorage()
         ? normalisePenetration(data.penetration)
         : d.penetration,
     cardFace: pick(CARD_FACES.some((f) => f.id === data.cardFace), data.cardFace, d.cardFace),
+    theme: pick(THEMES.some((t) => t.id === data.theme), data.theme, d.theme),
+    dealerTalk: pick(typeof data.dealerTalk === 'boolean', data.dealerTalk, d.dealerTalk),
     showCount: pick(typeof data.showCount === 'boolean', data.showCount, d.showCount),
     fastAnimations: pick(typeof data.fastAnimations === 'boolean', data.fastAnimations, d.fastAnimations),
     trainer: pick(typeof data.trainer === 'boolean', data.trainer, d.trainer),
