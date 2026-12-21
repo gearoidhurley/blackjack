@@ -34,12 +34,15 @@ describe('sound cues', () => {
     expect(cues.filter((c) => c.sound === 'deal')).toHaveLength(1);
   });
 
-  it('ends with a win or blackjack and the chips', () => {
-    const cues = cuesFor(schedule({ a: 0 }, { totalMs: 1500 }), 'blackjack');
-    expect(cues.slice(-2)).toEqual([
-      { sound: 'blackjack', at: 1500 },
+  it('ends with a win or blackjack and the chips (a shower of them for a blackjack)', () => {
+    const last = (feeling: 'win' | 'blackjack') => cuesFor(schedule({ a: 0 }, { totalMs: 1500 }), feeling).slice(1);
+    expect(last('win')).toEqual([
+      { sound: 'win', at: 1500 },
       { sound: 'chip', at: 1720 },
     ]);
+    expect(last('blackjack')[0]).toEqual({ sound: 'blackjack', at: 1500 });
+    expect(last('blackjack').slice(1).every((c) => c.sound === 'chip' && c.at > 1500)).toBe(true);
+    expect(last('blackjack').length).toBeGreaterThan(last('win').length);
     expect(cuesFor(schedule({}), 'lose')).toEqual([]);
   });
 });

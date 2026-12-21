@@ -40,6 +40,8 @@ import { activeHandAt, buildSchedule, chooseTiming, EMPTY_SCHEDULE, snapshot, ty
 import { cuesFor, feelingOf, VIBRATION, type RoundFeeling, type SoundName } from './sound/cues';
 import { playSound, vibrate } from './sound/player';
 import { canAddChip, chipBreakdown, trayChips, trayNeedsBuyIn, type ChipValue } from './chips';
+import { dealerLine, type DealerEvent } from './dealerTalk';
+import { CELEBRATE_MS, nextStreak, SLOW_FLIP_MS, slowReveal } from './moments';
 import { inPlay, shownBankroll, upOrDown } from './bankrollView';
 
 /**
@@ -62,6 +64,27 @@ function createGame(settings: Settings, saved?: SavedSession | null): BlackjackG
   });
 }
 
+/** What happened in a finished round (for the other games played on this table). */
+export interface RoundReport {
+  bet: number;
+  /** The true count when the bet was placed. */
+  trueCount: number;
+  decisions: readonly Decision[];
+  net: number;
+}
+
+/**
+ * Another game played on this table (Daily challenge, Heat). It has its own
+ * chips and shoe, and nothing from it is saved to your normal session.
+ */
+export interface TableMode {
+  id: 'daily' | 'heat';
+  makeGame: () => BlackjackGame;
+  /** Every deal and play, as it's made. */
+  onMove?: (move: { bet: number } | { play: Action; forLess: boolean }) => void;
+  onRound?: (round: RoundReport) => void;
+}
+
 /** Respect the device's "reduce motion" accessibility setting (or ?motion=off while developing). */
 const REDUCE_MOTION: boolean =
   typeof window !== 'undefined' &&
@@ -76,13 +99,40 @@ const wallClock = () => Date.now();
 /** How long the "Shuffling" message stays up. */
 const SHUFFLE_MESSAGE_MS = 1600;
 
-export function useGame(settings: Settings) {
-  const [game, setGame] = useState(() => createGame(settings, loadSession()));
+export function useGame(settings: Settings, mode?: TableMode) {
+  const [game, setGame] = useState(() => (mode ? mode.makeGame() : createGame(settings, loadSession())));
   // The chips you bet last hand on each spot, in order (for Rebet).
-  const [lastChips, setLastChips] = useState<ChipValue[][]>(() => lastChipsFrom(loadSession()));
+  const [lastChips, setLastChips] = useState<ChipValue[][]>(() => (mode ? [] : lastChipsFrom(loadSession())));
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   // Normal, fast, or instant (reduce motion). Worked out each render, so the setting applies at once.
   const timing = chooseTiming({ reduceMotion: REDUCE_MOTION, fast: settings.fastAnimations });
+
+  // ----- The dealer's table talk, the blackjack celebration and streaks -----
+  const [line, setLine] = useState<{ id: number; text: string } | null>(null);
+  const [celebrating, setCelebrating] = useState(false);
+  /** The streak before and after the latest round (the new one shows once the cards have settled). */
+  const [streaks, setStreaks] = useState({ before: 0, after: 0 });
+  /** The hole card is being turned slowly this time. */
+  const [slowFlip, setSlowFlip] = useState(false);
+  const lineId = useRef(0);
+  const momentTimers = useRef<number[]>([]);
+  const clearMoments = () => {
+    momentTimers.current.forEach((id) => clearTimeout(id));
+    momentTimers.current = [];
+  };
+  useEffect(() => clearMoments, []);
+  const later = (ms: number, what: () => void) => void momentTimers.current.push(window.setTimeout(what, ms));
+  /** Say something after `delay` ms; it fades a few seconds later. */
+  const say = (event: DealerEvent, delay = 0) => {
+    if (!settings.dealerTalk) return;
+    const text = dealerLine(event);
+    if (!text) return;
+    later(delay, () => {
+      const id = ++lineId.current;
+      setLine({ id, text });
+      later(3800, () => setLine((now) => (now?.id === id ? null : now)));
+    });
+  };
 
   // ----- Animation clock -----
   const [schedule, setSchedule] = useState<Schedule>(EMPTY_SCHEDULE);
@@ -100,6 +150,7 @@ export function useGame(settings: Settings) {
     setShuffling(true);
     clearTimeout(shuffleTimer.current);
     shuffleTimer.current = setTimeout(() => setShuffling(false), SHUFFLE_MESSAGE_MS);
+    say({ kind: 'shuffle' }, 1200);
     redraw();
   };
 
@@ -199,7 +250,8 @@ export function useGame(settings: Settings) {
   /** The hole card is drawn face down until its flip time. */
   const holeFaceDown = !game.holeCardRevealed || (flip !== null && elapsed < flip);
   /** The dealer's full total is shown once the flip is half done. */
-  const holeCounted = !holeFaceDown && (flip === null || elapsed >= flip + timing.flipDuration / 2);
+  const flipMs = slowFlip ? SLOW_FLIP_MS : timing.flipDuration;
+  const holeCounted = !holeFaceDown && (flip === null || elapsed >= flip + flipMs * (slowFlip ? 0.7 : 0.5));
 
   // ----- Betting: chips travelling to and from the circle -----
   const betting = game.phase === 'betting' || game.phase === 'roundOver';
@@ -298,7 +350,7 @@ export function useGame(settings: Settings) {
   const decisionHands = useRef<number[]>([]);
   /** The true count when this round's bet was placed (always tracked, for the history). */
   const roundTrueCount = useRef(0);
-  const [history, setHistory] = useState(() => loadHistory());
+  const [history, setHistory] = useState(() => (mode ? [] : loadHistory()));
   /**
    * Your bet (all spots together), the true count when it was placed (null =
    * count off) and the limits then: the table limits times the number of
@@ -348,19 +400,57 @@ export function useGame(settings: Settings) {
     if (pattern) soundTimers.current.push(window.setTimeout(() => vibrate(pattern), next.totalMs));
   };
 
-  const act = (action: (game: BlackjackGame) => void) => {
+  const act = (action: (game: BlackjackGame) => void, event?: DealerEvent | (() => DealerEvent)) => {
     if (busy) return; // ignore clicks while cards are moving
     const before = snapshot(game);
     setBankrollBefore(game.bankroll);
     const wasOver = game.phase === 'roundOver';
     action(game);
     if (game.phase === 'roundOver' && !wasOver) {
-      if (settings.trainer) reviewFinishedHand();
-      recordHistory();
+      if (mode) {
+        mode.onRound?.({
+          bet: handStart.current.bet,
+          trueCount: roundTrueCount.current,
+          decisions: decisions.current,
+          net: game.lastRoundNet,
+        });
+      } else {
+        if (settings.trainer) reviewFinishedHand();
+        recordHistory();
+      }
     }
     save();
-    const next = buildSchedule(before, snapshot(game), timing);
     const roundEnded = game.phase === 'roundOver' && !wasOver;
+    const outcomes = game.playerHands.map((h) => h.outcome);
+    const slow =
+      roundEnded &&
+      slowReveal({
+        normalSpeed: !REDUCE_MOTION && !settings.fastAnimations,
+        up: game.dealerUpCard,
+        bet: handStart.current.bet,
+        minBet: game.rules.minBet,
+        outcomes,
+      });
+    setSlowFlip(slow);
+    const next = buildSchedule(before, snapshot(game), slow ? { ...timing, flipDuration: SLOW_FLIP_MS } : timing);
+    // Table talk and the celebration, in time with the cards.
+    clearMoments();
+    setLine(null);
+    setCelebrating(false);
+    if (event) say(typeof event === 'function' ? event() : event, timing.cardDuration);
+    if (game.phase === 'insurance') say({ kind: 'insurance' }, next.totalMs);
+    if (roundEnded) {
+      const feeling = feelingOf(outcomes);
+      const streak = nextStreak(streaks.after, game.lastRoundNet);
+      setStreaks({ before: streaks.after, after: streak });
+      if (feeling) say({ kind: 'result', feeling, dealer: [...game.dealerCards], streak }, next.totalMs);
+      if (feeling === 'blackjack' && !REDUCE_MOTION) {
+        later(next.totalMs, () => {
+          setCelebrating(true);
+          later(CELEBRATE_MS, () => setCelebrating(false));
+        });
+      }
+    }
     playCues(next, roundEnded ? feelingOf(game.playerHands.map((h) => h.outcome)) : null);
     setSchedule(next);
     startClock(next.totalMs);
@@ -379,6 +469,7 @@ export function useGame(settings: Settings) {
   }
 
   function save(lastSpotChips = lastChips) {
+    if (mode) return; // other games keep their own score
     const all = lastSpotChips.flat();
     saveSession({
       bankroll: game.bankroll,
@@ -393,7 +484,7 @@ export function useGame(settings: Settings) {
 
   /** Add chips between hands. Returns an error message if it isn't allowed right now. */
   const buyIn = (amount: number): string | null => {
-    if (busy || !game.canBuyIn()) return 'You can only buy in between hands.';
+    if (mode || busy || !game.canBuyIn()) return 'You can only buy in between hands.';
     try {
       game.buyIn(amount);
     } catch (e) {
@@ -488,7 +579,8 @@ export function useGame(settings: Settings) {
     roundTrueCount.current = game.trueCount;
     setReview(null);
     const betChips = spotIndexes.map((i) => placed.filter((m) => m.spot === i).map((m) => m.value));
-    act((g) => g.startRound(bets));
+    mode?.onMove?.({ bet });
+    act((g) => g.startRound(bets), { kind: 'deal', bet, minBet: game.rules.minBet * Math.max(1, bets.filter((b) => b > 0).length), streak: streaks.after });
     setLastChips(betChips);
     save(betChips); // (act saved before the new chip list was set)
     // The chips now belong to the hand on the table.
@@ -520,6 +612,10 @@ export function useGame(settings: Settings) {
     setBetStarted(false);
     setReview(null);
     resetTrainerScore();
+    clearMoments();
+    setLine(null);
+    setCelebrating(false);
+    setStreaks({ before: 0, after: 0 });
     setHistory([]);
     clearHistory();
     clearBankrollSeries();
@@ -546,6 +642,7 @@ export function useGame(settings: Settings) {
       const cards = [...game.insuranceHand!.cards];
       decisions.current.push({ cards, dealerUp, action, canDouble: false, canSplit: false, ...count });
       decisionHands.current.push(game.insuranceHand!.id);
+      mode?.onMove?.({ play: action, forLess: false });
       act((g) => g.resolveInsurance(action === 'insurance'));
       return;
     }
@@ -573,18 +670,25 @@ export function useGame(settings: Settings) {
     });
     decisionHands.current.push(hand.id);
     setShortOf(null);
+    mode?.onMove?.({ play: action, forLess: funding?.forLess === true });
+    const said: DealerEvent | (() => DealerEvent) =
+      action === 'hit'
+        ? () => ({ kind: 'hit', cards: [...hand.cards] })
+        : action === 'split'
+          ? { kind: 'split', card: hand.cards[0] }
+          : { kind: action };
     act((g) => {
       if (action === 'hit') g.hit();
       else if (action === 'stand') g.stand();
       else if (action === 'double') g.double(funding);
       else if (action === 'surrender') g.surrender();
       else g.split(funding);
-    });
+    }, said);
   };
 
   /** From the popup: buy in this many chips, then double or split. */
   const buyInAndPlay = (amount: number): string | null => {
-    if (!shortOf) return null;
+    if (!shortOf || mode) return null;
     if (game.bankroll + amount < game.activeHand!.bet) return `You need at least ${Math.ceil(game.shortfall)} more.`;
     play(shortOf, { buyIn: amount });
     return null;
@@ -677,6 +781,16 @@ export function useGame(settings: Settings) {
     activeHandId,
     holeFaceDown,
     holeCounted,
+    /** How long the hole card takes to turn this time. */
+    flipMs,
+    slowFlip,
+    /** What the dealer is saying (or null). */
+    dealerSays: line,
+    /** You were just dealt a winning blackjack. */
+    celebrating,
+    /** Wins (+) or losses (−) in a row, counting the latest round once its cards have settled. */
+    streak: busy ? streaks.before : streaks.after,
+    redraw,
     displayBankroll,
     /** Up (+) or down (-) for the session: the settled bankroll minus everything bought in. */
     upDown: upOrDown(bankrollState, game.totalBoughtIn),

@@ -48,6 +48,8 @@ export function cuesFor(schedule: Schedule, feeling: RoundFeeling | null): Cue[]
   if (feeling === 'blackjack' || feeling === 'win') {
     cues.push({ sound: feeling, at: schedule.totalMs });
     cues.push({ sound: 'chip', at: schedule.totalMs + 220 });
+    // Blackjack: a shower of chips.
+    if (feeling === 'blackjack') for (const at of [420, 560, 700, 900]) cues.push({ sound: 'chip', at: schedule.totalMs + at });
   }
   return cues.sort((a, b) => a.at - b.at);
 }

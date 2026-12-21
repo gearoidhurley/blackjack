@@ -31,7 +31,8 @@ interface Props {
   onDeal: () => void;
   /** Deal was pressed while chips were still flying: it deals as soon as they land. */
   dealQueued?: boolean;
-  onBuyIn: () => void;
+  /** Left out where you can't buy in (Daily challenge, Heat). */
+  onBuyIn?: () => void;
 }
 
 /**
@@ -164,16 +165,18 @@ function ChipRack({ chips, pickedChip, onChip }: RackProps) {
 }
 
 /** The tray when you can't bet: a Buy in button. Once you've bought in, the chips slide in from empty. */
-function TrayBuyIn({ text, onBuyIn }: { text: string; onBuyIn: () => void }) {
+function TrayBuyIn({ text, onBuyIn }: { text: string; onBuyIn?: () => void }) {
   useEffect(() => {
     trayLastShown = [];
   }, []);
   return (
     <div className="chip-rack-buy-in">
       <span className="prompt">{text}</span>
-      <button className="btn primary" onClick={onBuyIn}>
-        Buy in
-      </button>
+      {onBuyIn && (
+        <button className="btn primary" onClick={onBuyIn}>
+          Buy in
+        </button>
+      )}
     </div>
   );
 }

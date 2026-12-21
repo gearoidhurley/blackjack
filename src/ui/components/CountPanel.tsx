@@ -10,9 +10,9 @@ interface Props {
    * Both are rendered; CSS shows the one that fits the screen.
    */
   variant: 'corner' | 'inline';
-  /** The Trainer switch sits next to the Count switch. */
+  /** The Trainer switch sits next to the Count switch (left out in Heat). */
   trainer: boolean;
-  onTrainerToggle: (on: boolean) => void;
+  onTrainerToggle?: (on: boolean) => void;
 }
 
 /** "+3", "−2" or "0" (true count with one decimal). */
@@ -35,11 +35,13 @@ export function CountPanel({ show, onToggle, view, variant, trainer, onTrainerTo
           <span className="switch-track" aria-hidden="true" />
           <span className="switch-text">Count</span>
         </label>
+        {onTrainerToggle && (
         <label className="switch" title="Review each hand after it finishes">
           <input type="checkbox" role="switch" checked={trainer} onChange={(e) => onTrainerToggle(e.target.checked)} />
           <span className="switch-track" aria-hidden="true" />
           <span className="switch-text">Trainer</span>
         </label>
+        )}
       </div>
 
       {show && (

@@ -8,6 +8,8 @@ interface Props {
   /** Chips still needed to cover it. */
   shortBy: number;
   bankroll: number;
+  /** Daily challenge and Heat: no buying in, so only doubling for less is offered. */
+  noBuyIn?: boolean;
   /** Buy in this many chips and make the play. Returns an error to show, or null on success. */
   onBuyIn: (amount: number) => string | null;
   /** Double with whatever is left (doubles only). */
@@ -19,7 +21,7 @@ interface Props {
  * Shown when you press Double or Split but your bankroll can't cover it.
  * This popup is the only way to buy in during a hand.
  */
-export function ShortOfChipsDialog({ action, shortBy, bankroll, onBuyIn, onDoubleForLess, onCancel }: Props) {
+export function ShortOfChipsDialog({ action, shortBy, bankroll, noBuyIn, onBuyIn, onDoubleForLess, onCancel }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +42,7 @@ export function ShortOfChipsDialog({ action, shortBy, bankroll, onBuyIn, onDoubl
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (noBuyIn) return;
     const parsed = parseBuyIn(text, minimum);
     if (!parsed.ok) return setError(parsed.error);
     const problem = onBuyIn(parsed.amount);
@@ -54,6 +57,8 @@ export function ShortOfChipsDialog({ action, shortBy, bankroll, onBuyIn, onDoubl
           You need {formatChips(shortBy)} more to {verb} (you have {formatChips(bankroll)}).
         </p>
 
+        {!noBuyIn && (
+          <>
         <label className="buy-in-label" htmlFor="short-amount">
           Buy in more
         </label>
@@ -76,6 +81,8 @@ export function ShortOfChipsDialog({ action, shortBy, bankroll, onBuyIn, onDoubl
         <p id={errorId} className={error ? 'buy-in-error' : 'buy-in-hint'} role={error ? 'alert' : undefined}>
           {error ?? `Any whole number from ${formatChips(minimum)} up, no limit. Added to your total bought in.`}
         </p>
+          </>
+        )}
 
         <div className="controls">
           <button type="button" className="btn" onClick={onCancel}>
@@ -86,9 +93,11 @@ export function ShortOfChipsDialog({ action, shortBy, bankroll, onBuyIn, onDoubl
               Double for less ({formatChips(bankroll)})
             </button>
           )}
-          <button type="submit" className="btn primary">
-            Buy in &amp; {verb}
-          </button>
+          {!noBuyIn && (
+            <button type="submit" className="btn primary">
+              Buy in &amp; {verb}
+            </button>
+          )}
         </div>
       </form>
     </dialog>

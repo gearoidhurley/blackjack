@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { RANKS, SUITS } from '../engine';
 import { CardFaceContext, traditionalImage } from './cardFace';
 import type { Card } from '../engine';
@@ -10,7 +10,9 @@ import { ChipFlights } from './components/ChipFlights';
 import { Controls } from './components/Controls';
 import { HandView, type CardItem } from './components/HandView';
 import { describeTotal, formatChips, feltText } from './format';
-import { useGame } from './useGame';
+import { useGame, type TableMode } from './useGame';
+import { GoldBurst } from './components/GoldBurst';
+import { warmth } from './moments';
 import { speedOf } from './animation/schedule';
 import { SettingsPanel } from './components/SettingsPanel';
 import { HistoryPanel } from './components/HistoryPanel';
@@ -27,7 +29,18 @@ import type { Settings } from '../settings/settings';
 import { SiteMenu } from './components/SiteMenu';
 import { formatLimit } from '../settings/tableLimits';
 
+/** Another game on this table: its own chips and shoe, plus what it adds to the screen. */
+export interface AppMode extends TableMode {
+  /** A strip under the top bar (hand number, heat…). */
+  strip: (table: { betweenHands: boolean; game: ReturnType<typeof useGame>['game']; redraw: () => void }) => ReactNode;
+  /** Set when the game is over: shown in place of the betting panel once the cards have settled. */
+  over: ReactNode | null;
+  /** Hide the count (so the daily challenge is the same for everyone). */
+  noCount?: boolean;
+}
+
 interface AppProps {
+  mode?: AppMode;
   settings: Settings;
   updateSettings: (patch: Partial<Settings>) => void;
   /** Another page (Drills, Simulator) is showing: the table stays set up behind it, hidden. */
@@ -35,14 +48,16 @@ interface AppProps {
 }
 
 /** The blackjack table. */
-export function App({ settings, updateSettings, hidden = false }: AppProps) {
+export function App({ settings, updateSettings, hidden = false, mode }: AppProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [buyInOpen, setBuyInOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   // Keyboard shortcuts press the matching on-screen button (only if it's showing and enabled).
-  useEffect(() => listenForShortcuts(), []);
-  const g = useGame(settings);
+  // (Another game's table is a second copy of this screen: the main one already listens for both.)
+  const isMode = mode !== undefined;
+  useEffect(() => (isMode ? undefined : listenForShortcuts()), [isMode]);
+  const g = useGame(settings, mode);
 
   // Traditional faces are pictures: start loading all 52 as soon as the style
   // is chosen, so a card is ready before it's dealt (the browser caches them).
@@ -107,7 +122,7 @@ export function App({ settings, updateSettings, hidden = false }: AppProps) {
     onToggle: (showCount: boolean) => updateSettings({ showCount }),
     view: countForDisplay(game, g.hasLanded, g.holeCounted),
     trainer: settings.trainer,
-    onTrainerToggle: (trainer: boolean) => updateSettings({ trainer }),
+    onTrainerToggle: mode ? undefined : (trainer: boolean) => updateSettings({ trainer }),
   };
 
   const startNewSession = () => {
@@ -120,17 +135,19 @@ export function App({ settings, updateSettings, hidden = false }: AppProps) {
   // Hand animation timings come from one place (schedule.ts) so CSS and code agree.
   const motionVars = {
     '--card-ms': `${timing.cardDuration}ms`,
-    '--flip-ms': `${timing.flipDuration}ms`,
+    '--flip-ms': `${g.flipMs}ms`,
+    // Win streaks warm the lights.
+    '--warmth': warmth(g.streak),
     // Other CSS animations (chips, result badges) scale with this: 1, 0.5 or 0.
     '--speed': speedOf(timing),
   } as CSSProperties;
 
   return (
     <CardFaceContext.Provider value={settings.cardFace}>
-    <div className="app" style={motionVars} hidden={hidden}>
+    <div className={`app ${g.slowFlip ? 'slow-flip' : ''} ${mode ? 'mode' : ''}`} style={motionVars} hidden={hidden}>
       <header className="topbar">
         <h1>
-          <SiteMenu current="table" />
+          <SiteMenu current={mode?.id ?? 'table'} />
         </h1>
         <div className="topbar-right">
           <div className="bankroll">
@@ -149,6 +166,7 @@ export function App({ settings, updateSettings, hidden = false }: AppProps) {
               </div>
             )}
           </div>
+          {!mode && (
           <button
             className="pill-button"
             disabled={!betweenHands || g.needsBuyIn}
@@ -158,6 +176,7 @@ export function App({ settings, updateSettings, hidden = false }: AppProps) {
           >
             + Buy in
           </button>
+          )}
           <button
             className="icon-button shortcuts-button"
             onClick={() => setShortcutsOpen(true)}
@@ -166,6 +185,7 @@ export function App({ settings, updateSettings, hidden = false }: AppProps) {
           >
             ?
           </button>
+          {!mode && (
           <button className="icon-button" onClick={() => setHistoryOpen(true)} aria-label="History" title="Hand history">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
@@ -173,15 +193,32 @@ export function App({ settings, updateSettings, hidden = false }: AppProps) {
               <path d="M12 7v5l3 2" />
             </svg>
           </button>
+          )}
+          {!mode && (
           <button className="icon-button" onClick={() => setSettingsOpen(true)} aria-label="Settings" title="Settings">
             ⚙
           </button>
+          )}
         </div>
       </header>
 
+      {mode?.strip({ betweenHands, game, redraw: g.redraw })}
+
       <main className="table">
+        <div className="table-warmth" aria-hidden="true" />
         <div className="shoe" aria-hidden="true" />
-        <CountPanel variant="corner" {...countProps} />
+        {!mode?.noCount && <CountPanel variant="corner" {...countProps} />}
+        {g.dealerSays && (
+          <div key={g.dealerSays.id} className="dealer-says" role="status">
+            {g.dealerSays.text}
+          </div>
+        )}
+        {g.streak >= 2 && (
+          <div className="streak" title="Winning hands in a row">
+            {g.streak} wins in a row
+          </div>
+        )}
+        {g.celebrating && <GoldBurst />}
 
         <section className="dealer-area">
           <div className="area-label">Dealer</div>
@@ -282,7 +319,9 @@ export function App({ settings, updateSettings, hidden = false }: AppProps) {
       <ChipFlights flights={g.chips.flying} duration={timing.chipFly} stack={trayRef} piles={pileRefs} />
 
       <footer className="footer">
-        {g.needsBuyIn ? null : g.betting && !busy ? (
+        {mode?.over && !busy ? (
+          mode.over
+        ) : g.needsBuyIn ? null : g.betting && !busy ? (
           <BetPanel
             game={game}
             bet={bet}
@@ -300,13 +339,13 @@ export function App({ settings, updateSettings, hidden = false }: AppProps) {
             onClear={g.clearBet}
             onDeal={g.deal}
             dealQueued={g.dealQueued}
-            onBuyIn={() => setBuyInOpen(true)}
+            onBuyIn={mode ? undefined : () => setBuyInOpen(true)}
           />
         ) : (
           <Controls game={game} play={g.play} busy={busy} />
         )}
         <div className={`footer-info ${settings.showCount ? 'count-on' : ''}`}>
-          <CountPanel variant="inline" {...countProps} />
+          {!mode?.noCount && <CountPanel variant="inline" {...countProps} />}
           <div className="shoe-info">
             {(game.reshuffledThisRound || game.shuffledSinceLastRound) && <span className="reshuffle">New shoe · </span>}
             {g.betting && !busy && `Min ${formatChips(game.rules.minBet)} · Max ${formatLimit(game.rules.maxBet)} · `}
@@ -364,6 +403,7 @@ export function App({ settings, updateSettings, hidden = false }: AppProps) {
       {/* Double or split you can't cover: buy in on the spot, double for less, or cancel. */}
       <ShortOfChipsDialog
         action={g.shortOf}
+        noBuyIn={isMode}
         shortBy={g.shortfall}
         bankroll={game.bankroll}
         onBuyIn={g.buyInAndPlay}
