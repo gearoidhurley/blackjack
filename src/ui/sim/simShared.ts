@@ -13,7 +13,7 @@ export const simRulesOf = (settings: Settings): SimRules => ({
 /** Your bet unit in chips (your own, or the table minimum). */
 export const unitOf = (settings: Settings) => effectiveUnit(settings.betUnit, settings.minBet);
 
-export const HAND_OPTIONS = [100_000, 1_000_000, 5_000_000] as const;
+export const HAND_OPTIONS = [100_000, 1_000_000, 5_000_000, 20_000_000] as const;
 export const DEFAULT_HANDS = 1_000_000;
 
 const minus = '−';

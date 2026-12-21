@@ -2,13 +2,13 @@
 // (it's busy calculating, so it can't be asked politely) and a new one starts
 // with the next run.
 //
-// There are separate workers ("lanes") for the main simulations and for
-// drawing possible sessions, so one never cancels the other.
+// There are separate workers ("lanes") for the main simulations, for drawing
+// possible sessions and for the Kelly slider, so one never cancels another.
 import type { SessionOptions, SessionPaths } from './sessions';
 import type { HandPool, SimConfig, SimResult } from './simulate';
 import type { WorkerReply, WorkerRequest } from './sim.worker';
 
-export type Lane = 'main' | 'sessions';
+export type Lane = 'main' | 'sessions' | 'kelly';
 
 export interface Task<T> {
   /** Rejects with "cancelled" if cancelled. */
@@ -74,8 +74,9 @@ export function sessionsInBackground(
   pools: HandPool[],
   options: SessionOptions,
   onProgress: (done: number) => void,
+  lane: Lane = 'sessions',
 ): Task<SessionPaths[]> {
-  return start('sessions', { kind: 'sessions', pools, options }, onProgress, (r) =>
+  return start(lane, { kind: 'sessions', pools, options }, onProgress, (r) =>
     r.type === 'sessions' ? r.paths : undefined,
   );
 }

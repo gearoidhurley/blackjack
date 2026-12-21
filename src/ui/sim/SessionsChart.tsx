@@ -11,7 +11,10 @@ import { BROKE_COLOR, describeSession, type ChartSetup, type Selected } from './
 const INK = '#f4efe2';
 const MUTED = 'rgba(244, 239, 226, 0.65)';
 const GRID = 'rgba(255, 255, 255, 0.1)';
-const SURFACE = '#0a482d';
+/** What the chart sits on: the theme's felt. */
+const surface = () => getComputedStyle(document.documentElement).getPropertyValue('--chart-surface').trim() || '#0a482d';
+/** How long the sessions take to play out. */
+const PLAY_MS = 6000;
 
 const PAD = { left: 52, right: 14, top: 14, bottom: 30 };
 
@@ -24,11 +27,17 @@ interface Geometry {
   length: number;
 }
 
-function geometryOf(setups: ChartSetup[], unit: number, w: number, h: number): Geometry {
+function geometryOf(setups: ChartSetup[], unit: number, w: number, h: number, compounding: boolean): Geometry {
   const length = setups[0].paths.length;
   let top = 0;
   for (const { paths } of setups) {
-    top = Math.max(top, paths.bankroll, paths.bankroll + paths.evPerHand * length, ...paths.p95);
+    top = Math.max(top, paths.bankroll, ...paths.p95);
+    // Resized bets: a few sessions multiply many times over. They run off the top, so the rest stay readable.
+    if (compounding) {
+      top *= 1.15;
+      continue;
+    }
+    top = Math.max(top, paths.bankroll + paths.evPerHand * length);
     for (const line of paths.drawn) for (const v of line) if (v > top) top = v;
   }
   const yTicks = ticks(0, top * unit * 1.04, 4);
@@ -53,7 +62,8 @@ function traceLine(ctx: CanvasRenderingContext2D | Path2D, g: Geometry, paths: S
   if (brokeAt !== null) ctx.lineTo(g.x(brokeAt), g.y(0));
 }
 
-function drawBase(ctx: CanvasRenderingContext2D, g: Geometry, setups: ChartSetup[], unit: number) {
+/** The grid, the axis labels and the starting bankroll. */
+function drawGrid(ctx: CanvasRenderingContext2D, g: Geometry, setups: ChartSetup[], unit: number) {
   ctx.clearRect(0, 0, g.w, g.h);
   ctx.font = '12px system-ui, sans-serif';
   ctx.lineJoin = 'round';
@@ -89,14 +99,38 @@ function drawBase(ctx: CanvasRenderingContext2D, g: Geometry, setups: ChartSetup
   ctx.lineTo(g.w - PAD.right, g.y(start));
   ctx.stroke();
   ctx.setLineDash([]);
+}
 
+/** Keep lines inside the plot (some run off the top when bets are resized). */
+function clipToPlot(ctx: CanvasRenderingContext2D, g: Geometry) {
+  ctx.beginPath();
+  ctx.rect(PAD.left - 1, 1, g.w - PAD.left - PAD.right + 6, g.h - PAD.bottom + 4);
+  ctx.clip();
+}
+
+const alphaOf = (setups: ChartSetup[]) => (setups.length > 1 ? 0.12 : 0.14);
+
+/** The small × where a session went broke. */
+function drawCross(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  ctx.beginPath();
+  ctx.moveTo(x - 3, y - 3);
+  ctx.lineTo(x + 3, y + 3);
+  ctx.moveTo(x + 3, y - 3);
+  ctx.lineTo(x - 3, y + 3);
+  ctx.stroke();
+}
+
+function drawBase(ctx: CanvasRenderingContext2D, g: Geometry, setups: ChartSetup[], unit: number, compounding: boolean) {
+  drawGrid(ctx, g, setups, unit);
+  ctx.save();
+  clipToPlot(ctx, g);
   // Sample sessions: thin faint lines; broke ones in red, ending in a small ×.
   for (const { color, paths } of setups) {
     const alive = new Path2D();
     const broke = new Path2D();
     paths.drawn.forEach((_, k) => traceLine(paths.details[k].brokeAt === null ? alive : broke, g, paths, k));
     ctx.lineWidth = 1;
-    ctx.globalAlpha = setups.length > 1 ? 0.12 : 0.14;
+    ctx.globalAlpha = alphaOf(setups);
     ctx.strokeStyle = color;
     ctx.stroke(alive);
     ctx.globalAlpha = 0.3;
@@ -107,13 +141,7 @@ function drawBase(ctx: CanvasRenderingContext2D, g: Geometry, setups: ChartSetup
     const y0 = g.y(0);
     for (const d of paths.details) {
       if (d.brokeAt === null) continue;
-      const x = g.x(d.brokeAt);
-      ctx.beginPath();
-      ctx.moveTo(x - 3, y0 - 3);
-      ctx.lineTo(x + 3, y0 + 3);
-      ctx.moveTo(x + 3, y0 - 3);
-      ctx.lineTo(x - 3, y0 + 3);
-      ctx.stroke();
+      drawCross(ctx, g.x(d.brokeAt), y0);
     }
     ctx.globalAlpha = 1;
   }
@@ -141,25 +169,81 @@ function drawBase(ctx: CanvasRenderingContext2D, g: Geometry, setups: ChartSetup
   }
   for (const { color, paths } of setups) {
     const { hands, median, bankroll, evPerHand, length } = paths;
-    // Expected value: a straight dashed line from the start.
-    ctx.setLineDash([6, 5]);
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = setups.length > 1 ? color : INK;
-    ctx.beginPath();
-    ctx.moveTo(g.x(0), g.y(bankroll));
-    ctx.lineTo(g.x(length), g.y(Math.max(0, bankroll + evPerHand * length)));
-    ctx.stroke();
-    ctx.setLineDash([]);
+    // Expected value: a straight dashed line from the start (only when bets stay the same size).
+    if (!compounding) {
+      ctx.setLineDash([6, 5]);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = setups.length > 1 ? color : INK;
+      ctx.beginPath();
+      ctx.moveTo(g.x(0), g.y(bankroll));
+      ctx.lineTo(g.x(length), g.y(Math.max(0, bankroll + evPerHand * length)));
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
     // Median: bold, with a thin dark edge so it stands clear of the faint lines.
     const path = new Path2D();
     hands.forEach((h, i) => (i === 0 ? path.moveTo(g.x(h), g.y(median[i])) : path.lineTo(g.x(h), g.y(median[i]))));
-    ctx.strokeStyle = SURFACE;
+    ctx.strokeStyle = surface();
     ctx.lineWidth = 5;
     ctx.stroke(path);
     ctx.strokeStyle = color;
     ctx.lineWidth = 2.5;
     ctx.stroke(path);
   }
+  ctx.restore();
+}
+
+/** Draw every session's line from one point to a later one, onto what's already there. Broke ones turn red. */
+function drawSteps(ctx: CanvasRenderingContext2D, g: Geometry, setups: ChartSetup[], from: number, to: number) {
+  ctx.save();
+  clipToPlot(ctx, g);
+  ctx.lineJoin = 'round';
+  for (const { color, paths } of setups) {
+    const { hands, drawn, details } = paths;
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = alphaOf(setups);
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    for (const line of drawn) {
+      if (Number.isNaN(line[from])) continue;
+      ctx.moveTo(g.x(hands[from]), g.y(line[from]));
+      for (let i = from + 1; i <= to && !Number.isNaN(line[i]); i++) ctx.lineTo(g.x(hands[i]), g.y(line[i]));
+    }
+    ctx.stroke();
+    ctx.strokeStyle = BROKE_COLOR;
+    details.forEach(({ brokeAt }, k) => {
+      if (brokeAt === null || brokeAt <= hands[from] || brokeAt > hands[to]) return;
+      ctx.globalAlpha = 0.4;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      traceLine(ctx, g, paths, k);
+      ctx.stroke();
+      ctx.globalAlpha = 0.9;
+      ctx.lineWidth = 1.5;
+      drawCross(ctx, g.x(brokeAt), g.y(0));
+    });
+  }
+  ctx.restore();
+}
+
+/** While playing: a bright dot at the front of every session still going. */
+function drawHeads(ctx: CanvasRenderingContext2D, g: Geometry, setups: ChartSetup[], at: number) {
+  ctx.clearRect(0, 0, g.w, g.h);
+  ctx.save();
+  clipToPlot(ctx, g);
+  for (const { color, paths } of setups) {
+    const x = g.x(paths.hands[at]);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (const line of paths.drawn) {
+      if (Number.isNaN(line[at])) continue;
+      const y = g.y(line[at]);
+      ctx.moveTo(x + 1.8, y);
+      ctx.arc(x, y, 1.8, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 function drawOverlay(
@@ -184,7 +268,7 @@ function drawOverlay(
       ctx.arc(x, g.y(paths.median[hover]), 4.5, 0, Math.PI * 2);
       ctx.fillStyle = color;
       ctx.fill();
-      ctx.strokeStyle = SURFACE;
+      ctx.strokeStyle = surface();
       ctx.lineWidth = 2;
       ctx.stroke();
     }
@@ -194,7 +278,7 @@ function drawOverlay(
     const d = paths.details[selected.line];
     ctx.beginPath();
     traceLine(ctx, g, paths, selected.line);
-    ctx.strokeStyle = SURFACE;
+    ctx.strokeStyle = surface();
     ctx.lineWidth = 4.5;
     ctx.stroke();
     ctx.strokeStyle = d.brokeAt === null ? INK : BROKE_COLOR;
@@ -209,7 +293,7 @@ function drawOverlay(
     ctx.arc(lowX, g.y(d.lowest), 5, 0, Math.PI * 2);
     ctx.fillStyle = BROKE_COLOR;
     ctx.fill();
-    ctx.strokeStyle = SURFACE;
+    ctx.strokeStyle = surface();
     ctx.lineWidth = 2;
     ctx.stroke();
   }
@@ -232,11 +316,17 @@ export function SessionsChart({
   unit,
   selected,
   onSelect,
+  compounding = false,
+  animate = true,
 }: {
   setups: ChartSetup[];
   unit: number;
   selected: Selected | null;
   onSelect: (s: Selected | null) => void;
+  /** Bets are resized to the bankroll (Kelly): no straight expected line, and runaway winners go off the top. */
+  compounding?: boolean;
+  /** Play the sessions out hand by hand first. */
+  animate?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const base = useRef<HTMLCanvasElement>(null);
@@ -253,21 +343,70 @@ export function SessionsChart({
     return () => observer.disconnect();
   }, []);
 
-  const g = width > 0 ? geometryOf(setups, unit, width, height) : null;
+  const g = width > 0 ? geometryOf(setups, unit, width, height, compounding) : null;
+
+  // Playing the sessions out: starts when the chart is first on screen, and again with Replay.
+  const [seen, setSeen] = useState(false);
+  const [replays, setReplays] = useState(0);
+  const [playingAt, setPlayingAt] = useState<number | null>(null);
+  /** What has already been played, so resizing the window doesn't start it again. */
+  const played = useRef<{ setups: ChartSetup[]; replays: number } | null>(null);
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setSeen(true), {
+      threshold: 0.35,
+    });
+    observer.observe(box.current!);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (width === 0 || !base.current) return;
-    const geo = geometryOf(setups, unit, width, height);
+    const geo = geometryOf(setups, unit, width, height, compounding);
     const ctx = prepare(base.current, geo.w, geo.h);
-    if (ctx) drawBase(ctx, geo, setups, unit);
-  }, [setups, unit, width, height]);
+    if (!ctx) return;
+    const done = played.current?.setups === setups && played.current.replays === replays;
+    if (!animate || reduceMotion || done) {
+      drawBase(ctx, geo, setups, unit, compounding);
+      return;
+    }
+    drawGrid(ctx, geo, setups, unit);
+    if (!seen || !overlay.current) return;
+    const heads = prepare(overlay.current, geo.w, geo.h);
+    const last = setups[0].paths.hands.length - 1;
+    let at = 0;
+    let start: number | null = null;
+    let frame = requestAnimationFrame(function step(now) {
+      start ??= now;
+      const to = Math.min(last, Math.floor(((now - start) / PLAY_MS) * last));
+      if (to > at) {
+        drawSteps(ctx, geo, setups, at, to);
+        if (heads) drawHeads(heads, geo, setups, to);
+        at = to;
+        setPlayingAt(to);
+      }
+      if (at < last) {
+        frame = requestAnimationFrame(step);
+        return;
+      }
+      // All played: now the band, the middle session and the rest.
+      played.current = { setups, replays };
+      setPlayingAt(null);
+      drawBase(ctx, geo, setups, unit, compounding);
+      heads?.clearRect(0, 0, geo.w, geo.h);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      setPlayingAt(null);
+    };
+  }, [setups, unit, width, height, compounding, animate, reduceMotion, seen, replays]);
 
   useEffect(() => {
-    if (width === 0 || !overlay.current) return;
-    const geo = geometryOf(setups, unit, width, height);
+    if (width === 0 || !overlay.current || playingAt !== null) return;
+    const geo = geometryOf(setups, unit, width, height, compounding);
     const ctx = prepare(overlay.current, geo.w, geo.h);
     if (ctx) drawOverlay(ctx, geo, setups, hover, selected);
-  }, [setups, unit, width, height, hover, selected]);
+  }, [setups, unit, width, height, compounding, hover, selected, playingAt]);
 
   /** The nearest point along the session for a pointer position. */
   const pointAt = (e: PointerEvent<HTMLCanvasElement>) => {
@@ -282,7 +421,7 @@ export function SessionsChart({
   };
 
   const onTap = (e: PointerEvent<HTMLCanvasElement>) => {
-    if (!g) return;
+    if (!g || playingAt !== null) return;
     const { i, py } = pointAt(e);
     setHover(i);
     let best: Selected | null = null;
@@ -303,6 +442,14 @@ export function SessionsChart({
   };
 
   const readout = (() => {
+    if (playingAt !== null) {
+      const hands = setups[0].paths.hands[playingAt];
+      const gone = setups.map(({ name, paths }) => {
+        const n = paths.details.filter((d) => d.brokeAt !== null && d.brokeAt <= hands).length;
+        return `${name ? `${name}: ` : ''}${n} of ${paths.drawn.length} broke`;
+      });
+      return `Hand ${hands.toLocaleString('en-US')} · ${gone.join(' · ')}`;
+    }
     if (selected) return describeSession(setups[selected.setup], selected.line, unit);
     if (hover !== null) {
       const hands = setups[0].paths.hands[hover];
@@ -330,9 +477,22 @@ export function SessionsChart({
           onPointerDown={onTap}
         />
       </div>
-      <figcaption className="chart-readout" aria-live="polite">
+      <figcaption className="chart-readout" aria-live={playingAt === null ? 'polite' : 'off'}>
         {readout}
       </figcaption>
+      {animate && !reduceMotion && (
+        <button
+          type="button"
+          className="btn small-btn"
+          disabled={playingAt !== null}
+          onClick={() => {
+            onSelect(null);
+            setReplays((n) => n + 1);
+          }}
+        >
+          {playingAt === null ? 'Replay' : 'Playing…'}
+        </button>
+      )}
     </figure>
   );
 }

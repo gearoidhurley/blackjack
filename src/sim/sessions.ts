@@ -21,7 +21,15 @@ export interface SessionOptions {
   /** Points along each line (more = smoother, slower to draw). */
   points: number;
   seed: number;
+  /**
+   * Resize bets as the bankroll changes: one unit is always this share of it
+   * (Kelly betting). A session then counts as broke once 95% of it is gone.
+   */
+  betShare?: number;
 }
+
+/** With resized bets, a session is over when this share of the start is left. */
+export const NEARLY_BROKE = 0.05;
 
 export interface SessionSummary {
   /** Shares (0-1) of sessions that finished up, finished down (but not broke), and went broke. */
@@ -79,7 +87,8 @@ export function checkpoints(length: number, points: number): number[] {
  * zero stops there (it stays at 0 for the band and median).
  */
 export function playSessions(pool: HandPool, options: SessionOptions, onProgress?: (done: number) => void): SessionPaths {
-  const { sessions, length, bankroll } = options;
+  const { sessions, length, bankroll, betShare } = options;
+  const floor = betShare === undefined ? 0 : bankroll * NEARLY_BROKE;
   const rng = seededRng(options.seed);
   const { results, shoeStarts } = pool;
   // Leave out the last shoe if it was cut short by the end of the simulation (unless it's the only one).
@@ -115,12 +124,12 @@ export function playSessions(pool: HandPool, options: SessionOptions, onProgress
       const s = Math.floor(rng() * shoeCount);
       const end = shoeEnd(s);
       for (let i = shoeStarts[s]; i < end && played < length; i++) {
-        money += results[i];
+        money += betShare === undefined ? results[i] : results[i] * betShare * money;
         played++;
         if (money > peak) peak = money;
         if (money < lowest) lowest = money;
         if (peak - money > drawdown) drawdown = peak - money;
-        if (money <= 0) {
+        if (money <= floor) {
           money = 0;
           lowest = 0;
           drawdown = Math.max(drawdown, peak);

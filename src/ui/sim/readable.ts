@@ -62,6 +62,13 @@ export interface Headline {
   handsToBeatLuck: number | null;
 }
 
+/** Why the risk card and the share of sessions going broke are different numbers. */
+export function riskVersusSessions(risk: number, brokeShare: number, length: number): string {
+  const sessions = `In these ${chips(length)}-hand sessions, ${chance(brokeShare)} went broke`;
+  if (risk - brokeShare < 0.02) return `${sessions}, about the same as the ${chance(risk)} risk above: most of the danger comes early.`;
+  return `${sessions}. The ${chance(risk)} risk above is higher because it never stops the clock: it’s the chance of ever going broke if you keep playing. Pick longer sessions and this number climbs towards it.`;
+}
+
 /** The four headline numbers (in chips) for a bankroll and a pace. */
 export function headlineOf(r: SimResult, unit: number, bankrollChips: number, handsPerHour: number): Headline {
   const needed = bankrollForRisk(r.evPerHand, r.sdPerHand, 0.05);

@@ -72,6 +72,9 @@ export interface SimConfig {
   collectPool?: boolean;
 }
 
+/** Hands kept for the sessions at most (more would only use memory: that's about 90,000 shoes to pick from). */
+export const POOL_LIMIT = 5_000_000;
+
 /** Every hand's result (units), and where each shoe starts, in the order they were played. */
 export interface HandPool {
   results: Float32Array;
@@ -371,7 +374,7 @@ export function simulate(config: SimConfig, onProgress?: Progress): SimResult {
 
   const shoeNets: number[] = [];
   let shoeNet = 0;
-  const poolResults = config.collectPool ? new Float32Array(hands) : null;
+  const poolResults = config.collectPool ? new Float32Array(Math.min(hands, POOL_LIMIT)) : null;
   const shoeStarts: number[] = [0];
   const blockSize = 100;
   const blocks: number[] = [];
@@ -423,7 +426,7 @@ export function simulate(config: SimConfig, onProgress?: Progress): SimResult {
       continue;
     }
     const result = game.bankroll - before;
-    if (poolResults) poolResults[played] = result;
+    if (poolResults && played < POOL_LIMIT) poolResults[played] = result;
     played++;
     totalBet += units;
     net += result;
@@ -458,7 +461,10 @@ export function simulate(config: SimConfig, onProgress?: Progress): SimResult {
     cellCosts: config.compareChart ? cellCosts : undefined,
     shoeNets: config.trackShoes ? [...shoeNets, shoeNet] : undefined,
     pool: poolResults
-      ? { results: poolResults.subarray(0, played).slice(), shoeStarts: Uint32Array.from(shoeStarts.filter((i) => i < played)) }
+      ? {
+          results: poolResults.subarray(0, played).slice(),
+          shoeStarts: Uint32Array.from(shoeStarts.filter((i) => i < Math.min(played, POOL_LIMIT))),
+        }
       : undefined,
   };
 }

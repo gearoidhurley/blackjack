@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SimResult } from '../../sim/simulate';
-import { chance, chips, edgeText, headlineOf, signedChips, verdict, type Headline } from './readable';
+import { chance, chips, edgeText, headlineOf, signedChips, verdict, type Headline, riskVersusSessions } from './readable';
 
 const h = (patch: Partial<Headline>): Headline => ({
   edge: 0.0013,
@@ -62,5 +62,17 @@ describe('readable results', () => {
     expect(verdict(h({ margin: 0.002, risk: 0.02 }), 'count', 1000).text).toContain('can’t be sure');
     // Going broke still comes first.
     expect(verdict(h({ margin: 0.002 }), 'count', 1000)).toMatchObject({ tone: 'bad' });
+  });
+});
+
+describe('the risk card against the sessions', () => {
+  it('explains the gap when the sessions go broke less often', () => {
+    const text = riskVersusSessions(0.89, 0.51, 10_000);
+    expect(text).toContain('51% went broke');
+    expect(text).toContain('89%');
+    expect(text).toContain('never stops the clock');
+  });
+  it('says when they are about the same', () => {
+    expect(riskVersusSessions(0.52, 0.51, 100_000)).toContain('about the same');
   });
 });

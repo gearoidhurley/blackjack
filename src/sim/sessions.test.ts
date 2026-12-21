@@ -127,3 +127,10 @@ describe('a steeper ramp to compare with', () => {
     expect(steeperRamp(mine, 8).maxUnits).toBe(8);
   });
 });
+
+describe('the pool of a very long simulation', () => {
+  it('has a limit, so 20 million hands fit in memory', async () => {
+    const { POOL_LIMIT } = await import('./simulate');
+    expect(POOL_LIMIT).toBeLessThanOrEqual(5_000_000);
+  });
+});

@@ -1,12 +1,12 @@
 // "Possible sessions": the Monte Carlo chart under the simulation results,
 // with its options (session length, lines drawn, a setup to compare with)
 // and a summary of how the sessions went.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { runInBackground, sessionsInBackground, type Task } from '../../sim/runner';
 import type { SessionPaths } from '../../sim/sessions';
 import type { HandPool, SimConfig } from '../../sim/simulate';
 import { steeperRamp } from '../../sim/strategy';
-import { chance, chips } from './readable';
+import { chance, chips, riskVersusSessions } from './readable';
 import { SessionsChart } from './SessionsChart';
 import { BROKE_COLOR, SETUP_COLORS, type ChartSetup, type Selected } from './sessionsView';
 
@@ -57,7 +57,18 @@ function compareConfig(id: CompareId, config: SimConfig): SimConfig {
 }
 
 /** Shown for one simulation; a new simulation gets a fresh one (the parent changes its key). */
-export function Sessions({ source, unit, bankroll }: { source: SessionsSource; unit: number; bankroll: number }) {
+export function Sessions({
+  source,
+  unit,
+  bankroll,
+  risk,
+}: {
+  source: SessionsSource;
+  unit: number;
+  bankroll: number;
+  /** Chance of ever going broke (the headline card's number). */
+  risk: number;
+}) {
   const [length, setLength] = useState<number>(10_000);
   const [drawn, setDrawn] = useState<number>(100);
   const [compare, setCompare] = useState<CompareId>('none');
@@ -118,13 +129,17 @@ export function Sessions({ source, unit, bankroll }: { source: SessionsSource; u
     };
   }, [source, compare, length, drawn, bankroll, unit, seed]);
 
-  const setups: ChartSetup[] | null =
-    paths &&
-    paths.map((p, i) => ({
-      name: paths.length > 1 ? nameOf(i === 0 ? 'mine' : compare, source.config) : '',
-      color: SETUP_COLORS[i],
-      paths: p,
-    }));
+  // Kept the same while the paths are the same, so the chart doesn't start its animation again.
+  const setups = useMemo<ChartSetup[] | null>(
+    () =>
+      paths &&
+      paths.map((p, i) => ({
+        name: paths.length > 1 ? nameOf(i === 0 ? 'mine' : compare, source.config) : '',
+        color: SETUP_COLORS[i],
+        paths: p,
+      })),
+    [paths, compare, source],
+  );
 
   return (
     <section className="sim-card sessions" aria-labelledby="sessions-title">
@@ -219,6 +234,7 @@ export function Sessions({ source, unit, bankroll }: { source: SessionsSource; u
             </li>
           </ul>
           <SessionsSummary setups={setups} unit={unit} />
+          <p className="sim-note risk-note">{riskVersusSessions(risk, setups[0].paths.summary.broke, setups[0].paths.length)}</p>
         </>
       )}
     </section>

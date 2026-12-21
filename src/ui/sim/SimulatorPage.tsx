@@ -10,7 +10,7 @@ import { loadTrainerScore } from '../../stats/trainerScore';
 import { habitsFrom } from '../../sim/playLikeMe';
 import { ruleVariants, type RuleVariant } from '../../sim/ruleComparison';
 import { loadStrategies, saveStrategies, type SavedStrategies } from '../../sim/savedStrategies';
-import { bankrollForRisk } from '../../sim/risk';
+import { bankrollForRisk, riskOfRuin } from '../../sim/risk';
 import { pairedMargin95, type HandPool, type MistakeHabit, type SimConfig, type SimResult } from '../../sim/simulate';
 import {
   basicStrategy,
@@ -25,6 +25,7 @@ import { SiteMenu } from '../components/SiteMenu';
 import { ResultsHistogram, SessionLine } from './Charts';
 import { chance, chips, edgeText, headlineOf, signedChips, verdict } from './readable';
 import { RiskPanel } from './RiskPanel';
+import { KellyCard } from './KellyCard';
 import { Sessions } from './Sessions';
 import {
   DEFAULT_HANDS,
@@ -224,11 +225,13 @@ export function SimulatorPage({ settings }: { settings: Settings }) {
         {HAND_OPTIONS.map((n) => (
           <label key={n} className={`option ${hands === n ? 'selected' : ''}`}>
             <input type="radio" name="hands" checked={hands === n} onChange={() => setHands(n)} disabled={runner.running} />
+            {/* 20 million takes about 20 times as long as 1 million. */}
             {n >= 1_000_000 ? `${n / 1_000_000} million` : whole(n)}
           </label>
         ))}
       </fieldset>
       <p className="sim-note">
+        {hands >= 20_000_000 && 'This many hands takes a few minutes, for a range about a quarter as wide as 1 million gives. '}
         Rules: <strong>{rulesName}</strong>, {rules.numDecks} deck
         {rules.numDecks === 1 ? '' : 's'}, {Math.round(rules.penetration * 100)}% dealt
         {mode === 'count' && <>, spread 1–{maxUnits}</>} (change them in Settings at the table).
@@ -317,7 +320,20 @@ export function SimulatorPage({ settings }: { settings: Settings }) {
                   handsPerHour={handsPerHour}
                   setHandsPerHour={setHandsPerHour}
                 />
-                <Sessions key={edgeRun.config.seed} source={edgeRun} unit={unit} bankroll={bankroll} />
+                <Sessions
+                  key={edgeRun.config.seed}
+                  source={edgeRun}
+                  unit={unit}
+                  bankroll={bankroll}
+                  risk={riskOfRuin(edgeRun.result.evPerHand, edgeRun.result.sdPerHand, bankroll / unit)}
+                />
+                <KellyCard
+                  key={`kelly-${edgeRun.config.seed}`}
+                  run={edgeRun}
+                  unit={unit}
+                  bankroll={bankroll}
+                  handsPerHour={handsPerHour}
+                />
               </>
             )}
           </>
