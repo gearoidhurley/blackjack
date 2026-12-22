@@ -40,6 +40,7 @@ import { activeHandAt, buildSchedule, chooseTiming, EMPTY_SCHEDULE, snapshot, ty
 import { cuesFor, feelingOf, VIBRATION, type RoundFeeling, type SoundName } from './sound/cues';
 import { playSound, vibrate } from './sound/player';
 import { canAddChip, chipBreakdown, trayChips, trayNeedsBuyIn, type ChipValue } from './chips';
+import { decisionFor, type Move } from '../modes/tableRun';
 import { dealerLine, type DealerEvent } from './dealerTalk';
 import { CELEBRATE_MS, nextStreak, SLOW_FLIP_MS, slowReveal } from './moments';
 import { inPlay, shownBankroll, upOrDown } from './bankrollView';
@@ -64,15 +65,6 @@ function createGame(settings: Settings, saved?: SavedSession | null): BlackjackG
   });
 }
 
-/** What happened in a finished round (for the other games played on this table). */
-export interface RoundReport {
-  bet: number;
-  /** The true count when the bet was placed. */
-  trueCount: number;
-  decisions: readonly Decision[];
-  net: number;
-}
-
 /**
  * Another game played on this table (Daily challenge, Heat). It has its own
  * chips and shoe, and nothing from it is saved to your normal session.
@@ -80,9 +72,14 @@ export interface RoundReport {
 export interface TableMode {
   id: 'daily' | 'heat';
   makeGame: () => BlackjackGame;
-  /** Every deal and play, as it's made. */
-  onMove?: (move: { bet: number } | { play: Action; forLess: boolean }) => void;
-  onRound?: (round: RoundReport) => void;
+  /** Your bet before this one (coming back to a game in progress), for the Rebet button. */
+  lastBet?: number;
+  /** Each deal and play, just before it's made. */
+  onMove?: (move: Move) => void;
+  /** A hand has finished (its cards may still be moving on screen). */
+  onRound?: () => void;
+  /** Something else for the dealer to say, or undefined for the usual line. */
+  dealerLine?: (event: DealerEvent) => string | undefined;
 }
 
 /** Respect the device's "reduce motion" accessibility setting (or ?motion=off while developing). */
@@ -102,7 +99,9 @@ const SHUFFLE_MESSAGE_MS = 1600;
 export function useGame(settings: Settings, mode?: TableMode) {
   const [game, setGame] = useState(() => (mode ? mode.makeGame() : createGame(settings, loadSession())));
   // The chips you bet last hand on each spot, in order (for Rebet).
-  const [lastChips, setLastChips] = useState<ChipValue[][]>(() => (mode ? [] : lastChipsFrom(loadSession())));
+  const [lastChips, setLastChips] = useState<ChipValue[][]>(() => 
+    lastChipsFrom(mode ? { bankroll: 0, totalBoughtIn: 0, lastBet: mode.lastBet ?? 0 } : loadSession()),
+  );
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   // Normal, fast, or instant (reduce motion). Worked out each render, so the setting applies at once.
   const timing = chooseTiming({ reduceMotion: REDUCE_MOTION, fast: settings.fastAnimations });
@@ -125,7 +124,7 @@ export function useGame(settings: Settings, mode?: TableMode) {
   /** Say something after `delay` ms; it fades a few seconds later. */
   const say = (event: DealerEvent, delay = 0) => {
     if (!settings.dealerTalk) return;
-    const text = dealerLine(event);
+    const text = mode?.dealerLine?.(event) ?? dealerLine(event);
     if (!text) return;
     later(delay, () => {
       const id = ++lineId.current;
@@ -408,12 +407,7 @@ export function useGame(settings: Settings, mode?: TableMode) {
     action(game);
     if (game.phase === 'roundOver' && !wasOver) {
       if (mode) {
-        mode.onRound?.({
-          bet: handStart.current.bet,
-          trueCount: roundTrueCount.current,
-          decisions: decisions.current,
-          net: game.lastRoundNet,
-        });
+        mode.onRound?.();
       } else {
         if (settings.trainer) reviewFinishedHand();
         recordHistory();
@@ -631,18 +625,15 @@ export function useGame(settings: Settings, mode?: TableMode) {
    */
   const play = (action: Action, funding?: MidHandFunding) => {
     if (busy) return;
-    const dealerUp = game.dealerUpCard;
-    if (!dealerUp) return;
+    if (!game.dealerUpCard) return;
     // The game always tracks the count, so count plays are judged even with the count panel hidden.
     // The count is saved with the decision (running count, decks left, true count),
     // so the review judges it against the count at this moment, never a later one.
-    const count = game.countSnapshot();
     if (action === 'insurance' || action === 'no-insurance') {
       if (game.phase !== 'insurance') return;
-      const cards = [...game.insuranceHand!.cards];
-      decisions.current.push({ cards, dealerUp, action, canDouble: false, canSplit: false, ...count });
+      decisions.current.push(decisionFor(game, action));
       decisionHands.current.push(game.insuranceHand!.id);
-      mode?.onMove?.({ play: action, forLess: false });
+      mode?.onMove?.({ play: action });
       act((g) => g.resolveInsurance(action === 'insurance'));
       return;
     }
@@ -657,20 +648,10 @@ export function useGame(settings: Settings, mode?: TableMode) {
       }
     }
     if (action === 'surrender' && !game.canSurrender()) return;
-    decisions.current.push({
-      cards: [...hand.cards],
-      dealerUp,
-      action,
-      // What the rules allow: short of chips you can always buy in (or double
-      // for less), so the trainer still expects the right double or split.
-      canDouble: game.doubleAllowedByRules(),
-      canSplit: game.splitAllowedByRules(),
-      canSurrender: game.canSurrender(),
-      ...count,
-    });
+    decisions.current.push(decisionFor(game, action));
     decisionHands.current.push(hand.id);
     setShortOf(null);
-    mode?.onMove?.({ play: action, forLess: funding?.forLess === true });
+    mode?.onMove?.({ play: action, ...(funding?.forLess && { forLess: true }) });
     const said: DealerEvent | (() => DealerEvent) =
       action === 'hit'
         ? () => ({ kind: 'hit', cards: [...hand.cards] })

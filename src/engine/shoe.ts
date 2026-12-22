@@ -88,6 +88,11 @@ export class Shoe {
     this.nextConfig = validConfig(config);
   }
 
+  /** Move the cut card in the shoe being dealt (Heat: a suspicious dealer shuffles sooner). Later shoes aren't affected. */
+  moveCutCard(penetration: number): void {
+    this.cutCardIndex = cutCardIndexFor(this.config.numDecks, penetration);
+  }
+
   shuffle(): void {
     if (this.nextConfig) {
       this.config = this.nextConfig;

@@ -31,8 +31,8 @@ import { formatLimit } from '../settings/tableLimits';
 
 /** Another game on this table: its own chips and shoe, plus what it adds to the screen. */
 export interface AppMode extends TableMode {
-  /** A strip under the top bar (hand number, heat…). */
-  strip: (table: { betweenHands: boolean; game: ReturnType<typeof useGame>['game']; redraw: () => void }) => ReactNode;
+  /** A strip under the top bar (hand number, heat…). `settling`: the hand is over but its cards are still moving, so don't give the result away. */
+  strip: (table: { betweenHands: boolean; settling: boolean; redraw: () => void }) => ReactNode;
   /** Set when the game is over: shown in place of the betting panel once the cards have settled. */
   over: ReactNode | null;
   /** Hide the count (so the daily challenge is the same for everyone). */
@@ -202,7 +202,7 @@ export function App({ settings, updateSettings, hidden = false, mode }: AppProps
         </div>
       </header>
 
-      {mode?.strip({ betweenHands, game, redraw: g.redraw })}
+      {mode?.strip({ betweenHands, settling: busy && game.phase === 'roundOver', redraw: g.redraw })}
 
       <main className="table">
         <div className="table-warmth" aria-hidden="true" />

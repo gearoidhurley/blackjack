@@ -5,11 +5,13 @@ import { App } from './App';
 import { CardFaceContext } from './cardFace';
 import { InstallHint } from './components/InstallHint';
 import { DrillsPage } from './drills/DrillsPage';
+import { DailyPage } from './modes/DailyPage';
+import { HeatPage } from './modes/HeatPage';
 import { pageFromHash, type Page } from './pages';
 import { SimulatorPage } from './sim/SimulatorPage';
 
 /**
- * The whole app: the table, plus the Drills and Simulator pages. The table
+ * The whole app: the table, plus the Daily challenge, Heat, Drills and Simulator pages. The table
  * stays set up while another page shows (so a hand in progress is never
  * lost); the other pages are built when you open them.
  */
@@ -36,6 +38,8 @@ export function Root() {
   return (
     <CardFaceContext.Provider value={settings.cardFace}>
       <App settings={settings} updateSettings={update} hidden={page !== 'table'} />
+      {page === 'daily' && <DailyPage settings={settings} updateSettings={update} />}
+      {page === 'heat' && <HeatPage settings={settings} updateSettings={update} />}
       {page === 'drills' && <DrillsPage settings={settings} />}
       {page === 'simulator' && <SimulatorPage settings={settings} />}
       <InstallHint />
