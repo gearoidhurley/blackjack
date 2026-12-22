@@ -67,7 +67,7 @@ describe('table talk', () => {
   it('never judges a play, and keeps it short', () => {
     for (const line of everyLine) {
       if (line === null) continue;
-      expect(line).not.toMatch(/should|mistake|wrong|strategy|brave|bad|smart|book/i);
+      expect(line).not.toMatch(/should|mistake|wrong|strategy|brave|bad|smart|book|^good\.$/i);
       expect(line.length).toBeLessThan(40);
     }
   });

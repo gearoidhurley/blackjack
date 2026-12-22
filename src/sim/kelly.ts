@@ -37,7 +37,7 @@ export function kellyLength(ev: number, sd: number): number {
 /** The setting in a word. */
 export function kellyName(k: number): string {
   if (k <= 0.3) return 'Very cautious';
-  if (k <= 0.6) return 'Cautious (half Kelly: what most pros use)';
+  if (k <= 0.6) return 'Cautious (half Kelly: what many pros use)';
   if (k <= 0.9) return 'Confident';
   if (k <= 1.1) return 'Full Kelly: the fastest growth';
   if (k < 1.95) return 'Overbetting: more risk, less growth';

@@ -52,18 +52,20 @@ export class DailyRun extends TableRun {
 }
 
 const square = (net: number) => (net > 0 ? '🟩' : net < 0 ? '🟥' : '⬜');
-export const squares = (hands: readonly number[]): string => hands.map(square).join('');
+/** Each hand as a coloured square, in rows of ten. */
+export function squares(hands: readonly number[]): string {
+  const rows: string[] = [];
+  for (let i = 0; i < hands.length; i += 10) rows.push(hands.slice(i, i + 10).map(square).join(''));
+  return rows.join('\n');
+}
 
 export const signedNet = (n: number): string =>
   `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 1 })}`;
 
 /** What you paste to friends: the score and how each hand went, without giving any cards away. */
 export function shareText(key: string, r: DailyResult, link: string): string {
-  const row = 10;
-  const rows = [];
-  for (let i = 0; i < r.hands.length; i += row) rows.push(squares(r.hands.slice(i, i + row)));
   const out = r.hands.length < DAILY_HANDS ? ` (out of chips after ${r.hands.length} hands)` : '';
-  return `Blackjack daily #${dayNumber(key)}: ${signedNet(r.net)} chips${out}\n${rows.join('\n')}\n${link}`;
+  return `Blackjack daily #${dayNumber(key)}: ${signedNet(r.net)} chips${out}\n${squares(r.hands)}\n${link}`;
 }
 
 // ----- Saving -----

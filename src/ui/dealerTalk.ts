@@ -43,7 +43,7 @@ export function dealerLine(e: DealerEvent, pick: Pick = randomPick): string | nu
       return soft ? `Soft ${total}.` : `${total}.`;
     }
     case 'stand':
-      return one('Staying there.', 'Good.', null, null);
+      return one('Staying there.', 'Standing.', null, null);
     case 'double':
       return one('Doubling down. One card.', 'One card only.');
     case 'split': {

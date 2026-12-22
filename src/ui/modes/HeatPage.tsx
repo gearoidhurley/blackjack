@@ -204,7 +204,7 @@ function HeatTable({
                 redrawTable();
               }}
             >
-              Sit out a hand
+              Sit out
             </button>
             <button
               className="btn small-btn"

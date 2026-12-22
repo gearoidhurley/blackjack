@@ -159,7 +159,9 @@ describe('heat: what the casino notices', () => {
     expect(cost).toBeCloseTo(70 * 0.015);
   });
   it('dropping your bet when the count goes gives you away too', () => {
-    expect(heatOf({ lastBet: 80, bet: 10, trueCount: 0 })).toBeGreaterThan(5);
+    expect(heatOf({ lastBet: 80, bet: 10, trueCount: 0, pastRaises: 1 })).toBeGreaterThan(5);
+    // Just betting less, without ever having raised with the count, means nothing.
+    expect(heatOf({ lastBet: 25, bet: 10, trueCount: 0 })).toBeLessThan(0);
   });
   it('insurance only at the right count is a sign; taken often, it isn’t', () => {
     const [ten, six, ace] = cards('K', '6', 'A');

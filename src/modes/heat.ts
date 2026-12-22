@@ -100,7 +100,7 @@ export function judgeHand(rules: StrategyRules, f: HandFacts): { notes: Note[]; 
       );
     } else if (ratio >= 1.5) {
       note(-6, `Raised your bet ${change} at a poor count (${tc(f.trueCount)})`, true);
-    } else if (ratio <= 0.5 && f.trueCount <= 0.5) {
+    } else if (ratio <= 0.5 && f.trueCount <= 0.5 && f.pastRaises > 0) {
       note(Math.min(25, 10 + 4 * (1 / ratio - 1)), `Dropped your bet ${change} once the count was gone (${tc(f.trueCount)})`);
     } else if (ratio <= 0.67 && f.trueCount >= 2) {
       note(-6, `Cut your bet ${change} at a good count (${tc(f.trueCount)})`, true);

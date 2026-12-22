@@ -191,8 +191,8 @@ function GrowthHill({ ev, sd, k, now, length }: { ev: number; sd: number; k: num
       <text x={x(1)} y={14} textAnchor="middle">
         Fastest growth
       </text>
-      <text x={right} y={y(0) - 5} textAnchor="end">
-        Growing ↑ · shrinking ↓
+      <text x={left} y={y(0) + 15}>
+        Below this line: shrinking
       </text>
       <path d={line} className="hill-line" />
       {now <= MAX_K && (
