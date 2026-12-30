@@ -46,11 +46,12 @@
   content: '';
   position: absolute;
   z-index: -2;
-  left: 50%;
+  /* Centred with left alone: the build drops `translate` next to `transform`. */
+  --felt-w: max(190vw, 700px);
+  left: calc(50% - var(--felt-w) / 2);
   top: calc(58px + env(safe-area-inset-top));
-  width: max(190vw, 700px);
+  width: var(--felt-w);
   height: 125vh;
-  translate: -50% 0;
   transform-origin: 50% 0;
   transform: perspective(620px) rotateX(38deg);
   border: 20px solid var(--rail-a);
@@ -354,7 +355,7 @@ dialog.site-menu.from-right {
   top: 50%;
   min-height: 0;
   padding: 0;
-  translate: 0 -50%;
+  transform: translateY(-50%);
 }
 
 .dealer-area .hand-total {
@@ -529,7 +530,7 @@ button.bet-chip:active {
 }
 
 .bet-spot .spot-pile {
-  scale: 1.5;
+  transform: scale(1.5);
   transform-origin: 50% 100%;
 }
 
@@ -631,10 +632,11 @@ button.bet-chip:active {
 @media (max-width: 699px) {
   .dealer-says {
     top: calc(var(--table-pad) + var(--dealer-w) * 1.4 + 6px);
-    left: 50%;
+    left: 0;
+    right: 0;
     width: max-content;
     max-width: 80vw;
-    translate: -50% 0;
+    margin: 0 auto;
     padding: 4px 12px;
     border-radius: 12px;
     font-size: 13px;
