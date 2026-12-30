@@ -42,6 +42,7 @@ Pushing to `main` deploys the live site. Poker work stays on the `poker` branch 
 - `content/leaks.ts`: the kinds of mistake, and the skill that fixes each. Add the `skill` id when that skill is built.
 - `ui/questions.tsx`: turns a spot from any skill into what the drill screen shows. Add new skills here.
 - `ui/`: the screens, with their own `styles.css`. Shares nothing with the blackjack screens.
+- `public/poker/`: what makes it an installable app: manifest, icons (from `scripts/make-icons.mjs`) and `sw.js` for offline use. Each app only ever deletes its own caches (`poker-…`, `blackjack-…`).
 - `poker/index.html` (top folder) is the page; `src/poker/main.tsx` starts it
 
 `engine/`, `bots/`, `coach/` and `training/` must never import from `ui/` (`boundaries.test.ts` checks this).

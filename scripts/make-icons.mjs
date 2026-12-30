@@ -1,5 +1,5 @@
-// Draws the app icon (a playing card with a spade on green felt) and saves
-// it as PNG files for phones: run `node scripts/make-icons.mjs`.
+// Draws the app icons (blackjack: a playing card with a spade on green felt;
+// poker trainer: a gold chip on teal) and saves them as PNG files for phones: run `node scripts/make-icons.mjs`.
 // No image libraries needed: each pixel is worked out here (4×4 samples per
 // pixel for smooth edges) and written as a PNG with Node's built-in zlib.
 import { writeFileSync } from 'node:fs';
@@ -50,7 +50,28 @@ function colourAt(px, py, scale) {
   return colour;
 }
 
-function render(size, scale) {
+const TEAL_CENTRE = [0x1f, 0x72, 0x80];
+const TEAL_EDGE = [0x0a, 0x2a, 0x33];
+const GOLD = [0xf0, 0xb6, 0x48];
+const WHITE = [0xff, 0xff, 0xff];
+
+/** The poker trainer's icon: a chip with a white spade. */
+function chipAt(px, py, scale) {
+  const distance = Math.hypot(px - 0.5, py - 0.5);
+  const background = mix(TEAL_CENTRE, TEAL_EDGE, Math.min(1, distance / 0.7));
+  const r = distance / scale;
+  if (r > 0.4) return background;
+  if (r > 0.29) {
+    // Eight white marks around the edge.
+    const turn = ((Math.atan2(py - 0.5, px - 0.5) / (2 * Math.PI)) * 8 + 8.5) % 1;
+    return Math.abs(turn - 0.5) < 0.17 ? WHITE : GOLD;
+  }
+  if (r > 0.27) return WHITE;
+  const size = 0.145 * scale;
+  return inSpade((px - 0.5) / size, (py - 0.475) / size) ? WHITE : TEAL_EDGE;
+}
+
+function render(size, scale, colourAt) {
   const samples = 4;
   const rows = [];
   for (let y = 0; y < size; y++) {
@@ -108,7 +129,6 @@ function png(size, raw) {
   return Buffer.concat([signature, chunk('IHDR', header), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
 
-const out = new URL('../public/icons/', import.meta.url);
 const files = [
   ['icon-192.png', 192, 1],
   ['icon-512.png', 512, 1],
@@ -117,6 +137,7 @@ const files = [
   ['icon-maskable-512.png', 512, 0.78],
 ];
 for (const [name, size, scale] of files) {
-  writeFileSync(new URL(name, out), render(size, scale));
-  console.log('wrote', name);
+  writeFileSync(new URL(`../public/icons/${name}`, import.meta.url), render(size, scale, colourAt));
+  writeFileSync(new URL(`../public/poker/icons/${name}`, import.meta.url), render(size, scale, chipAt));
+  console.log('wrote', name, 'for both apps');
 }

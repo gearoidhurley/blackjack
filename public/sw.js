@@ -41,7 +41,8 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      for (const name of await caches.keys()) if (name !== CACHE) await caches.delete(name);
+      // Only its own old copies: other apps on this address keep theirs here too.
+      for (const name of await caches.keys()) if (name.startsWith('blackjack-') && name !== CACHE) await caches.delete(name);
       await self.clients.claim();
     })(),
   );
@@ -52,7 +53,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
-    // The poker trainer is a second page of this site, so it's saved separately.
+    // The poker trainer has its own offline script (poker/sw.js). Until that takes
+    // over, on the first visit, save its page separately from this one.
     const page = new URL(request.url).pathname.includes('/poker/') ? './poker/' : './';
     event.respondWith(
       (async () => {
