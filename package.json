@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:poker": "vitest run src/poker --reporter=verbose",
     "test:watch": "vitest"
   },
   "dependencies": {
