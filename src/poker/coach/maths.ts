@@ -49,7 +49,7 @@ const plural = (rank: number) => PLURALS[RANKS[rank]] ?? `${RANKS[rank]}s`;
 const ranksIn = (cards: Card[]) => [...new Set(cards.map(rankOf))].sort((a, b) => b - a);
 
 /** What you are drawing to, as in "make a flush". */
-function target(kind: DrawKind, hole: Card[], board: Card[]): string {
+export function target(kind: DrawKind, hole: Card[], board: Card[]): string {
   const [high, low] = ranksIn(hole);
   switch (kind) {
     case 'flush':
@@ -128,7 +128,7 @@ function askChance(outs: number, street: 'flop' | 'turn', rng: Rng): MathsQuesti
 }
 
 /** A pot and a bet in whole chips. */
-function chips(size: number, rng: Rng) {
+export function chips(size: number, rng: Rng) {
   const before = 12 * (1 + Math.floor(rng() * 10));
   const bet = Math.round(before * size);
   return { before, bet, pot: before + bet, needed: requiredEquity({ toCall: bet, pot: before + bet }) };
@@ -172,7 +172,14 @@ function askCall(kind: DrawKind, street: 'flop' | 'turn', size: number, rng: Rng
  * Four answers in order of size: the right one, the usual mistake, and others
  * from the pool, all at least `gap` apart so that only one can be right.
  */
-function choices(answer: number, trap: number | null, pool: number[], gap: number, write: (n: number) => string, rng: Rng) {
+export function choices(
+  answer: number,
+  trap: number | null,
+  pool: number[],
+  gap: number,
+  write: (n: number) => string,
+  rng: Rng,
+) {
   const picked = [answer];
   const add = (n: number) => {
     if (picked.length < 4 && picked.every((p) => Math.abs(p - n) >= gap)) picked.push(n);

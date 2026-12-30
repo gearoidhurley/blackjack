@@ -73,11 +73,15 @@ export function toSaved(state: HandState, at: number, hinted: number[] = []): Sa
   };
 }
 
-export const savedActions = (saved: SavedHand): Action[] =>
+export const savedActions = (saved: Pick<SavedHand, 'actions'>): Action[] =>
   saved.actions.split(' ').map((letter) => {
     const type = { f: 'fold', k: 'check', c: 'call' }[letter] as 'fold' | 'check' | 'call' | undefined;
     return type ? { type } : { type: 'raise', to: Number(letter.slice(1)) };
   });
+
+/** The hand up to your decision in a stored spot. */
+export const replaySpot = (spot: Pick<SavedHand, 'button' | 'seed' | 'actions'>): HandState =>
+  savedActions(spot).reduce(applyAction, dealHand(spot.button, spot.seed));
 
 export const replay = (saved: SavedHand): HandState =>
   savedActions(saved).reduce(applyAction, dealHand(saved.button, saved.seed));

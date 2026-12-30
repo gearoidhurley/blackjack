@@ -25,31 +25,23 @@ export function HomePage({ progress }: { progress: Progress }) {
           <span>Full hands against five opponents, with a coach</span>
         </a>
         <ol className="skills">
-          {SKILLS.map((skill) =>
-            skill.id ? (
-              <li key={skill.number} className="skill">
-                <span className="skill-number">{skill.number}</span>
-                <div className="skill-body">
-                  <h2>{skill.title}</h2>
-                  <MasteryBar id={skill.id} progress={progress} />
-                  <div className="row">
-                    <a className="button" href={`#lesson/${skill.id}`}>
-                      Lesson
-                    </a>
-                    <a className={ready(skill.number) ? 'button primary' : 'button'} href={`#drill/${skill.id}`}>
-                      {ready(skill.number) ? 'Practise' : 'Skip ahead'}
-                    </a>
-                  </div>
-                </div>
-              </li>
-            ) : (
-              <li key={skill.number} className="skill later">
-                <span className="skill-number">{skill.number}</span>
+          {SKILLS.map((skill) => (
+            <li key={skill.number} className="skill">
+              <span className="skill-number">{skill.number}</span>
+              <div className="skill-body">
                 <h2>{skill.title}</h2>
-                <span className="muted">Not built yet</span>
-              </li>
-            ),
-          )}
+                <MasteryBar id={skill.id} progress={progress} />
+                <div className="row">
+                  <a className="button" href={`#lesson/${skill.id}`}>
+                    Lesson
+                  </a>
+                  <a className={ready(skill.number) ? 'button primary' : 'button'} href={`#drill/${skill.id}`}>
+                    {ready(skill.number) ? 'Practise' : 'Skip ahead'}
+                  </a>
+                </div>
+              </div>
+            </li>
+          ))}
         </ol>
         <ChartCredit />
       </main>

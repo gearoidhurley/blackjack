@@ -89,9 +89,9 @@ describe('saved progress', () => {
     expect(loadProgress({ getItem: () => '{oops' })).toEqual(newProgress());
     expect(loadProgress(undefined)).toEqual(newProgress());
   });
-  it('keeps progress saved before the maths skill existed', () => {
+  it('keeps progress saved before the later skills existed', () => {
     const old = JSON.parse(exportText(some, []));
-    delete old.skills.maths;
+    for (const skill of ['maths', 'cbet', 'value', 'bluff', 'ranges', 'types']) delete old.skills[skill];
     delete old.hands; // hands weren't exported then either
     expect(importText(JSON.stringify(old))).toEqual({ progress: some, hands: null });
   });

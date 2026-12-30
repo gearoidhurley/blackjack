@@ -11,14 +11,16 @@ import {
   type Chart,
 } from '../content/ranges';
 import { MATHS_SPOTS, type MathsSpot } from '../content/maths';
+import { CONCEPT_SPOTS, TOPICS, type ConceptSpot, type LaterSkill } from '../content/concepts';
+import { PLAYED_SPOTS, type PlayedSpot } from '../content/spots';
 import type { SkillId } from '../content/skills';
 import type { Progress } from './progress';
 
 export interface Spot {
   /** For example "UTG-open:AKs". This is what gets saved, so don't change it. */
   id: string;
-  /** What to ask: a hand in a preflop chart, or a maths question. */
-  ask: { chart: Chart; hand: string } | MathsSpot;
+  /** What to ask: a hand in a preflop chart, a decision from a played hand, or a question with an exact answer. */
+  ask: { chart: Chart; hand: string } | { played: PlayedSpot } | MathsSpot | ConceptSpot;
   /** How likely a new spot is to come up, compared with the others. */
   weight: number;
   /** False if every answer is fine, so answering proves nothing. */
@@ -56,10 +58,29 @@ function mathsSpots(): Spot[] {
   }));
 }
 
+/** Half the questions are decisions from played hands, and the other kinds share the rest. */
+function laterSpots(skill: LaterSkill): Spot[] {
+  const topics = Object.keys(TOPICS[skill]);
+  const all = [
+    ...PLAYED_SPOTS.map((played) => ({ id: played.id, ask: { played } })),
+    ...[...CONCEPT_SPOTS].map(([id, ask]) => ({ id, ask })),
+  ];
+  return topics.flatMap((topic, i) => {
+    const spots = all.filter(({ id }) => id.startsWith(`${topic}:`));
+    const share = i === 0 ? 0.5 : 0.5 / (topics.length - 1);
+    return spots.map(({ id, ask }) => ({ id, ask, canBeWrong: id !== 'thin:8-8', weight: share / spots.length }));
+  });
+}
+
 export const SPOTS: Record<SkillId, Spot[]> = {
   open: preflopSpots(OPEN_CHARTS),
   facing: preflopSpots(FACING_CHARTS),
   maths: mathsSpots(),
+  cbet: laterSpots('cbet'),
+  value: laterSpots('value'),
+  bluff: laterSpots('bluff'),
+  ranges: laterSpots('ranges'),
+  types: laterSpots('types'),
 };
 const BY_ID = new Map(Object.values(SPOTS).flatMap((spots) => spots.map((spot) => [spot.id, spot])));
 

@@ -44,13 +44,23 @@ export function CoachNote({
 const lower = (text: string) => text[0].toLowerCase() + text.slice(1);
 
 /** The ranges behind a grade, folded away until you want them. */
-export function Assumed({ view, grade }: { view: PlayerView; grade: Grade }) {
+export function Assumed({
+  view,
+  grade,
+  name = nameOf,
+  open,
+}: {
+  view: PlayerView;
+  grade: Grade;
+  name?: (seat: number) => string;
+  open?: boolean;
+}) {
   if (grade.ranges.length === 0) return null;
   return (
-    <details className="assumed">
+    <details className="assumed" open={open}>
       <summary>The hands it assumed</summary>
       {grade.ranges.map((range) => (
-        <Range key={range.seat} view={view} range={range} />
+        <Range key={range.seat} view={view} range={range} name={name(range.seat)} />
       ))}
       <p className="muted">
         Brighter squares are more likely. This is an estimate from each player’s type and what they did, never from their cards.
@@ -59,12 +69,12 @@ export function Assumed({ view, grade }: { view: PlayerView; grade: Grade }) {
   );
 }
 
-function Range({ view, range }: { view: PlayerView; range: AssumedRange }) {
+function Range({ view, range, name }: { view: PlayerView; range: AssumedRange; name: string }) {
   const shares = byStartingHand(range);
   return (
     <figure className="range">
       <figcaption>
-        <strong>{nameOf(range.seat)}</strong>: about {percent(range.preflopShare)} of hands before the flop.
+        <strong>{name}</strong>: about {percent(range.preflopShare)} of hands before the flop.
         {view.board.length > 0 && ` ${percent(aheadOf(view, range))} of what is left beats you right now.`}
       </figcaption>
       <div className="grid small" aria-hidden="true">

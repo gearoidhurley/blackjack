@@ -25,6 +25,9 @@ export function DrillPage({ skill, progress, onAnswer }: Props) {
   const [result, setResult] = useState<Result | null>(null);
   const [chartOpen, setChartOpen] = useState(false);
   const answeredAt = useRef(0);
+  const message = useRef<HTMLDivElement>(null);
+  /** Long names don't fit next to each other on a phone. */
+  const names = question.options.length > 2 && question.options.some((o) => o.label.length > 8);
   const { spot, options } = question;
 
   const answer = (chosen: string) => {
@@ -40,6 +43,12 @@ export function DrillPage({ skill, progress, onAnswer }: Props) {
     setResult(null);
     setChartOpen(false);
   };
+
+  // On a small phone the explanation can start below the screen.
+  useEffect(() => {
+    if (result) message.current?.scrollIntoView({ block: 'nearest' });
+    else window.scrollTo(0, 0);
+  }, [result]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -62,14 +71,14 @@ export function DrillPage({ skill, progress, onAnswer }: Props) {
         <MasteryBar id={skill} progress={progress} />
         {question.picture}
         <div className="answer-area">
-          <div className="message" aria-live="polite">
+          <div className="message" aria-live="polite" ref={message}>
             {result ? <Feedback question={question} result={result} /> : <p className="question">{question.prompt}</p>}
           </div>
           {result ? (
             <div className="actions">
               {question.chart && (
                 <button className="button" aria-expanded={chartOpen} onClick={() => setChartOpen(!chartOpen)}>
-                  {chartOpen ? 'Hide chart' : 'Show chart'}
+                  {chartOpen ? 'Hide' : 'Show'} {question.chart.name}
                 </button>
               )}
               <button className="button primary" onClick={next}>
@@ -77,7 +86,7 @@ export function DrillPage({ skill, progress, onAnswer }: Props) {
               </button>
             </div>
           ) : (
-            <div className="actions">
+            <div className={names ? 'actions names' : 'actions'}>
               {options.map(({ id, label, shortcut, look }) => (
                 <button key={id} className={`button ${look ?? ''}`} onClick={() => answer(id)}>
                   {label} <kbd>{shortcut}</kbd>
@@ -86,7 +95,7 @@ export function DrillPage({ skill, progress, onAnswer }: Props) {
             </div>
           )}
         </div>
-        {result && chartOpen && question.chart}
+        {result && chartOpen && question.chart?.show()}
       </div>
     </Page>
   );

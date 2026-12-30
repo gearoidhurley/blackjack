@@ -9,7 +9,7 @@ export type Route =
   | { page: 'review'; handAt: string }
   | { page: 'progress' | 'play' };
 
-const isSkill = (id: string | undefined): id is SkillId => SKILLS.some((skill) => skill.id !== undefined && skill.id === id);
+const isSkill = (id: string | undefined): id is SkillId => SKILLS.some((skill) => skill.id === id);
 
 export function routeFromHash(hash: string): Route {
   const [page, detail] = hash.replace(/^#\/?/, '').split('/');

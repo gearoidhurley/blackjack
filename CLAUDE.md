@@ -9,6 +9,7 @@ Two browser apps share this repo: a finished **blackjack** game (live) and a **N
 - `npm run dev`: run the site locally. Blackjack is at `/`, the poker trainer at `/poker/`
 - `node scripts/build-poker-ranges.mjs`: rebuild the preflop charts from their source files
 - `node scripts/build-poker-hand-order.mjs`: rebuild the bots' order of starting hands
+- `node scripts/build-poker-spots.mjs`: find and check the played hands used in the drills again (about 90 seconds). Changing its seeds changes the ids saved in people's progress.
 - `npm run build`: type-check and build
 - `npm run lint`: lint
 - `npx prettier --single-quote --print-width 130 --write <files>`: format (there is no prettier config)
@@ -39,7 +40,9 @@ Pushing to `main` deploys the live site. Poker work stays on the `poker` branch 
 - `training/`: which question comes next (`drill.ts`), spaced repetition, mastery and saved progress (`progress.ts`)
 - `training/table.ts`: who sits where, dealing, and saved hands (seed plus actions, replayed exactly)
 - `training/review.ts`: grades, statistics and leaks over saved hands. `coach.worker.ts` runs the coach in the background; screens ask it through `ui/askCoach.ts`.
-- `content/leaks.ts`: the kinds of mistake, and the skill that fixes each. Add the `skill` id when that skill is built.
+- `content/leaks.ts`: the kinds of mistake, and the skill that fixes each.
+- `content/spots.json`: decisions from played hands for skills 4 to 8. `training/buildSpots.ts` keeps one only if the coach's first choice also clearly wins when played out.
+- `content/concepts.ts` and `coach/concepts.ts`: the questions for skills 4 to 8 with exact answers
 - `ui/questions.tsx`: turns a spot from any skill into what the drill screen shows. Add new skills here.
 - `ui/`: the screens, with their own `styles.css`. Shares nothing with the blackjack screens.
 - `public/poker/`: what makes it an installable app: manifest, icons (from `scripts/make-icons.mjs`) and `sw.js` for offline use. Each app only ever deletes its own caches (`poker-…`, `blackjack-…`).
@@ -83,7 +86,8 @@ Wrong advice is worse than no advice.
 ## Coach
 
 - After any change to grading: raise `COACH_VERSION` (saved grades are then redone) and run `advice.test.ts`. It plays the coach's choice and the criticised move out many times and checks that the coach's choice wins more. Never loosen its limits; if it fails, test a bigger sample and then fix the coach.
-- That check is how the "too close" margins in `grade.ts` were chosen. Known weak claims were removed: raising a nit's or maniac's bet is never demanded, and loose preflop calls against a maniac count as close.
+- That check is how the "too close" margins in `grade.ts` were chosen. Known weak claims were removed: raising a nit's or maniac's bet is never demanded, loose preflop calls against a maniac count as close, checking is never wrong with a weak hand or when a maniac or regular can still bet, and folding to a nit's or station's bet is fine without a great hand.
+- If `spots.test.ts` says the coach no longer prefers a stored answer, build the spots again. Don't edit `spots.json` by hand.
 - Preflop costs are rough guesses from the distance to the chart's border. Always show costs as approximate.
 - Decisions made after a hint don't count in the statistics.
 

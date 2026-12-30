@@ -16,7 +16,7 @@ import { habitsOf, type Types } from './playerTypes';
 import { assumedRange, type AssumedRange } from './range';
 
 /** Raise the number whenever grading changes, so saved grades are worked out again. */
-export const COACH_VERSION = 1;
+export const COACH_VERSION = 2;
 
 export type Verdict = 'good' | 'ok' | 'mistake' | 'blunder';
 export type Move = Action['type'];
@@ -297,13 +297,25 @@ function postflop(view: PlayerView, action: Action, types: Types): Grade {
 
   const bettor = view.log.findLast((entry) => entry.action.type === 'raise')?.seat;
   const justCall = facing && bettor !== undefined && habitsOf(types, bettor).justCall;
+  const { players, log, seat } = view;
+  const opponents = players.flatMap((p, i) => (i !== seat && (p.status === 'active' || p.status === 'all-in') ? [i] : []));
+  const acted = new Set(log.filter((entry) => entry.street === street).map((entry) => entry.seat));
+  /** Players who still get to bet if you check. */
+  const behind = opponents.filter((i) => players[i].status === 'active' && !acted.has(i)).map((i) => habitsOf(types, i));
+  // Checking gives up nothing certain with a weak hand, and may earn a bet with a strong one.
+  const checkFine = spot.equity < 0.4 || behind.some((habits) => habits.betsForYou !== 'rarely');
+  const foldFine = bettor !== undefined && habitsOf(types, bettor).onlyBetsStrong && spot.equity < 0.75;
+  /** Bluffs often work against careful players who have all checked, and against nits even before that. */
+  const mayFold = opponents.every((i) => habitsOf(types, i).callsBets <= (behind.length === 0 ? 1.1 : 0.9));
   const closeness = (move: Move, value: number): number => {
     const top = [...values].find(([, v]) => v === best)![0];
     const betting = move === 'raise' || top === 'raise';
     let margin = (betting ? CLOSE_BET[street] : CLOSE_CALL[street]) * base;
     // The least certain claims need more evidence: that a call should be a raise, or that a fold was too cautious.
     if (move === 'call' && top === 'raise') margin *= justCall ? Infinity : 1.5;
-    if (move === 'fold') margin *= 2;
+    if (move === 'fold') margin *= foldFine ? Infinity : 2;
+    if (move === 'check' && checkFine) margin = Infinity;
+    if (move === 'raise' && !facing && mayFold) margin *= 2;
     let loss = best - value;
     // A strong hand can still win those chips on later streets.
     if (!river && top === 'raise' && (move === 'check' || move === 'call')) loss /= 2;
@@ -314,9 +326,19 @@ function postflop(view: PlayerView, action: Action, types: Types): Grade {
     .sort((a, b) => b[1] - a[1])
     .map(([move]) => move);
 
-  if (justCall && fine.includes('call')) fine.unshift(...fine.splice(fine.indexOf('call'), 1));
+  const prefer = (move: Move) => fine.includes(move) && fine.unshift(...fine.splice(fine.indexOf(move), 1));
+  const eager = behind.some((habits) => habits.betsForYou === 'often');
+  if (eager) prefer('check');
+  if (justCall) prefer('call');
+  if (foldFine && spot.equity < 0.6) prefer('fold');
   const loss = closeness(action.type, own);
-  const reason = explain(view, action, spot, types, { fine, usual, usualTo, sized, oddSize: oddSize && loss > 0 });
+  const why =
+    foldFine && fine[0] === 'fold' && values.get('call')! > 0
+      ? 'But this type of player rarely bets without a strong hand, so folding is fine.'
+      : eager && fine[0] === 'check' && spot.equity >= 0.4
+        ? 'A maniac often bets when you check, so checking can win more than betting.'
+        : '';
+  const reason = explain(view, action, spot, types, { fine, usual, usualTo, sized, oddSize: oddSize && loss > 0, why });
   if (loss === 0) return good(fine, reason, 'estimate', spot.ranges);
 
   const cost = loss / view.bigBlind;
@@ -359,10 +381,11 @@ function explain(
     usualTo: number;
     sized: ReturnType<Estimate['raise']> | null;
     oddSize: boolean;
+    why: string;
   },
 ): string {
   const { legal, pot, street } = view;
-  const { fine, usual, usualTo, sized, oddSize } = more;
+  const { fine, usual, usualTo, sized, oddSize, why } = more;
   const parts: string[] = [];
   const have = `you have about ${percent(spot.equity)}`;
   const against = handsOf(spot, types);
@@ -389,6 +412,7 @@ function explain(
     street !== 'river'
   )
     parts.push('That is close enough to call, since you can win more later if you improve.');
+  if (why) parts.push(why);
   return parts.join(' ');
 }
 

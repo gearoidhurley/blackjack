@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent } from 'react';
 import { CHARTS } from '../content/ranges';
+import { TOPICS } from '../content/concepts';
 import { MATHS_TOPICS } from '../content/maths';
 import { SKILLS } from '../content/skills';
 import { browserStorage } from '../../storage';
@@ -20,6 +21,9 @@ const GROUPS = [
     link: `#charts/${c.id}`,
   })),
   ...Object.entries(MATHS_TOPICS).map(([id, name]) => ({ id, name, link: '#lesson/maths' })),
+  ...Object.entries(TOPICS).flatMap(([skill, topics]) =>
+    Object.entries(topics).map(([id, name]) => ({ id, name, link: `#lesson/${skill}` })),
+  ),
 ];
 
 /** Groups with enough answers to judge, weakest first. */
@@ -70,7 +74,6 @@ export function ProgressPage({ progress, onImport }: { progress: Progress; onImp
     <Page title="Progress">
       <TableReport hands={hands} />
       {SKILLS.map(({ id, title }) => {
-        if (!id) return null;
         const { answered, right } = progress.skills[id];
         return (
           <section key={id} className="point">
