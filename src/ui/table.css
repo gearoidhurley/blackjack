@@ -1,0 +1,943 @@
+/* =====================================================================
+   The table, "Your seat": you lean over a felt under a lamp, with your own
+   cards huge in front of you. On screen: your chips, the cards, your bet and
+   the buttons. Everything else lives in the ••• menu.
+   Colours come from the theme (styles.css).
+   ===================================================================== */
+
+.app {
+  /* Card widths: as big as the screen allows. */
+  --you-w: min(44vw, 20.5vh, 230px);
+  --dealer-w: min(27vw, 12.6vh, 150px);
+  /* Several spots: their cards are fractions of this (see .seat). */
+  --card-base: min(24vw, 17vh, 150px);
+  --table-pad: clamp(10px, 2.6vh, 26px);
+  --button: 62px;
+  --cream: #f5efe0;
+  position: relative;
+  isolation: isolate;
+  height: 100vh;
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--felt-dark) 30%, #060a09);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@supports (height: 100dvh) {
+  .app {
+    --you-w: min(44vw, 20.5dvh, 230px);
+    --dealer-w: min(27vw, 12.6dvh, 150px);
+    height: 100dvh;
+  }
+}
+
+/* The strip above a game's table takes some room. */
+.app.mode {
+  --you-w: min(42vw, 18.5vh, 215px);
+  --dealer-w: min(25vw, 11.4vh, 138px);
+}
+
+/* The felt, tilted away from you, with its rail and the lamp's light. */
+.app::before {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  /* Centred with left alone: the build drops `translate` next to `transform`. */
+  --felt-w: max(190vw, 700px);
+  left: calc(50% - var(--felt-w) / 2);
+  top: calc(58px + env(safe-area-inset-top));
+  width: var(--felt-w);
+  height: 125vh;
+  transform-origin: 50% 0;
+  transform: perspective(620px) rotateX(38deg);
+  border: 20px solid var(--rail-a);
+  border-radius: 46% 46% 0 0 / 22% 22% 0 0;
+  box-shadow:
+    inset 0 0 0 3px var(--rail-b),
+    inset 0 14px 40px rgb(0 0 0 / 0.55),
+    0 -4px 14px #000;
+  background:
+    radial-gradient(ellipse 44% 42% at 50% 32%, rgb(var(--light) / 0.1), transparent 75%),
+    radial-gradient(
+      ellipse 60% 50% at 50% 34%,
+      color-mix(in srgb, var(--felt) 84%, rgb(var(--light))),
+      var(--felt) 45%,
+      var(--felt-dark)
+    );
+}
+
+/* A game's strip sits above the rail, not on it. */
+.app.mode::before {
+  top: calc(86px + env(safe-area-inset-top));
+}
+
+@media (max-width: 699px) {
+  .app.mode:has(.heat-strip)::before {
+    top: calc(116px + env(safe-area-inset-top));
+  }
+}
+
+/* ---------- Top: your chips on the left, ••• on the right ---------- */
+.table-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 54px;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left));
+}
+
+.bankroll {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px #000;
+}
+
+.bankroll-line {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+}
+
+.bankroll strong {
+  font-size: 23px;
+}
+
+.count-line {
+  display: flex;
+  gap: 4px;
+  margin: 1px 0 0;
+  font-size: 13px;
+}
+
+.count-line dt {
+  color: rgb(244 239 226 / 0.75);
+}
+
+.count-line dd {
+  margin: 0 7px 0 0;
+  font-weight: 700;
+}
+
+.count-line .good {
+  color: var(--good);
+}
+
+.count-line .bad {
+  color: var(--bad);
+}
+
+.streak {
+  margin-top: 6px;
+  color: #ffd08f;
+  font-size: 13px;
+  font-weight: 700;
+  text-shadow: 0 1px 3px #000;
+  animation: pop-in calc(260ms * var(--speed, 1)) ease-out both;
+}
+
+.dots-button {
+  flex: none;
+  width: 46px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font-size: 17px;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+/* The ••• menu */
+dialog.site-menu.from-right {
+  margin: 56px max(10px, env(safe-area-inset-right)) auto auto;
+  max-height: calc(100vh - 72px);
+  overflow-y: auto;
+}
+
+.menu-extras {
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.12);
+}
+
+.menu-facts {
+  margin: 0;
+  padding: 8px 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.menu-item,
+.switch.menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .menu-item:hover:not(:disabled) {
+    background: rgb(var(--gold-rgb) / 0.12);
+  }
+}
+
+/* Touch screens have no keyboard. */
+@media (hover: none), (pointer: coarse) {
+  .shortcuts-item {
+    display: none;
+  }
+}
+
+/* ---------- The table ---------- */
+.table {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--table-pad) 12px 6px;
+}
+
+.dealer-area,
+.player-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+}
+
+/* Cards fly in from the dealer's right. */
+.dealer-area {
+  --card-w: var(--dealer-w);
+  --avail: min(calc(100vw - 168px), calc(var(--dealer-w) * 2.7));
+  --from-x: 30vw;
+  --from-y: -14vh;
+}
+
+.player-area {
+  --from-x: 30vw;
+  --from-y: -44vh;
+}
+
+.player-hands {
+  --card-w: var(--you-w);
+  --avail: min(calc(100vw - 36px), calc(var(--you-w) * 2.6));
+  display: flex;
+  /* Right to left, like a real table: the first hand played sits on the right. */
+  flex-direction: row-reverse;
+  justify-content: center;
+  gap: 14px;
+}
+
+.player-hands.hands-2 {
+  --card-w: min(27vw, 17vh, 190px);
+  --avail: min(calc(50vw - 22px), calc(var(--card-w) * 2.3));
+}
+
+.player-hands.hands-3 {
+  --card-w: min(16vw, 16vh, 165px);
+  --avail: min(calc(33vw - 22px), calc(var(--card-w) * 2.1));
+}
+
+.player-hands.hands-4 {
+  --card-w: min(12vw, 15vh, 150px);
+  --avail: min(calc(25vw - 20px), calc(var(--card-w) * 2));
+}
+
+/* Phones: three or four hands go two by two. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .player-hands.hands-3,
+  .player-hands.hands-4 {
+    --card-w: min(21vw, 9.2vh);
+    --avail: calc(50vw - 24px);
+    display: grid;
+    grid-template-columns: auto auto;
+    direction: rtl;
+    gap: 6px 14px;
+  }
+
+  .player-hands.hands-3 > *,
+  .player-hands.hands-4 > * {
+    direction: ltr;
+  }
+
+  .app:has(.hands-3, .hands-4) {
+    --dealer-w: min(23vw, 10.5vh);
+  }
+}
+
+/* ---------- Hands ---------- */
+.hand {
+  position: relative;
+}
+
+/* Cards sit in a gentle fan around the middle. When one arrives the others
+   slide along; the space for them is set aside from the start. */
+.hand-cards {
+  --step: min(var(--card-w) * var(--spread, 0.5), (var(--avail) - var(--card-w)) / max(1, var(--n) - 1));
+  position: relative;
+  width: var(--avail);
+  height: calc(var(--card-w) * 1.4);
+}
+
+.card-spot {
+  --from-middle: calc(var(--i) - (var(--n) - 1) / 2);
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--card-w) / 2);
+  transform: translateX(calc(var(--from-middle) * var(--step)));
+  transition: transform var(--card-ms, 240ms) ease-out;
+}
+
+.player-hands .card-spot {
+  transform: translateX(calc(var(--from-middle) * var(--step))) translateY(calc(var(--i) * 2px))
+    rotate(calc(var(--from-middle) * min(4deg, 16deg / var(--n))));
+}
+
+.dealer-area .hand-cards {
+  --spread: 0.62;
+}
+
+.hand-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 58px;
+  padding: 0 2px 9px;
+}
+
+.hand-total {
+  padding: 3px 11px;
+  border-radius: 9px;
+  background: rgb(6 16 12 / 0.82);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hand-total:empty {
+  visibility: hidden;
+}
+
+/* The dealer's total hangs to the left of the cards. */
+.dealer-area .hand-head {
+  position: absolute;
+  z-index: 2;
+  right: calc(100% + 6px);
+  top: 50%;
+  min-height: 0;
+  padding: 0;
+  transform: translateY(-50%);
+}
+
+.dealer-area .hand-total {
+  padding: 3px 9px;
+  font-size: 19px;
+}
+
+.hands-2 .hand-total {
+  font-size: 21px;
+}
+
+.hands-3 .hand-total,
+.hands-4 .hand-total {
+  padding: 2px 8px;
+  font-size: 16px;
+}
+
+/* Split hands: the one being played glows, and results sit on the cards. */
+.hand.active .hand-total {
+  background: var(--gold);
+  color: #17191c;
+}
+
+.hand.active .card-face {
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 6px 14px rgb(0 0 0 / 0.45);
+}
+
+.hand-outcome {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  bottom: 12%;
+  width: max-content;
+  margin: 0 auto;
+  padding: 4px 12px;
+  border-radius: 9px;
+  background: var(--cream);
+  color: #17191c;
+  font-size: 15px;
+  font-weight: 800;
+  animation: pop-in calc(220ms * var(--speed, 1)) ease-out both;
+}
+
+/* One hand: the message in the middle of the table already says it. */
+.hands-1 .hand-outcome {
+  display: none;
+}
+
+.outcome-win .hand-outcome,
+.outcome-blackjack .hand-outcome {
+  background: var(--good);
+}
+
+.outcome-lose .hand-outcome,
+.outcome-bust .hand-outcome {
+  background: var(--bad);
+}
+
+.outcome-lose .card-slot,
+.outcome-bust .card-slot {
+  filter: brightness(0.66);
+  transition: filter 0.25s;
+}
+
+/* Big cards: a corner you can read at a glance and one large suit. */
+.app .card-face {
+  border-radius: calc(var(--card-w) * 0.07);
+  box-shadow: 0 5px 11px rgb(0 0 0 / 0.42);
+}
+
+.app .card-front.classic .corner {
+  font-size: calc(var(--card-w) * 0.24);
+  line-height: 0.95;
+}
+
+.app .card-front.classic .corner.bottom {
+  display: none;
+}
+
+.app .card-front.classic .pip {
+  place-items: end;
+  padding: 0 calc(var(--card-w) * 0.08) calc(var(--card-w) * 0.05) 0;
+  font-size: calc(var(--card-w) * 0.55);
+  line-height: 1;
+}
+
+/* ---------- Your bet: one chip with the amount on it ---------- */
+.hand-chips {
+  display: flex;
+  gap: 6px;
+}
+
+.bet-chip {
+  --edge: calc(var(--under, 0) * 3px + 4px);
+  position: relative;
+  display: inline-block;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  line-height: 0;
+}
+
+.bet-chip .chip {
+  --size: 58px;
+  /* The chips underneath show as a thicker edge. */
+  box-shadow:
+    0 var(--edge) 0 color-mix(in srgb, var(--chip) 62%, #000),
+    0 calc(var(--edge) + 7px) 12px rgb(0 0 0 / 0.5);
+}
+
+.bet-chip .chip-value {
+  color: #17191c;
+  font-size: calc(var(--size) * 0.29);
+}
+
+.bet-chip .chip-value.long {
+  font-size: calc(var(--size) * 0.23);
+}
+
+.bet-chip .chip-value.longer {
+  font-size: calc(var(--size) * 0.165);
+}
+
+.hands-2 .bet-chip .chip {
+  --size: 46px;
+}
+
+.hands-3 .bet-chip .chip,
+.hands-4 .bet-chip .chip {
+  --size: 38px;
+}
+
+.hands-3 .hand-head,
+.hands-4 .hand-head {
+  min-height: 40px;
+}
+
+button.bet-chip {
+  cursor: pointer;
+}
+
+button.bet-chip:active {
+  transform: scale(0.94);
+}
+
+.bet-chip:focus-visible,
+.dots-button:focus-visible,
+.menu-item:focus-visible,
+.app .btn:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* While you change your bet: the circle, your chips in it and the amount. */
+.bet-spot {
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: min(210px, 27vh);
+  aspect-ratio: 1;
+  margin-bottom: 2vh;
+  border-radius: 50%;
+  border: 3px solid rgb(var(--gold-rgb) / 0.55);
+  background: rgb(0 0 0 / 0.12);
+}
+
+.bet-spot .spot-pile {
+  transform: scale(1.5);
+  transform-origin: 50% 100%;
+}
+
+.bet-amount {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.bet-hint {
+  min-height: 1.3em;
+  color: rgb(244 239 226 / 0.85);
+  font-size: 14px;
+  text-align: center;
+}
+
+.bet-hint.problem {
+  color: var(--bad);
+  font-weight: 700;
+}
+
+/* ---------- The middle: the felt's print, or the result over it ---------- */
+.table-middle {
+  display: grid;
+  place-items: center;
+  flex: 0 1 70px;
+  min-height: 36px;
+  width: 100%;
+}
+
+.table-middle > * {
+  grid-area: 1 / 1;
+}
+
+.felt-print {
+  width: min(100%, 400px);
+  max-height: 100%;
+  overflow: visible;
+  fill: var(--gold);
+  fill-opacity: 0.6;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+.table-middle:has(.round-message.show, .insurance-note) .felt-print {
+  visibility: hidden;
+}
+
+.round-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  text-shadow: 0 2px 10px #000;
+}
+
+.round-message.show {
+  animation: pop-in calc(200ms * var(--speed, 1)) ease-out both;
+}
+
+.round-message.good {
+  color: var(--good);
+}
+
+.insurance-note {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* The blackjack word is on screen: the result waits behind it. */
+.table:has(.gold-burst) .round-message {
+  visibility: hidden;
+}
+
+/* What the dealer says: a quiet line by the dealer's cards. */
+.dealer-says {
+  position: absolute;
+  z-index: 4;
+  top: calc(var(--dealer-w) * 0.35);
+  left: calc(50% + var(--dealer-w) * 1.45);
+  max-width: 200px;
+  padding: 7px 12px;
+  border-radius: 14px 14px 14px 3px;
+  background: #fffaf0;
+  color: #1d1d1d;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  pointer-events: none;
+  animation: says 200ms ease-out both;
+}
+
+@media (max-width: 699px) {
+  .dealer-says {
+    top: calc(var(--table-pad) + var(--dealer-w) * 1.4 + 6px);
+    left: 0;
+    right: 0;
+    width: max-content;
+    max-width: 80vw;
+    margin: 0 auto;
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 13px;
+  }
+}
+
+/* Slow turn of the hole card, for big bets only. */
+.slow-flip .dealer-area .card-inner {
+  transition-timing-function: cubic-bezier(0.75, 0, 0.3, 1);
+}
+
+/* On top of its neighbour only while it turns. */
+.slow-flip .dealer-area .card-spot:nth-child(2):has(.card-inner:not(.face-down)) {
+  animation: hole-on-top var(--flip-ms) linear;
+}
+
+@keyframes hole-on-top {
+  from,
+  to {
+    z-index: 2;
+  }
+}
+
+.slow-flip .dealer-area .card-spot:nth-child(2) .card-slot:has(.card-inner:not(.face-down)) {
+  animation: hole-lift var(--flip-ms) ease-in-out;
+}
+
+/* The trainer's review has the corner to itself now. */
+@media (min-width: 1000px) {
+  .app .trainer-review {
+    top: 8px;
+    max-height: calc(100% - 16px);
+  }
+}
+
+/* Smaller screens: the review waits behind a button, so it never covers the result. */
+@media (max-width: 999px) {
+  .app .trainer-review:not(.open) {
+    display: none;
+  }
+}
+
+@media (min-width: 1000px) {
+  .app .footer .review-button {
+    display: none;
+  }
+}
+
+.app .footer .btn.review-button {
+  color: var(--bad);
+}
+
+/* ---------- Buttons: two rows that keep their place ---------- */
+.footer {
+  /* The near edge of the table falls into shadow behind the buttons. */
+  background: linear-gradient(transparent, color-mix(in srgb, var(--felt-dark) 30%, #060a09) 55%);
+  padding: 4px max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+}
+
+.bet-panel,
+.play-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.top-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 58px;
+}
+
+.top-row .prompt {
+  width: auto;
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.top-row .chip-rack {
+  margin: 0;
+  padding: 8px 4px 6px;
+}
+
+.app .footer .controls {
+  flex-wrap: nowrap;
+  gap: 10px;
+  max-width: none;
+}
+
+.app .footer .btn {
+  max-width: none;
+  border: none;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--felt) 62%, #0a0f0d);
+  color: var(--cream);
+  font-size: 19px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.app .footer .controls .btn {
+  min-height: var(--button);
+}
+
+.app .footer .btn.primary {
+  background: var(--cream);
+  color: #14201b;
+}
+
+.app .footer .btn.wide {
+  flex-grow: 2.4;
+}
+
+.app .footer .btn.quiet {
+  flex: 0 1 auto;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 22px;
+  font-size: 16px;
+}
+
+.app .footer .btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .app .footer .btn:hover:not(:disabled) {
+    filter: brightness(1.12);
+  }
+}
+
+.app .mode-over .btn {
+  flex: none;
+  min-height: 52px;
+}
+
+/* Daily challenge and Heat: their line sits on the table, not in a bar. */
+.app .mode-strip {
+  padding: 0 12px 4px;
+  border: none;
+  background: none;
+  text-shadow: 0 1px 3px #000;
+}
+
+/* ---------- Several spots ---------- */
+.player-area .seat-table {
+  padding-top: 18px;
+}
+
+/* ---------- Short screens ---------- */
+@media (max-height: 720px) {
+  .app {
+    --button: 54px;
+  }
+
+  .top-row {
+    height: 48px;
+  }
+
+  .hand-head {
+    min-height: 50px;
+    padding-bottom: 6px;
+  }
+
+  .bet-chip .chip {
+    --size: 50px;
+  }
+
+  .round-message {
+    font-size: 25px;
+  }
+}
+
+@media (max-height: 620px) and (orientation: portrait) {
+  .app {
+    --you-w: min(40vw, 17vh);
+    --dealer-w: min(24vw, 11vh);
+  }
+}
+
+/* Phones held sideways: dealer on the left, you on the right, one row of buttons. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .app,
+  .app.mode {
+    --you-w: min(18vw, 27vh);
+    --dealer-w: min(14vw, 22vh);
+    --button: 46px;
+    min-height: 0;
+  }
+
+  .app::before,
+  .app.mode::before,
+  .app.mode:has(.heat-strip)::before {
+    top: 34px;
+  }
+
+  .table-top {
+    position: absolute;
+    z-index: 3;
+    inset: 0 0 auto;
+    pointer-events: none;
+  }
+
+  .table-top > * {
+    pointer-events: auto;
+  }
+
+  .table {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: end;
+    padding: 44px 12px 4px;
+  }
+
+  .app.mode {
+    --you-w: min(16vw, 23vh);
+  }
+
+  .app.mode .table {
+    padding-top: 4px;
+  }
+
+  .app.mode .mode-strip {
+    padding: 6px 60px 0 130px;
+  }
+
+  .dealer-area {
+    --avail: min(30vw, calc(var(--dealer-w) * 2.5));
+    grid-area: 1 / 1;
+    align-self: center;
+  }
+
+  .player-area {
+    grid-area: 1 / 2;
+    --from-y: -20vh;
+  }
+
+  .player-hands {
+    --avail: min(42vw, calc(var(--you-w) * 2.4));
+  }
+
+  .player-hands.hands-2 {
+    --card-w: min(12vw, 24vh);
+    --avail: 22vw;
+  }
+
+  .player-hands.hands-3,
+  .player-hands.hands-4 {
+    --card-w: min(8vw, 20vh);
+    --avail: 11vw;
+    gap: 8px;
+  }
+
+  .table-middle {
+    position: absolute;
+    z-index: 3;
+    top: 6px;
+    left: 0;
+  }
+
+  .felt-print,
+  .dealer-says {
+    display: none;
+  }
+
+  .round-message {
+    font-size: 21px;
+  }
+
+  .bet-panel,
+  .play-panel {
+    flex-direction: row;
+    align-items: center;
+    max-width: 760px;
+  }
+
+  .top-row {
+    flex: 1 1 50%;
+    min-width: 0;
+    height: 48px;
+  }
+
+  .app .footer .controls {
+    flex: 1 1 50%;
+  }
+
+  .app .footer .btn.quiet {
+    padding: 0 12px;
+  }
+
+  .bet-spot {
+    width: 34vh;
+    margin-bottom: 0;
+  }
+
+  .bet-amount {
+    font-size: 24px;
+  }
+}

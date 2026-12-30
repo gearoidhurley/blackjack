@@ -16,17 +16,21 @@ interface Props {
   needsBuyIn: boolean;
   /** Chips are still flying: Deal and Clear wait for them to land. */
   moving: boolean;
-  /** After a hand, before your next bet: offer New bet / Rebet / Rebet x2. */
-  showRebetMenu: boolean;
-  /** Last hand's bet, for the Rebet button. */
+  /** After a hand, before your next bet: offer Deal again or Change bet. */
+  afterHand: boolean;
+  /** The trainer found something in the last hand (small screens: a button that opens it). */
+  review?: { label: string; open: () => void };
+  /** Last hand's bet, for the Deal button. */
   lastBet: number;
-  canRebet: (times: 1 | 2) => boolean;
+  canDealAgain: boolean;
+  onDealAgain: () => void;
+  onChangeBet: () => void;
+  canDoubleBet: boolean;
+  onDoubleBet: () => void;
   /** One spot: add the chip. Several spots: pick it (then tap a circle). */
   onAddChip: (value: ChipValue) => void;
   /** Several spots: the chip picked to drop on a circle (undefined with one spot). */
   pickedChip?: ChipValue;
-  onRebet: (times: 1 | 2) => void;
-  onNewBet: () => void;
   onClear: () => void;
   onDeal: () => void;
   /** Deal was pressed while chips were still flying: it deals as soon as they land. */
@@ -36,70 +40,76 @@ interface Props {
 }
 
 /**
- * Shown between rounds. Right after a hand: the chips plus New bet / Rebet.
- * Once you start betting (any of those, or a chip), the menu closes and it's
- * just your chips, Clear and Deal.
+ * Shown between hands. Right after a hand it's one big Deal button (same bet)
+ * and a small Change bet. While you change it: your chips, Clear, Double it and
+ * Deal. Two rows, like the buttons during a hand, so nothing jumps.
  */
 export function BetPanel(props: Props) {
-  const { game, bet, moving, showRebetMenu, lastBet, canRebet } = props;
-  const ready = props.ready;
-  const cantCover = "You can't cover that bet right now";
+  const { game, bet, moving, lastBet } = props;
+  const dealAgain = (
+    <button className="btn primary" onClick={props.onDealAgain} title="Same bet again (Space)" data-shortcut="space">
+      Deal {formatChips(lastBet)}
+    </button>
+  );
   return (
     <div className="bet-panel">
-      {props.needsBuyIn ? (
-        // Too few chips to bet: buy in right here instead of an empty tray.
-        <TrayBuyIn
-          text={
-            game.bankroll < game.rules.minBet
-              ? `Not enough chips for the ${formatChips(game.rules.minBet)} minimum.`
-              : 'No chips left in your stack.'
-          }
-          onBuyIn={props.onBuyIn}
-        />
-      ) : props.chips.length === 0 ? (
-        <div className="chip-rack-buy-in">
-          <span className="prompt">Every circle is at the table maximum.</span>
-        </div>
-      ) : (
-        <ChipRack
-          chips={props.chips}
-          pickedChip={props.pickedChip}
-          onChip={props.onAddChip}
-        />
-      )}
-
-      <div className="controls">
-        {showRebetMenu ? (
+      <div className="top-row">
+        {props.needsBuyIn ? (
+          // Too few chips to bet: buy in right here instead of an empty tray.
+          <TrayBuyIn
+            text={
+              game.bankroll < game.rules.minBet
+                ? `Not enough chips for the ${formatChips(game.rules.minBet)} minimum.`
+                : 'No chips left in your stack.'
+            }
+            onBuyIn={props.onBuyIn}
+          />
+        ) : props.afterHand ? (
           <>
-            <button className="btn" onClick={props.onNewBet}>
-              New bet
-            </button>
-            <button
-              className="btn primary"
-              disabled={!canRebet(1)}
-              onClick={() => props.onRebet(1)}
-              title={canRebet(1) ? 'Same chips as last hand (Space)' : cantCover}
-              data-shortcut="space"
-            >
-              Rebet {formatChips(lastBet)}
-            </button>
-            <button
-              className="btn"
-              disabled={!canRebet(2)}
-              onClick={() => props.onRebet(2)}
-              title={canRebet(2) ? 'Last hand’s chips, twice' : cantCover}
-            >
-              Rebet ×2
+            {props.review && (
+              <button className="btn quiet review-button" onClick={props.review.open}>
+                {props.review.label}
+              </button>
+            )}
+            <button className="btn quiet" onClick={props.onChangeBet}>
+              Change bet
             </button>
           </>
+        ) : props.chips.length === 0 ? (
+          <p className="prompt">Every circle is at the table maximum.</p>
+        ) : (
+          <ChipRack chips={props.chips} pickedChip={props.pickedChip} onChip={props.onAddChip} />
+        )}
+      </div>
+
+      <div className="controls">
+        {props.afterHand ? (
+          props.canDealAgain ? (
+            dealAgain
+          ) : (
+            <button className="btn primary" disabled={props.needsBuyIn} onClick={props.onChangeBet} data-shortcut="space">
+              Choose a bet
+            </button>
+          )
+        ) : bet === 0 && !moving ? (
+          props.canDealAgain ? (
+            dealAgain
+          ) : (
+            <button className="btn primary" disabled>
+              Tap chips to bet
+            </button>
+          )
         ) : (
           <>
             <button className="btn" disabled={bet === 0 || moving} onClick={props.onClear}>
               Clear
             </button>
+            <button className="btn" disabled={!props.canDoubleBet} onClick={props.onDoubleBet} aria-label="Double the bet">
+              ×2
+            </button>
             {/* Greyed out until the bet is within the table limits. Pressed while chips fly, it waits and deals when they land. */}
-            <button className="btn primary" disabled={!ready || props.dealQueued} onClick={props.onDeal} title="Deal (Space)" data-shortcut="space">
-              {props.dealQueued ? 'Dealing…' : bet > 0 ? `Deal ${formatChips(bet)}` : 'Tap chips to bet'}
+            <button className="btn primary wide" disabled={!props.ready || props.dealQueued} onClick={props.onDeal} title="Deal (Space)" data-shortcut="space">
+              {props.dealQueued ? 'Dealing…' : `Deal ${formatChips(bet)}`}
             </button>
           </>
         )}

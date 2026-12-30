@@ -24,28 +24,43 @@ export function Controls({ game, play, busy = false }: Props) {
     // With several spots, each is asked in turn (the hand being asked is highlighted).
     const which = game.spotCount > 1 ? ` Insurance for spot ${game.insuranceSpot + 1} of ${game.spotCount}?` : ' Insurance?';
     return (
-      <div className="controls">
-        <p className="prompt">Dealer shows an ace.{which}</p>
-        {insuranceButtons(game, busy, cost).map((b) => (
-          <PlayButton key={b.action} button={b} play={play} />
-        ))}
+      <div className="play-panel">
+        <div className="top-row">
+          <p className="prompt">Dealer shows an ace.{which}</p>
+        </div>
+        <div className="controls">
+          {insuranceButtons(game, busy, cost).map((b) => (
+            <PlayButton key={b.action} button={b} play={play} />
+          ))}
+        </div>
       </div>
     );
   }
 
+  // Hit and Stand never move. The others sit above them, only while the rules allow them.
+  const buttons = playButtons(game, busy);
+  const main = buttons.filter((b) => b.action === 'hit' || b.action === 'stand');
+  const extra = buttons.filter((b) => !main.includes(b) && b.enabled);
   return (
-    <div className="controls">
-      {playButtons(game, busy).map((b) => (
-        <PlayButton key={b.action} button={b} play={play} />
-      ))}
+    <div className="play-panel">
+      <div className="top-row">
+        {extra.map((b) => (
+          <PlayButton key={b.action} button={b} play={play} className="quiet" />
+        ))}
+      </div>
+      <div className="controls">
+        {main.map((b) => (
+          <PlayButton key={b.action} button={b} play={play} className={b.action === 'hit' ? 'primary' : ''} />
+        ))}
+      </div>
     </div>
   );
 }
 
-function PlayButton({ button, play }: { button: ControlButton; play: (action: Action) => void }) {
+function PlayButton({ button, play, className = '' }: { button: ControlButton; play: (action: Action) => void; className?: string }) {
   return (
     <button
-      className="btn"
+      className={`btn ${className}`}
       disabled={!button.enabled}
       onClick={() => play(button.action)}
       title={button.title ?? `${button.label} (${button.shortcut.toUpperCase()})`}

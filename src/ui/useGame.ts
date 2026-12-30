@@ -421,7 +421,7 @@ export function useGame(settings: Settings, mode?: TableMode) {
       slowReveal({
         normalSpeed: !REDUCE_MOTION && !settings.fastAnimations,
         up: game.dealerUpCard,
-        bet: handStart.current.bet,
+        bet: sumChips(game.playerHands.map((h) => h.bet)),
         minBet: game.rules.minBet,
         outcomes,
       });
@@ -512,10 +512,10 @@ export function useGame(settings: Settings, mode?: TableMode) {
     setNow(t);
   };
 
-  /** Rebet (times 1) or Rebet x2: last hand's exact chips on every spot, in the same order. */
-  const rebet = (times: 1 | 2) => {
+  /** Put last hand's exact chips back on every spot, in the same order. */
+  const placeLastBet = () => {
     if (!betting || busy || bet > 0) return;
-    const plan = rebetPlan(lastChips, times, spotCount, game.bankroll, game.rules);
+    const plan = sameBet;
     if (!plan) return;
     const t = clockNow();
     setPlaced((prev) => {
@@ -533,9 +533,36 @@ export function useGame(settings: Settings, mode?: TableMode) {
   /** Several spots: tapping a circle drops the picked chip there. */
   const betOnSpot = (spot: number) => addChip(selectedChip, spot);
 
-  /** New bet: clear last hand away and start from an empty circle. */
-  const startNewBet = () => {
-    if (betting && !busy) setBetStarted(true);
+  /** Last hand's chips again, or null if that isn't possible now. */
+  const sameBet = rebetPlan(lastChips, 1, spotCount, game.bankroll, game.rules);
+  const canDealAgain =
+    betting && !busy && bet === 0 && !chips.moving && sameBet !== null && game.betsError(sameBet.map(sumChips)) === null;
+
+  /** One press after a hand: the same bet, dealt straight away. */
+  const dealAgain = () => {
+    if (canDealAgain && sameBet) startHand(sameBet);
+  };
+
+  /** Change bet: clear last hand away and start from the same chips, if you still can. */
+  const changeBet = () => {
+    if (!betting || busy) return;
+    setBetStarted(true);
+    placeLastBet();
+  };
+
+  /** Twice the chips in every circle, or null if it's over the maximum or your bankroll. */
+  const chipsOnSpots = spotIndexes.map((i) => placed.filter((m) => m.spot === i).map((m) => m.value));
+  const canDoubleBet =
+    betting && !busy && bet > 0 && !chips.moving && rebetPlan(chipsOnSpots, 2, spotCount, game.bankroll, game.rules) !== null;
+  const doubleBet = () => {
+    if (!canDoubleBet) return;
+    const t = clockNow();
+    const more = placed.map((m) => m.value);
+    const moves = queueChips(more, t, placed, timing, nextChipId.current, placed.map((m) => m.spot));
+    nextChipId.current += moves.length;
+    sound('chip');
+    setPlaced([...placed, ...moves]);
+    setNow(t);
   };
 
   /** Clear / New bet: the chips go back to your stack. */
@@ -558,6 +585,13 @@ export function useGame(settings: Settings, mode?: TableMode) {
     if (press === 'wait') return setDealQueued(true); // never dropped: see the effect below
     setDealQueued(false);
     if (press === 'not-ready') return;
+    startHand(chipsOnSpots);
+  };
+
+  /** Deal a hand with these chips on each spot. */
+  function startHand(betChips: ChipValue[][]) {
+    const bets = betChips.map(sumChips);
+    const bet = sumChips(bets);
     // Normally the shoe was already shuffled when the last round ended; this is just a safety net.
     game.shuffleIfDue();
     // For the trainer: the total bet and the true count it was placed at (saved now, before the deal).
@@ -572,7 +606,6 @@ export function useGame(settings: Settings, mode?: TableMode) {
     decisionHands.current = [];
     roundTrueCount.current = game.trueCount;
     setReview(null);
-    const betChips = spotIndexes.map((i) => placed.filter((m) => m.spot === i).map((m) => m.value));
     mode?.onMove?.({ bet });
     act((g) => g.startRound(bets), { kind: 'deal', bet, minBet: game.rules.minBet * Math.max(1, bets.filter((b) => b > 0).length), streak: streaks.after });
     setLastChips(betChips);
@@ -581,7 +614,7 @@ export function useGame(settings: Settings, mode?: TableMode) {
     setPlaced([]);
     setReturning([]);
     setBetStarted(false);
-  };
+  }
 
   // A waiting Deal goes ahead the moment the chips have landed.
   useEffect(() => {
@@ -675,9 +708,6 @@ export function useGame(settings: Settings, mode?: TableMode) {
     return null;
   };
 
-  const canRebet = (times: 1 | 2) =>
-    betting && !busy && bet === 0 && !chips.moving && rebetPlan(lastChips, times, spotCount, game.bankroll, game.rules) !== null;
-
   /** Why Deal isn't ready yet (a bet outside the limits, or more than your bankroll), or null. Empty circles just sit out. */
   const betProblem = bet === 0 ? null : game.betsError(bets);
 
@@ -723,11 +753,14 @@ export function useGame(settings: Settings, mode?: TableMode) {
     busy,
     addChip,
     clearBet,
-    rebet,
-    canRebet,
-    /** What Rebet would bet now, all spots together (0 = no last bet). */
+    /** One press: the same bet again, dealt at once. */
+    dealAgain,
+    canDealAgain,
+    changeBet,
+    doubleBet,
+    canDoubleBet,
+    /** What "Deal again" would bet now, all spots together (0 = no last bet). */
     lastBet: sumChips((rebetPlan(lastChips, 1, spotCount, Infinity, { maxBet: Infinity }) ?? []).flat()),
-    startNewBet,
     /** Between hands, before you've started your next bet: show New bet / Rebet. */
     showRebetMenu: view.showRebetMenu,
     /** Where every chip is right now: in the circle, or in the air. */

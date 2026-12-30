@@ -66,19 +66,6 @@ button {
 }
 
 /* ---------- Layout ---------- */
-.app {
-  min-height: 100vh;
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  background: radial-gradient(ellipse at 50% 35%, var(--felt) 0%, var(--felt-dark) 75%);
-  user-select: none;
-  -webkit-user-select: none;
-  /* Cards fly in from the shoe at the right edge; on a phone the first
-     frames start just past the screen. Clip them there, so the page never
-     gets wider than the screen and shifts sideways. */
-  overflow-x: clip;
-}
 
 /* Keep clear of notches and rounded corners (needs viewport-fit=cover in index.html). */
 .topbar {
@@ -106,19 +93,6 @@ button {
   gap: 12px;
 }
 
-.bankroll {
-  font-size: 14px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.bankroll strong {
-  color: var(--ink);
-  font-size: clamp(17px, 4.5vw, 20px);
-  margin-left: 6px;
-  font-variant-numeric: tabular-nums;
-}
-
 .link-button {
   background: none;
   border: none;
@@ -134,163 +108,7 @@ button {
   cursor: not-allowed;
 }
 
-.table {
-  position: relative;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  gap: clamp(6px, 1.5vh, 16px);
-  padding: clamp(8px, 1.5vh, 24px) 12px;
-}
-
-.dealer-area,
-.player-area {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.player-hands {
-  display: flex;
-  /* Right to left, like a real table: the first hand played sits on the right. */
-  flex-direction: row-reverse;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: calc(var(--card-w) * 0.2);
-}
-
-
-/* Three or four split hands: shrink the player's cards so they all fit. */
-.player-hands.hands-3 {
-  --card-w: calc(var(--card-base) * 0.78);
-}
-
-.player-hands.hands-4 {
-  --card-w: calc(var(--card-base) * 0.68);
-}
-
-/* On narrow screens, three or four hands sit in a 2 x 2 grid. */
-@media (max-width: 600px) {
-  .player-hands.hands-3,
-  .player-hands.hands-4 {
-    display: grid;
-    grid-template-columns: repeat(2, auto);
-    justify-content: center;
-    gap: 4px 10px;
-  }
-
-  .player-hands.hands-4 {
-    --card-w: calc(var(--card-base) * 0.55);
-  }
-
-  /* With 3-4 hands on screen the "You" label is obvious and needs the room. */
-  .player-area:has(.hands-3, .hands-4) .area-label {
-    display: none;
-  }
-}
-
-.area-label {
-  font-size: 11px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.table-rules {
-  font-size: clamp(9px, 2.4vw, 12px);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--gold);
-  opacity: 0.55;
-  text-align: center;
-  max-width: 40em;
-}
-
 /* ---------- Hands ---------- */
-.hand {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: calc(var(--card-w) * 0.1);
-  border-radius: 14px;
-  border: 2px solid transparent;
-}
-
-.hand.placeholder {
-  min-width: calc(var(--card-w) * 2);
-  min-height: calc(var(--card-w) * 1.4 + 40px);
-}
-
-.hand.active {
-  border-color: var(--gold);
-  background: rgb(var(--gold-rgb) / 0.08);
-}
-
-.hand-total {
-  min-height: 24px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.35);
-  font-size: clamp(13px, 3.5vw, 16px);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.hand-cards {
-  display: flex;
-}
-
-/* Split hands keep room for three cards from the start: a hit or double on
-   one hand lands in space already set aside, so the other hands never shift. */
-.player-hands:not(.hands-1) .hand-cards {
-  min-width: calc(var(--card-w) * (1 + 0.45 * 2));
-}
-
-/* Chips on one line, the result badge underneath: keeps each hand narrow. */
-.hand-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-height: 26px;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.hand-chips {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.hand-outcome {
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-weight: 700;
-  color: var(--black);
-  background: var(--ink);
-}
-
-.outcome-win .hand-outcome,
-.outcome-blackjack .hand-outcome {
-  background: var(--good);
-}
-
-.outcome-lose .hand-outcome,
-.outcome-bust .hand-outcome {
-  background: var(--bad);
-}
-
-.outcome-lose .hand-cards,
-.outcome-bust .hand-cards {
-  opacity: 0.6;
-  transition: opacity 0.4s;
-}
 
 /* ---------- Cards ---------- */
 /* A card is a "slot" (size + entry animation) holding an "inner" that can
@@ -301,11 +119,6 @@ button {
   height: calc(var(--card-w) * 1.4);
   flex-shrink: 0;
   perspective: 800px;
-}
-
-/* Overlap cards like a real dealt hand. */
-.hand-cards .card-slot + .card-slot {
-  margin-left: calc(var(--card-w) * -0.55);
 }
 
 .card-inner {
@@ -376,39 +189,8 @@ button {
 }
 
 /* ---------- The shoe ---------- */
-.shoe {
-  position: absolute;
-  top: clamp(8px, 2vh, 18px);
-  right: max(14px, env(safe-area-inset-right));
-  width: calc(var(--card-base) * 0.72);
-  height: calc(var(--card-base) * 0.95);
-  border-radius: 6px 6px 10px 10px;
-  /* The card peeking out of the shoe uses your chosen card-back colour. */
-  background:
-    var(--back-base) 12% 12% / 76% 82% no-repeat,
-    linear-gradient(160deg, #2a2a2a, #111);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
-  transform: rotate(-8deg);
-}
 
 /* ---------- Round result ---------- */
-.round-message {
-  min-height: 1.6em;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  font-size: clamp(17px, 4.8vw, 22px);
-  font-weight: 700;
-  text-align: center;
-}
-
-.round-message.good {
-  color: var(--good);
-}
-
-.round-message.bad {
-  color: var(--bad);
-}
 
 .insurance-note {
   font-size: 13px;
@@ -539,49 +321,6 @@ button {
 }
 
 /* ---------- Footer: betting panel and action buttons ---------- */
-.footer {
-  padding: 12px max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom))
-    max(12px, env(safe-area-inset-left));
-  background: rgba(0, 0, 0, 0.25);
-  border-top: 1px solid rgb(var(--gold-rgb) / 0.25);
-}
-
-.bet-spot-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-/* The betting circle: your chip pile with the stake in big numbers underneath. */
-.bet-spot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: max(118px, calc(var(--card-w) * 1.6));
-  height: max(118px, calc(var(--card-w) * 1.6));
-  border-radius: 50%;
-  border: 2px solid rgb(var(--gold-rgb) / 0.45);
-  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.25);
-}
-
-.bet-amount {
-  font-size: clamp(18px, 4.6vw, 24px);
-  font-weight: 800;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  line-height: 1;
-}
-
-.bet-panel {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
 
 .chip-rack {
   display: flex;
@@ -708,18 +447,6 @@ button {
   border-color: var(--gold);
 }
 
-.bet-panel .btn.primary {
-  flex-grow: 2;
-  max-width: 220px;
-}
-
-.shoe-info {
-  margin-top: 8px;
-  font-size: 12px;
-  color: var(--muted);
-  text-align: center;
-}
-
 /* ---------- Short portrait screens (small phones) ---------- */
 @media (max-height: 700px) and (orientation: portrait) {
   :root {
@@ -732,11 +459,6 @@ button {
     }
   }
 
-  .area-label,
-  .table-rules {
-    display: none;
-  }
-
   .chip {
     --size: 42px;
   }
@@ -744,22 +466,6 @@ button {
   .btn {
     min-height: 44px;
   }
-
-  .footer {
-    padding-top: 8px;
-  }
-
-  .bet-panel {
-    gap: 8px;
-  }
-
-  .shoe-info {
-    margin-top: 4px;
-  }
-}
-
-.reshuffle {
-  color: var(--gold);
 }
 
 /* "Shuffling…": a short message in the middle of the table between hands. */
@@ -808,44 +514,6 @@ button {
 
 /* ---------- Short screens (phones held sideways) ---------- */
 @media (max-height: 500px) and (orientation: landscape) {
-  .area-label,
-  .table-rules,
-  .shoe-info {
-    display: none;
-  }
-
-  .table {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-content: space-evenly;
-    column-gap: 6vw;
-    padding: 6px 12px;
-  }
-
-  /* Dealer on the left, you on the right, result message underneath. */
-  .round-message {
-    order: 3;
-    width: 100%;
-    min-height: 1.3em;
-  }
-
-  .footer {
-    padding-top: 8px;
-  }
-
-  /* Chips and buttons side by side to save height. */
-  .bet-panel {
-    flex-direction: row;
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-
-  .bet-panel .controls {
-    width: auto;
-    flex: 0 1 320px;
-    margin: 0;
-  }
 
   .chip {
     --size: 44px;
@@ -853,26 +521,6 @@ button {
 
   .btn {
     min-height: 44px;
-  }
-}
-
-/* ---------- Animations ---------- */
-/* Cards fly in from the shoe (top right). --from-x / --from-y say roughly
-   how far the shoe is from each area, as a share of the screen. */
-.dealer-area {
-  --from-x: 38vw;
-  --from-y: -4vh;
-}
-
-.player-area {
-  --from-x: 38vw;
-  --from-y: -40vh;
-}
-
-@media (max-height: 500px) and (orientation: landscape) {
-  .player-area {
-    --from-x: 30vw;
-    --from-y: -10vh;
   }
 }
 
@@ -954,12 +602,6 @@ button {
     transform: none;
     opacity: 1;
   }
-}
-
-/* Result badges and the round message pop in. */
-.hand-outcome,
-.round-message.show {
-  animation: pop-in calc(260ms * var(--speed, 1)) ease-out both;
 }
 
 @keyframes pop-in {
@@ -1276,12 +918,6 @@ input[type='range'] {
 /* =====================================================================
    Bankroll, session result and buy-in
    ===================================================================== */
-.bankroll {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  line-height: 1.15;
-}
 
 .session-result {
   font-size: 12px;
@@ -1296,25 +932,6 @@ input[type='range'] {
 
 .session-result.bad {
   color: var(--bad);
-}
-
-.bankroll-sub {
-  display: flex;
-  gap: 8px;
-}
-
-.in-play {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-/* On phones the stake under each circle shows what's in play; the top bar has no room. */
-@media (max-width: 600px) {
-  .in-play {
-    display: none;
-  }
 }
 
 .pill-button {
@@ -1337,9 +954,6 @@ input[type='range'] {
 
 /* On narrow phones the top bar is tight: drop the word "Bankroll". */
 @media (max-width: 420px) {
-  .bankroll-label {
-    display: none;
-  }
 
   .topbar-right {
     gap: 6px;
@@ -1475,16 +1089,6 @@ dialog.buy-in::backdrop {
    Card counting: switch + panel in the table's top-left corner
    (mirroring the shoe on the right).
    ===================================================================== */
-.count-corner {
-  position: absolute;
-  top: clamp(8px, 2vh, 18px);
-  left: max(12px, env(safe-area-inset-left));
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-}
 
 .switch {
   display: inline-flex;
@@ -1539,114 +1143,6 @@ dialog.buy-in::backdrop {
 .switch input:focus-visible + .switch-track {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
-}
-
-.count-panel {
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 2px 12px;
-  margin: 0;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.45);
-  border: 1px solid rgb(var(--gold-rgb) / 0.3);
-  font-size: 13px;
-}
-
-.count-panel dt {
-  color: var(--muted);
-}
-
-.count-panel dd {
-  margin: 0;
-  text-align: right;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.count-panel dd.good {
-  color: var(--good);
-}
-
-.count-panel dd.bad {
-  color: var(--bad);
-}
-
-/* Phones (narrow, or short in landscape): the count lives on the footer's
-   bottom line instead of the table corner, so it never covers the cards. */
-.count-inline,
-.label-short {
-  display: none;
-}
-
-@media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
-  .count-corner {
-    display: none;
-  }
-
-  .footer-info {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    margin-top: 4px;
-    min-height: 28px;
-  }
-
-  .footer-info .shoe-info {
-    display: block !important; /* overrides the landscape rule that hides it */
-    margin: 0;
-  }
-
-  /* With the count on, its numbers take the place of the shoe line. */
-  .footer-info.count-on .shoe-info {
-    display: none !important;
-  }
-
-  .count-inline {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .count-inline .switch {
-    min-height: 28px;
-    padding: 2px 8px 2px 4px;
-  }
-
-  .count-inline .label-long {
-    display: none;
-  }
-
-  .count-inline .label-short {
-    display: inline;
-  }
-
-  .count-inline .count-panel {
-    display: flex;
-    align-items: baseline;
-    gap: 4px;
-    padding: 0;
-    border: none;
-    background: none;
-    font-size: 13px;
-    white-space: nowrap;
-  }
-
-  .count-inline .count-panel dd {
-    margin-right: 8px;
-  }
-}
-
-@media (max-width: 420px) {
-  /* Narrow phones: hide the word "Count" visually (screen readers still hear it). */
-  .count-inline .switch-text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
 }
 
 /* Table limits (settings) */
@@ -1741,54 +1237,9 @@ dialog.buy-in::backdrop {
   color: var(--bad);
 }
 
-/* Under the betting circle: the table minimum, or why Deal is greyed out.
-   Always takes up its line, so nothing jumps when it changes. */
-.bet-hint {
-  min-height: 1.3em;
-  margin: 0;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.bet-hint.problem {
-  color: var(--bad);
-  font-weight: 600;
-}
-
 /* =====================================================================
    Your chips (bottom-left of the table) and chips flying to the circle.
    ===================================================================== */
-.chip-tray {
-  position: absolute;
-  left: max(12px, env(safe-area-inset-left));
-  bottom: clamp(8px, 2vh, 18px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  pointer-events: none;
-}
-
-.chip-tray-columns {
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  min-height: 42px;
-}
-
-.chip-tray-empty {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 1.5px dashed rgb(var(--gold-rgb) / 0.35);
-}
-
-.chip-tray-label {
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
 
 /* Flying chips are drawn above everything, positioned on the screen itself. */
 .chip-flights {
@@ -1805,31 +1256,6 @@ dialog.buy-in::backdrop {
   will-change: transform;
 }
 
-/* On small phones the label goes, and the stack sits a little tighter. */
-@media (max-width: 420px), (max-height: 500px) and (orientation: landscape) {
-  .chip-tray-label {
-    display: none;
-  }
-
-  .chip-tray-columns {
-    min-height: 0;
-  }
-}
-
-/* Split hands fill a phone's table: your chip stack steps aside until the hand is over. */
-@media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
-  .table:has(.hands-2, .hands-3, .hands-4) .chip-tray {
-    display: none;
-  }
-}
-
-/* Narrow phones: at most three columns, so the stack stays clear of the cards. */
-@media (max-width: 420px) {
-  .chip-tray-columns .chip-stack:nth-child(n + 4) {
-    display: none;
-  }
-}
-
 /* ---------- Laptops: wide but not very tall ----------
    Chips and buttons share one row, and cards size to the height, so the
    whole table (cards, result and buttons) fits without scrolling. */
@@ -1842,27 +1268,6 @@ dialog.buy-in::backdrop {
     :root {
       --card-base: clamp(44px, min(20vw, 11dvh), 92px);
     }
-  }
-
-  .table {
-    gap: clamp(4px, 1vh, 10px);
-  }
-
-  .bet-panel {
-    flex-direction: row;
-    justify-content: center;
-    gap: 20px;
-  }
-
-  .bet-panel .controls {
-    width: auto;
-    flex: 0 1 460px;
-    margin: 0;
-  }
-
-  .footer {
-    padding-top: 10px;
-    padding-bottom: 10px;
   }
 }
 
@@ -1888,36 +1293,6 @@ dialog.buy-in::backdrop {
     :root {
       --card-base: clamp(44px, min(20vw, 9.5dvh), 92px);
     }
-  }
-
-  .table {
-    gap: 4px;
-    padding-top: 6px;
-    padding-bottom: 6px;
-  }
-
-  /* The Win/Lose badge sits beside the chips instead of underneath. */
-  .hand-meta {
-    flex-direction: row;
-    gap: 8px;
-  }
-}
-
-/* Phones held sideways: three betting buttons fit on one line each. */
-@media (max-height: 500px) and (orientation: landscape) {
-  .bet-panel .controls {
-    flex-basis: 380px;
-  }
-
-  .bet-panel .btn {
-    white-space: nowrap;
-    font-size: 15px;
-  }
-
-  /* The Win/Lose badge sits beside the chips instead of underneath. */
-  .hand-meta {
-    flex-direction: row;
-    gap: 8px;
   }
 }
 
@@ -2097,62 +1472,9 @@ dialog.buy-in::backdrop {
   font-variant-numeric: tabular-nums;
 }
 
-/* Phones: both switches and the count share the footer line; let it wrap
-   onto two lines if it must, and keep the switch labels (they're needed now
-   there are two). */
-@media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
-  .footer-info {
-    flex-wrap: wrap;
-    row-gap: 2px;
-  }
-
-  .count-inline .switch-row {
-    gap: 4px;
-  }
-
-  /* The switches on one line, the count numbers underneath if there isn't room. */
-  .count-inline {
-    flex-wrap: wrap;
-    justify-content: center;
-    row-gap: 2px;
-    max-width: 100%;
-  }
-}
-
-@media (max-width: 420px) {
-  .count-inline .switch-text {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-    font-size: 11px;
-  }
-
-  .count-inline .switch-track {
-    width: 30px;
-    height: 18px;
-  }
-
-  .count-inline .switch-track::after {
-    width: 14px;
-    height: 14px;
-  }
-
-  .count-inline .switch input:checked + .switch-track::after {
-    transform: translateX(12px);
-  }
-}
-
 /* Very narrow phones (320px wide): betting button labels stay on one line,
    and the hand review is a little more compact. */
 @media (max-width: 360px) {
-  .bet-panel .btn {
-    white-space: nowrap;
-    font-size: 14px;
-    padding-left: 4px;
-    padding-right: 4px;
-  }
 
   .trainer-review {
     padding: 8px 10px 10px;
@@ -2188,16 +1510,6 @@ dialog.buy-in::backdrop {
 
 .seat-table.seats-3 {
   --card-cap: calc(var(--card-base) * 0.74);
-}
-
-/* The seats are sized from the table's width, so the area they sit in takes the full width. */
-.player-area:has(.seat-table) {
-  align-self: stretch;
-}
-
-/* Four or more seats reach the table's corners: lift them clear of your chip stack. */
-.player-area:has(.seats-4, .seats-5, .seats-6, .seats-7) {
-  padding-bottom: 44px;
 }
 
 .seat {
@@ -2519,15 +1831,6 @@ dialog.buy-in::backdrop {
     padding: 1px 5px;
     min-width: 22px;
   }
-
-  /* The seats fill the width: lift them clear of your chip stack, and drop the "You" label. */
-  .player-area:has(.seat-table) {
-    padding-bottom: 40px;
-  }
-
-  .player-area:has(.seat-table) .area-label {
-    display: none;
-  }
 }
 
 /* ---------- Hand history ---------- */
@@ -2695,17 +1998,6 @@ dialog.buy-in::backdrop {
 /* =====================================================================
    Keyboard shortcuts ("?" in the top bar; laptops only)
    ===================================================================== */
-.shortcuts-button {
-  font-size: 18px;
-  font-weight: 700;
-}
-
-/* Touch screens have no keyboard: no "?" button. */
-@media (hover: none), (pointer: coarse) {
-  .shortcuts-button {
-    display: none;
-  }
-}
 
 dialog.shortcuts-help {
   width: min(360px, calc(100vw - 32px));
@@ -4126,44 +3418,6 @@ dialog.site-menu {
 /* =====================================================================
    Depth: a lamp over the felt, woven texture, a rail and real shadows.
    ===================================================================== */
-.table {
-  isolation: isolate;
-}
-
-/* The felt: lamp light on top of a fine weave, darker towards the edges. */
-.table::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 62% 58% at 50% 30%, rgb(var(--light) / 0.17), transparent 70%),
-    radial-gradient(ellipse at 50% 45%, transparent 55%, rgb(0 0 0 / 0.38) 100%),
-    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.022) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.06) 0 1px, transparent 1px 3px);
-}
-
-/* The rail: down both sides and along your edge of the table. */
-.table::after {
-  --rail: 5px;
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    linear-gradient(var(--rail-a), var(--rail-b)) 0 100% / 100% calc(var(--rail) * 1.6) no-repeat,
-    linear-gradient(90deg, var(--rail-b), var(--rail-a)) 0 0 / var(--rail) 100% no-repeat,
-    linear-gradient(-90deg, var(--rail-b), var(--rail-a)) 100% 0 / var(--rail) 100% no-repeat;
-  box-shadow: inset 0 0 26px rgb(0 0 0 / 0.45);
-}
-
-@media (min-width: 700px) {
-  .table::after {
-    --rail: 11px;
-  }
-}
 
 .card-face {
   box-shadow:
@@ -4171,30 +3425,7 @@ dialog.site-menu {
     0 5px 10px rgb(0 0 0 / 0.32);
 }
 
-.footer {
-  box-shadow: 0 -6px 18px rgb(0 0 0 / 0.35);
-}
-
 /* ----- The dealer's table talk ----- */
-/* Sits to the left of the dealer's cards, pointing at them. */
-.dealer-says {
-  position: absolute;
-  z-index: 4;
-  top: clamp(34px, 8vh, 78px);
-  right: calc(50% + var(--card-base) * 1.35);
-  max-width: min(190px, calc(50vw - var(--card-base) * 1.35 - 14px));
-  padding: 7px 11px;
-  border-radius: 14px 14px 3px 14px;
-  background: #fffaf0;
-  color: #1d1d1d;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.25;
-  text-wrap: balance;
-  box-shadow: 0 5px 14px rgb(0 0 0 / 0.4);
-  pointer-events: none;
-  animation: says 240ms ease-out both;
-}
 
 @keyframes says {
   from {
@@ -4216,30 +3447,7 @@ dialog.site-menu {
   transition: opacity 1.4s ease;
 }
 
-.streak {
-  position: absolute;
-  z-index: 3;
-  right: max(18px, env(safe-area-inset-right));
-  top: calc(clamp(8px, 2vh, 18px) + var(--card-base) * 1.08);
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgb(255 150 50 / 0.2);
-  border: 1px solid rgb(255 180 90 / 0.6);
-  color: #ffd9a3;
-  font-size: 12px;
-  font-weight: 700;
-  animation: pop-in calc(260ms * var(--speed, 1)) ease-out both;
-}
-
 /* ----- Slow reveal: the hole card lifts, hangs, then turns ----- */
-.slow-flip .dealer-area .card-inner {
-  transition-timing-function: cubic-bezier(0.75, 0, 0.3, 1);
-}
-
-.slow-flip .dealer-area .card-slot:nth-child(2):has(.card-inner:not(.face-down)) {
-  z-index: 2;
-  animation: hole-lift var(--flip-ms) ease-in-out;
-}
 
 @keyframes hole-lift {
   30%,
@@ -4343,13 +3551,6 @@ dialog.site-menu {
   to {
     transform: translate(-50%, -50%) scale(1);
     opacity: 0;
-  }
-}
-
-/* Phones held sideways: no room beside the dealer. */
-@media (max-height: 500px) and (orientation: landscape) {
-  .dealer-says {
-    display: none;
   }
 }
 
@@ -4591,43 +3792,6 @@ dialog.site-menu {
   margin-right: 4px;
 }
 
-/* The result waits behind the big word until it has faded. */
-.table:has(.gold-burst) .round-message {
-  visibility: hidden;
-}
-
-/* Clear of the rail. */
-.table {
-  padding-bottom: calc(clamp(8px, 1.5vh, 24px) + 8px);
-}
-
-.chip-tray {
-  margin: 0 0 10px 8px;
-}
-
-@media (min-width: 700px) {
-  .chip-tray {
-    margin: 0 0 18px 14px;
-  }
-
-  .count-corner {
-    margin-left: 10px;
-  }
-}
-
-/* Phones held upright: no room beside the dealer's cards, so the bubble hangs below them. */
-@media (max-width: 699px) and (orientation: portrait) {
-  .dealer-says {
-    top: calc(68px + var(--card-base) * 1.45);
-    right: auto;
-    left: 50%;
-    width: max-content;
-    max-width: 80vw;
-    translate: -50% 0;
-    border-radius: 3px 14px 14px 14px;
-  }
-}
-
 /* Small phones: a five-figure bankroll still leaves room for every button. */
 @media (max-width: 430px) {
   .topbar-right {
@@ -4645,15 +3809,6 @@ dialog.site-menu {
   }
 }
 
-/* Upright phones: the streak goes in the empty corner, away from a long dealer hand. */
-@media (max-width: 699px) and (orientation: portrait) {
-  .streak {
-    right: auto;
-    left: 14px;
-    top: 10px;
-  }
-}
-
 .mode-page .sim-card > p,
 .mode-page .sim-card > ul {
   margin: 0;
@@ -4668,25 +3823,11 @@ dialog.site-menu {
   white-space: nowrap;
 }
 
-/* The strip takes room, so on phones the table gives up its labels and printed rules. */
-@media (max-width: 699px) {
-  .mode .area-label,
-  .mode .table-rules {
-    display: none;
-  }
-}
-
 .mode-over .btn {
   flex: none;
   width: auto;
   max-width: none;
   padding-inline: 22px;
-}
-
-@media (max-width: 699px) and (orientation: portrait) {
-  .mode .dealer-says {
-    top: calc(46px + var(--card-base) * 1.45);
-  }
 }
 
 /* Long options never push a box wider than its card. */

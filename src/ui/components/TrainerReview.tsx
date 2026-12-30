@@ -2,6 +2,8 @@ import type { HandReview } from '../../engine';
 
 interface Props {
   review: HandReview;
+  /** Tapped open. Wide screens have room beside the table, so there it always shows. */
+  open: boolean;
   onClose: () => void;
 }
 
@@ -12,10 +14,10 @@ interface Props {
  * table: it never covers the betting buttons, and it closes by itself as soon
  * as you start your next bet (or with its ✕).
  */
-export function TrainerReview({ review, onClose }: Props) {
+export function TrainerReview({ review, open, onClose }: Props) {
   const badBet = review.bet.judged && review.bet.check?.verdict !== 'right';
   return (
-    <aside className="trainer-review" aria-label="Hand review" aria-live="polite">
+    <aside className={`trainer-review ${open ? 'open' : ''}`} aria-label="Hand review" aria-live="polite">
       <header className="trainer-review-header">
         <h2>Hand review</h2>
         <button className="icon-button small" onClick={onClose} aria-label="Close the hand review">

@@ -53,7 +53,7 @@ export function playButtons(game: BlackjackGame, busy: boolean): ControlButton[]
 /** The insurance question's two buttons. */
 export function insuranceButtons(game: BlackjackGame, busy: boolean, cost: string): ControlButton[] {
   return [
-    { label: `Take insurance (${cost})`, action: 'insurance', shortcut: 'i', enabled: !busy && game.canTakeInsurance() },
+    { label: `Insure for ${cost}`, action: 'insurance', shortcut: 'i', enabled: !busy && game.canTakeInsurance() },
     { label: 'No thanks', action: 'no-insurance', shortcut: 'n', enabled: !busy },
   ];
 }

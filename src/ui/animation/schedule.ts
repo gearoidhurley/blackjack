@@ -39,14 +39,14 @@ export interface Timing {
 }
 
 export const DEFAULT_TIMING: Timing = {
-  dealGap: 280,
-  dealerGap: 600,
-  cardDuration: 380,
-  flipDuration: 450,
-  resultPause: 150,
-  chipFly: 320,
-  chipGap: 110,
-  handPause: 350,
+  dealGap: 100, // the opening four cards are down in about half a second
+  dealerGap: 340,
+  cardDuration: 240,
+  flipDuration: 280,
+  resultPause: 60,
+  chipFly: 220,
+  chipGap: 60,
+  handPause: 220,
 };
 
 export const NO_MOTION: Timing = {
