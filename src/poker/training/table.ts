@@ -1,7 +1,7 @@
 // The table you play at: who sits where, dealing hands, and saving the ones you
 // have played so that they can be reviewed later.
 import { decide } from '../bots/decide';
-import type { StyleId } from '../bots/styles';
+import { STYLES, type StyleId } from '../bots/styles';
 import type { Rng } from '../engine/deck';
 import { applyAction, startHand, type Action, type HandState } from '../engine/hand';
 import { viewToAct } from '../engine/view';
@@ -53,32 +53,45 @@ export interface SavedHand {
   bots: StyleId[];
   /** In order: f fold, k check, c call, r12 raise to 12 chips. */
   actions: string;
+  /** Which of the actions you took after asking for a hint. */
+  hinted?: number[];
 }
 
 const KEY = 'poker-trainer-hands';
 const KEEP = 500;
 const LETTERS = { fold: 'f', check: 'k', call: 'c' } as const;
 
-export function toSaved(state: HandState, at: number): SavedHand {
+export function toSaved(state: HandState, at: number, hinted: number[] = []): SavedHand {
   const actions = state.log.map(({ action }) => (action.type === 'raise' ? `r${action.to}` : LETTERS[action.type])).join(' ');
-  return { at, seed: state.config.seed, button: state.config.button, bots: BOTS.map((b) => b.style), actions };
+  return {
+    at,
+    seed: state.config.seed,
+    button: state.config.button,
+    bots: BOTS.map((b) => b.style),
+    actions,
+    ...(hinted.length > 0 && { hinted }),
+  };
 }
 
-export function replay(saved: SavedHand): HandState {
-  return saved.actions.split(' ').reduce(
-    (state, letter) => {
-      const type = { f: 'fold', k: 'check', c: 'call' }[letter] as 'fold' | 'check' | 'call' | undefined;
-      return applyAction(state, type ? { type } : { type: 'raise', to: Number(letter.slice(1)) });
-    },
-    dealHand(saved.button, saved.seed),
-  );
-}
+export const savedActions = (saved: SavedHand): Action[] =>
+  saved.actions.split(' ').map((letter) => {
+    const type = { f: 'fold', k: 'check', c: 'call' }[letter] as 'fold' | 'check' | 'call' | undefined;
+    return type ? { type } : { type: 'raise', to: Number(letter.slice(1)) };
+  });
+
+export const replay = (saved: SavedHand): HandState =>
+  savedActions(saved).reduce(applyAction, dealHand(saved.button, saved.seed));
 
 /** Oldest first. Anything unreadable is left out. */
 export function loadHands(storage: ReadStorage | undefined): SavedHand[] {
-  const hands = readJsonObject(KEY, storage)?.hands;
-  return Array.isArray(hands) ? hands.filter(isSavedHand) : [];
+  return readHands(readJsonObject(KEY, storage)?.hands);
 }
+
+/** The usable hands in a saved or imported list. */
+export const readHands = (list: unknown): SavedHand[] => (Array.isArray(list) ? list.filter(isSavedHand) : []);
+
+export const replaceHands = (hands: SavedHand[], storage: WriteStorage | undefined) =>
+  writeJson(KEY, { hands: hands.slice(-KEEP) }, storage);
 
 export function saveHand(hand: SavedHand, storage: (ReadStorage & WriteStorage) | undefined): void {
   writeJson(KEY, { hands: [...loadHands(storage), hand].slice(-KEEP) }, storage);
@@ -90,6 +103,9 @@ function isSavedHand(data: unknown): data is SavedHand {
   return (
     [hand.at, hand.seed, hand.button].every(Number.isSafeInteger) &&
     Array.isArray(hand.bots) &&
+    hand.bots.length === BOTS.length &&
+    hand.bots.every((style) => style in STYLES) &&
+    (hand.hinted === undefined || (Array.isArray(hand.hinted) && hand.hinted.every(Number.isSafeInteger))) &&
     typeof hand.actions === 'string' &&
     /^([fkc]|r\d+)( ([fkc]|r\d+))*$/.test(hand.actions)
   );

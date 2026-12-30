@@ -6,7 +6,7 @@ import { evaluate } from '../engine/evaluator';
 import order from './handOrder.json';
 
 /** All 1,326 two-card hands, best first. */
-const HANDS: Card[][] = order.flatMap(handClassCombos);
+export const HANDS: readonly Card[][] = order.flatMap(handClassCombos);
 
 /** Where each kind of hand sits: 0.02 means the top 2% of hands. */
 const TOP = new Map<string, number>();

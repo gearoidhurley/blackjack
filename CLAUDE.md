@@ -31,9 +31,15 @@ Pushing to `main` deploys the live site. Poker work stays on the `poker` branch 
 - `content/`: `skills.ts` (skill list and lessons) and `ranges/` (preflop charts; `ranges/sources/README.md` has their origin and licenses)
   - `maths.ts`: what the outs and pot odds drill asks about, as data
 - `coach/preflop.ts`: grades a preflop answer and writes the reason from chart data
+- `coach/grade.ts`: grades one decision at the table (`gradeDecision`) and gives hints (`advise`)
+  - `range.ts`: the hands an opponent could hold, from their actions and type
+  - `playerTypes.ts`: what the coach expects of each type. Kept apart from the bots' own settings on purpose.
+  - `estimate.ts`: what each action is worth against those ranges
 - `coach/maths.ts`: writes the outs and pot odds questions, answers and reasons
 - `training/`: which question comes next (`drill.ts`), spaced repetition, mastery and saved progress (`progress.ts`)
 - `training/table.ts`: who sits where, dealing, and saved hands (seed plus actions, replayed exactly)
+- `training/review.ts`: grades, statistics and leaks over saved hands. `coach.worker.ts` runs the coach in the background; screens ask it through `ui/askCoach.ts`.
+- `content/leaks.ts`: the kinds of mistake, and the skill that fixes each. Add the `skill` id when that skill is built.
 - `ui/questions.tsx`: turns a spot from any skill into what the drill screen shows. Add new skills here.
 - `ui/`: the screens, with their own `styles.css`. Shares nothing with the blackjack screens.
 - `poker/index.html` (top folder) is the page; `src/poker/main.tsx` starts it
@@ -72,6 +78,13 @@ Wrong advice is worse than no advice.
 - After changing a style, run `bots.test.ts`: it measures that each bot still plays like its description.
 - A saved hand replays from its seed and actions, so changing the shuffle, the deal or the seats breaks old hands.
 - Everyone starts each hand with 100 big blinds.
+
+## Coach
+
+- After any change to grading: raise `COACH_VERSION` (saved grades are then redone) and run `advice.test.ts`. It plays the coach's choice and the criticised move out many times and checks that the coach's choice wins more. Never loosen its limits; if it fails, test a bigger sample and then fix the coach.
+- That check is how the "too close" margins in `grade.ts` were chosen. Known weak claims were removed: raising a nit's or maniac's bet is never demanded, and loose preflop calls against a maniac count as close.
+- Preflop costs are rough guesses from the distance to the chart's border. Always show costs as approximate.
+- Decisions made after a hint don't count in the statistics.
 
 ## Table rules agreed with the user
 
