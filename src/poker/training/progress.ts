@@ -1,5 +1,5 @@
 // What you have practised: saved in the browser, and exported to a file.
-import type { SkillId } from '../content/skills';
+import { SKILLS, type SkillId } from '../content/skills';
 import { readHands, type SavedHand } from './table';
 import { readJsonObject, writeJson, type ReadStorage, type WriteStorage } from '../../storage';
 
@@ -38,7 +38,7 @@ export const MASTERY_SHARE = 0.85;
 const newSkill = (): SkillProgress => ({ answered: 0, right: 0, spots: {}, recent: [] });
 export const newProgress = (): Progress => ({
   version: 1,
-  skills: { open: newSkill(), facing: newSkill(), maths: newSkill() },
+  skills: Object.fromEntries(SKILLS.map(({ id }) => [id, newSkill()])) as Record<SkillId, SkillProgress>,
   days: {},
 });
 

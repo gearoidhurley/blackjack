@@ -41,6 +41,13 @@ export interface Habits {
    * them, and a nit only bets hands that welcome a raise.
    */
   justCall: boolean;
+  /**
+   * They often bet when you check to them, so checking a strong hand can win more than
+   * betting it. The coach never criticises that check, and prefers it if they do so 'often'.
+   */
+  betsForYou: 'often' | 'sometimes' | 'rarely';
+  /** Their bets are nearly always strong, so folding anything short of a great hand is fine. */
+  onlyBetsStrong: boolean;
 }
 
 export const HABITS: Record<StyleId, Habits> = {
@@ -63,6 +70,8 @@ export const HABITS: Record<StyleId, Habits> = {
     chartsFit: true,
     playsOn: [0.78, 1],
     justCall: false,
+    betsForYou: 'sometimes',
+    onlyBetsStrong: false,
   },
   station: {
     hands: 'a calling station’s likely hands',
@@ -83,6 +92,8 @@ export const HABITS: Record<StyleId, Habits> = {
     chartsFit: true,
     playsOn: [0.78, 1],
     justCall: false,
+    betsForYou: 'rarely',
+    onlyBetsStrong: true,
   },
   nit: {
     hands: 'a nit’s likely hands',
@@ -103,6 +114,8 @@ export const HABITS: Record<StyleId, Habits> = {
     chartsFit: true,
     playsOn: [0.78, 1],
     justCall: true,
+    betsForYou: 'rarely',
+    onlyBetsStrong: true,
   },
   maniac: {
     hands: 'a maniac’s likely hands',
@@ -123,6 +136,8 @@ export const HABITS: Record<StyleId, Habits> = {
     chartsFit: false,
     playsOn: [0.78, 1.2],
     justCall: true,
+    betsForYou: 'often',
+    onlyBetsStrong: false,
   },
 };
 

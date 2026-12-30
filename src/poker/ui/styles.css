@@ -196,19 +196,6 @@ kbd {
   flex: 1;
   gap: 12px;
 }
-.skill.later {
-  padding: 4px 16px;
-  background: none;
-  color: var(--muted);
-}
-.skill.later .skill-number {
-  color: inherit;
-}
-.skill.later h2 {
-  flex: 1;
-  font-size: 1rem;
-  font-weight: 400;
-}
 .mastery p {
   margin-top: 6px;
   color: var(--muted);
@@ -260,7 +247,7 @@ kbd {
 }
 .seat-bar {
   display: grid;
-  grid-template-columns: 4rem 1fr 3rem;
+  grid-template-columns: minmax(4rem, max-content) 1fr minmax(3rem, max-content);
   gap: 10px;
   align-items: center;
 }
@@ -475,6 +462,7 @@ td + td {
 }
 /* The buttons stay on screen even if the text above them is long. */
 .answer-area .actions {
+  flex-wrap: wrap;
   position: sticky;
   bottom: 0;
   padding: 6px 0 max(6px, env(safe-area-inset-bottom));
@@ -882,6 +870,50 @@ button.cell {
   min-height: 0;
 }
 
+/* Drills from played hands */
+.played {
+  display: grid;
+  gap: 10px;
+}
+.played .board-picture {
+  gap: 10px;
+}
+.opponent {
+  color: #cfe5e8;
+}
+.opponent strong {
+  color: var(--accent);
+}
+.story {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.story div {
+  display: grid;
+  grid-template-columns: 4rem 1fr;
+}
+.story dt {
+  text-transform: capitalize;
+}
+.story dd {
+  margin: 0;
+}
+.message:has(.feedback) {
+  scroll-margin-bottom: 5rem; /* the buttons below it */
+}
+.actions.names .button {
+  flex-basis: 40%;
+}
+.two-flops {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px 40px;
+}
+
 /* Short phones */
 @media (max-height: 700px) {
   .drill {
@@ -899,6 +931,13 @@ button.cell {
   }
   .message {
     min-height: 7rem;
+  }
+  .drill:has(.story) .message {
+    min-height: 0;
+  }
+  .played .board-picture {
+    gap: 6px;
+    padding-top: 8px;
   }
   .play .message {
     min-height: 2.8rem;

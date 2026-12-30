@@ -1,5 +1,4 @@
 import { LEAKS } from '../content/leaks';
-import { SKILLS } from '../content/skills';
 import { leaksOf, statsOf, statsOverTime } from '../training/review';
 import type { SavedHand } from '../training/table';
 import { percent } from './words';
@@ -33,7 +32,7 @@ export function TableReport({ hands }: { hands: SavedHand[] }) {
         {left === 0 && leaks.length === 0 && <p>None found yet.</p>}
         <ol className="leaks">
           {leaks.slice(0, 5).map(({ id, times, cost, worstHand }) => {
-            const { name, skill, skillNumber } = LEAKS[id];
+            const { name, skill } = LEAKS[id];
             return (
               <li key={id}>
                 <strong>{name}</strong>
@@ -41,21 +40,13 @@ export function TableReport({ hands }: { hands: SavedHand[] }) {
                   {times === 1 ? 'Once' : `${times} times`}, roughly {blinds(cost)} in all
                 </p>
                 <div className="row">
-                  {skill && (
-                    <a className="button primary" href={`#drill/${skill}`}>
-                      Practise this
-                    </a>
-                  )}
+                  <a className="button primary" href={`#drill/${skill}`}>
+                    Practise this
+                  </a>
                   <a className="button" href={`#review/${worstHand}`}>
                     Worst example
                   </a>
                 </div>
-                {!skill && (
-                  <p className="muted">
-                    Its drill comes with skill {skillNumber}, {SKILLS[skillNumber - 1].title.toLowerCase()}, which isn’t built
-                    yet.
-                  </p>
-                )}
               </li>
             );
           })}
