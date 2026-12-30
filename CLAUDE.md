@@ -8,6 +8,7 @@ Two browser apps share this repo: a finished **blackjack** game (live) and a **N
 - `npm run test:poker`: poker tests only, listed one by one
 - `npm run dev`: run the site locally. Blackjack is at `/`, the poker trainer at `/poker/`
 - `node scripts/build-poker-ranges.mjs`: rebuild the preflop charts from their source files
+- `node scripts/build-poker-hand-order.mjs`: rebuild the bots' order of starting hands
 - `npm run build`: type-check and build
 - `npm run lint`: lint
 - `npx prettier --single-quote --print-width 130 --write <files>`: format (there is no prettier config)
@@ -24,12 +25,15 @@ Pushing to `main` deploys the live site. Poker work stays on the `poker` branch 
   - `draws.ts`: reads a draw and lists its outs; deals hands of a chosen draw
   - `pots.ts`: side pots, split pots, odd chips
   - `hand.ts`: one hand; `startHand`, `legalActions`, `applyAction`
-- `bots/`: only `randomBot.ts`, a test placeholder. Real bots come in phase 4.
+  - `view.ts`: `viewToAct` gives what one player can see. Bots and the coach get this, never `HandState`.
+  - `positions.ts`: seat names from the button
+- `bots/`: `styles.ts` (the four styles as numbers), `decide.ts` (how the numbers choose an action), `handStrength.ts` (estimated equity). `handOrder.json` is generated. `randomBot.ts` is only for tests.
 - `content/`: `skills.ts` (skill list and lessons) and `ranges/` (preflop charts; `ranges/sources/README.md` has their origin and licenses)
   - `maths.ts`: what the outs and pot odds drill asks about, as data
 - `coach/preflop.ts`: grades a preflop answer and writes the reason from chart data
 - `coach/maths.ts`: writes the outs and pot odds questions, answers and reasons
 - `training/`: which question comes next (`drill.ts`), spaced repetition, mastery and saved progress (`progress.ts`)
+- `training/table.ts`: who sits where, dealing, and saved hands (seed plus actions, replayed exactly)
 - `ui/questions.tsx`: turns a spot from any skill into what the drill screen shows. Add new skills here.
 - `ui/`: the screens, with their own `styles.css`. Shares nothing with the blackjack screens.
 - `poker/index.html` (top folder) is the page; `src/poker/main.tsx` starts it
@@ -62,6 +66,12 @@ Wrong advice is worse than no advice.
 - Calling and folding are both fine when the chance and the price are within 2 percentage points (`CLOSE`).
 - Call-or-fold questions are always all-ins and state "assume you win only if you hit", so the maths is the whole answer.
 - Never rename a spot id: they are saved in people's browsers. A save made before a skill existed must still load.
+
+## Bots and the table
+
+- After changing a style, run `bots.test.ts`: it measures that each bot still plays like its description.
+- A saved hand replays from its seed and actions, so changing the shuffle, the deal or the seats breaks old hands.
+- Everyone starts each hand with 100 big blinds.
 
 ## Table rules agreed with the user
 

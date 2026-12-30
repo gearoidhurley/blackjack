@@ -6,6 +6,7 @@ import { ChartsPage } from './ChartsPage';
 import { DrillPage } from './DrillPage';
 import { HomePage } from './HomePage';
 import { LessonPage } from './LessonPage';
+import { PlayPage } from './PlayPage';
 import { ProgressPage } from './ProgressPage';
 import { useRoute } from './route';
 
@@ -37,6 +38,8 @@ export function App() {
       return <ChartsPage chartId={route.chart} />;
     case 'progress':
       return <ProgressPage progress={progress} onImport={save} />;
+    case 'play':
+      return <PlayPage />;
     default:
       return <HomePage progress={progress} />;
   }
