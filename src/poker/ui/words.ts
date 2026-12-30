@@ -1,4 +1,5 @@
 // How seats, actions and numbers are written on screen.
+import { BIG_BLIND } from '../training/table';
 import type { Chart, Position, PreflopAction } from '../content/ranges';
 
 const PLACES: Record<Position, string> = {
@@ -31,5 +32,8 @@ export function actionLabel(chart: Chart, action: PreflopAction): string {
 }
 
 export const actionName = (chart: Chart, action: PreflopAction) => (action === 'raise' && chart.villain ? '3-bet' : action);
+
+/** Chips as big blinds: 5 chips is "2.5bb". */
+export const bb = (chips: number) => `${chips / BIG_BLIND}bb`;
 
 export const percent = (share: number) => `${Math.round(share * 100)}%`;

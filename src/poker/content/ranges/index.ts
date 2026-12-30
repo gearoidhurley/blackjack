@@ -2,11 +2,10 @@
 // charts.json; sources/README.md says where that came from.
 import { RANKS } from '../../engine/cards';
 import { handClassCombos } from '../../engine/equity';
+import { POSITIONS, type Position } from '../../engine/positions';
 import data from './charts.json';
 
-export type Position = 'UTG' | 'HJ' | 'CO' | 'BTN' | 'SB' | 'BB';
-/** In the order they act before the flop. */
-export const POSITIONS: readonly Position[] = ['UTG', 'HJ', 'CO', 'BTN', 'SB', 'BB'];
+export { POSITIONS, type Position };
 
 export type PreflopAction = 'fold' | 'call' | 'raise';
 

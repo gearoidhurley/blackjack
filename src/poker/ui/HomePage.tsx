@@ -19,6 +19,10 @@ export function HomePage({ progress }: { progress: Progress }) {
         </nav>
       </header>
       <main>
+        <a className="play-card" href="#play">
+          <strong>Play hands</strong>
+          <span>Full hands against five opponents with different styles</span>
+        </a>
         <ol className="skills">
           {SKILLS.map((skill) =>
             skill.id ? (

@@ -577,6 +577,166 @@ button.cell {
   min-height: 4.5rem;
 }
 
+/* Playing full hands */
+.play-card {
+  display: grid;
+  padding: 16px;
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.play-card strong {
+  color: var(--accent);
+  font-size: 1.05rem;
+}
+.play-table {
+  height: clamp(370px, 56dvh, 470px);
+}
+.play-table .felt {
+  inset: 34px 18px 62px;
+}
+.middle {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  transform: translate(-50%, -50%);
+}
+.middle .cards {
+  gap: 4px;
+}
+.middle .card,
+.card-space {
+  width: clamp(36px, 10vw, 50px);
+  font-size: 1.15rem;
+  aspect-ratio: 5 / 7;
+}
+.card-space {
+  border: 1px dashed rgb(255 255 255 / 0.18);
+  border-radius: 6px;
+}
+.play-table .seat-name {
+  display: grid;
+  white-space: nowrap;
+  min-width: 78px;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+.play-table .seat-name strong {
+  font-size: 0.9rem;
+}
+.play-table .style {
+  color: var(--accent);
+}
+.play-table .folded .style {
+  color: inherit;
+}
+.play-table .place-0 .seat-name {
+  grid-auto-flow: column;
+  gap: 8px;
+  align-items: baseline;
+}
+.play-table .place-0 .bet {
+  left: calc(50% + 80px);
+}
+.play-table .place-1,
+.play-table .place-5 {
+  top: 70%;
+}
+.play-table .place-2,
+.play-table .place-4 {
+  top: 17%;
+}
+.play-table .place-3 {
+  top: 9%;
+}
+/* Side seats line up with the edge, so their labels never need to wrap. */
+.play-table .place-1,
+.play-table .place-2 {
+  left: 0;
+  transform: translateY(-50%);
+}
+.play-table .place-4,
+.play-table .place-5 {
+  right: 0;
+  left: auto;
+  transform: translateY(-50%);
+}
+.play-table .acting .seat-name {
+  outline: 2px solid var(--accent);
+}
+.play-table .winner .seat-name {
+  outline: 3px solid var(--right);
+}
+.play-table .place-0 .hole {
+  gap: 3px;
+}
+.play-table .place-0 .card {
+  width: clamp(40px, 12.5vw, 60px);
+}
+.play-table .place-0.folded .card {
+  opacity: 0.45;
+}
+.bet.put-in {
+  background: #dfe8f5;
+  color: #0e1420;
+  font-weight: 700;
+}
+.seat-name .hole {
+  justify-content: center;
+  gap: 3px;
+}
+.seat-name .card {
+  width: 27px;
+  border-radius: 4px;
+  font-size: 0.95rem;
+}
+.play .message {
+  min-height: 3.2rem;
+  text-align: center;
+  text-wrap: balance;
+}
+.play .controls {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 4px;
+  background: var(--page);
+}
+.sizes {
+  display: flex;
+  gap: 6px;
+}
+.sizes .button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 2px;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+.sizes .button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.button:disabled {
+  opacity: 0.4;
+  cursor: default;
+  filter: none;
+}
+.link {
+  justify-self: center;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* Short phones */
 @media (max-height: 700px) {
   .drill {
@@ -585,6 +745,9 @@ button.cell {
   .table {
     height: 236px;
   }
+  .play-table {
+    height: 340px;
+  }
   .card {
     width: 46px;
     font-size: 1.3rem;
@@ -592,10 +755,18 @@ button.cell {
   .message {
     min-height: 7rem;
   }
+  .play .message {
+    min-height: 2.8rem;
+  }
   .feedback {
     padding: 8px 12px;
     font-size: 0.95rem;
     line-height: 1.4;
+  }
+}
+@media (max-height: 600px) {
+  .play-table {
+    height: 312px;
   }
 }
 @media (max-width: 350px) {
