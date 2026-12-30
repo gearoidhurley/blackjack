@@ -1,6 +1,6 @@
 // The eight skills in the order they are taught (see SPEC.md), with the lessons
 // written so far. Any numbers shown with a lesson are worked out from the charts.
-export type SkillId = 'open' | 'facing';
+export type SkillId = 'open' | 'facing' | 'maths';
 
 export interface Skill {
   number: number;
@@ -12,7 +12,7 @@ export interface Skill {
 export const SKILLS: readonly Skill[] = [
   { number: 1, title: 'Position and opening hands', id: 'open' },
   { number: 2, title: 'Facing a raise', id: 'facing' },
-  { number: 3, title: 'Outs and pot odds' },
+  { number: 3, title: 'Outs and pot odds', id: 'maths' },
   { number: 4, title: 'Continuation bets and board texture' },
   { number: 5, title: 'Value betting and bet sizing' },
   { number: 6, title: 'Bluffing and fold equity' },
@@ -60,6 +60,27 @@ export const LESSONS: Record<SkillId, Lesson> = {
       {
         heading: 'Calling',
         text: 'The big blind calls most often: it already has 1bb in and closes the betting. In these charts the button can call too, but the other seats only 3-bet or fold, because players behind them could still raise. That is a simplification; some good players do call there.',
+      },
+    ],
+  },
+  maths: {
+    idea: 'Call when you will win more often than the price asks you to.',
+    points: [
+      {
+        heading: 'Count your outs',
+        text: 'An out is an unseen card that makes your hand. A flush draw has 9 and an open-ended straight draw has 8. If one card does two jobs, count it once.',
+      },
+      {
+        heading: 'Turn outs into a chance',
+        text: 'With one card to come, multiply your outs by 2. With two to come, multiply by 4. Only use 4 when you are sure to see both cards, such as when someone is all-in. Otherwise you may have to pay again on the turn.',
+      },
+      {
+        heading: 'Work out the price',
+        text: 'Divide what you must call by the final pot, with your call included. If the pot was 100 and you face a bet of 50, that is 50 ÷ 200, so you need to win 25% of the time.',
+      },
+      {
+        heading: 'What this leaves out',
+        text: 'Some outs also help your opponent, and when chips are left to bet you can win more, or lose more, later. The drill keeps to all-ins, where the maths is the whole answer.',
       },
     ],
   },

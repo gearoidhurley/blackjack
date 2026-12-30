@@ -89,6 +89,11 @@ describe('saved progress', () => {
     expect(loadProgress({ getItem: () => '{oops' })).toEqual(newProgress());
     expect(loadProgress(undefined)).toEqual(newProgress());
   });
+  it('keeps progress saved before the maths skill existed', () => {
+    const old = JSON.parse(exportText(some));
+    delete old.skills.maths;
+    expect(importText(JSON.stringify(old))).toEqual(some);
+  });
   it('refuses files that are not an export', () => {
     for (const bad of ['', 'hello', '[]', '{}', '{"version":1}', exportText(some).replace('"box": 0', '"box": 99')]) {
       expect(importText(bad)).toBeNull();

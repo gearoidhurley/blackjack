@@ -1,26 +1,37 @@
 import { useState, type ChangeEvent } from 'react';
 import { CHARTS } from '../content/ranges';
+import { MATHS_TOPICS } from '../content/maths';
 import { SKILLS } from '../content/skills';
 import { exportText, importText, type Progress } from '../training/progress';
 import { MasteryBar } from './HomePage';
 import { Page } from './Page';
 import { percent } from './words';
 
-const answersIn = (progress: Progress) => progress.skills.open.answered + progress.skills.facing.answered;
+const answersIn = (progress: Progress) => Object.values(progress.skills).reduce((sum, skill) => sum + skill.answered, 0);
 
-/** Situations with enough answers to judge, weakest first. */
+/** Each group of spots, by the part of their ids before the colon. */
+const GROUPS = [
+  ...CHARTS.map((c) => ({
+    id: c.id,
+    name: c.villain ? `${c.hero} against a ${c.villain} raise` : `${c.hero} opens`,
+    link: `#charts/${c.id}`,
+  })),
+  ...Object.entries(MATHS_TOPICS).map(([id, name]) => ({ id, name, link: '#lesson/maths' })),
+];
+
+/** Groups with enough answers to judge, weakest first. */
 function weakest(progress: Progress) {
   const totals = new Map<string, { seen: number; right: number }>();
   for (const skill of Object.values(progress.skills)) {
     for (const [id, record] of Object.entries(skill.spots)) {
-      const chart = id.split(':')[0];
-      const total = totals.get(chart) ?? { seen: 0, right: 0 };
-      totals.set(chart, { seen: total.seen + record.seen, right: total.right + record.right });
+      const group = id.split(':')[0];
+      const total = totals.get(group) ?? { seen: 0, right: 0 };
+      totals.set(group, { seen: total.seen + record.seen, right: total.right + record.right });
     }
   }
-  return CHARTS.flatMap((chart) => {
-    const total = totals.get(chart.id);
-    return total && total.seen >= 5 ? [{ chart, ...total, share: total.right / total.seen }] : [];
+  return GROUPS.flatMap((group) => {
+    const total = totals.get(group.id);
+    return total && total.seen >= 5 ? [{ ...group, ...total, share: total.right / total.seen }] : [];
   })
     .sort((a, b) => a.share - b.share)
     .slice(0, 5);
@@ -70,18 +81,16 @@ export function ProgressPage({ progress, onImport }: { progress: Progress; onImp
       })}
 
       <section className="point">
-        <h2>Weakest situations</h2>
+        <h2>Weakest spots</h2>
         {weak.length === 0 ? (
-          <p className="muted">Answer at least five questions in a situation to see it here.</p>
+          <p className="muted">Answer at least five questions of one kind to see it here.</p>
         ) : (
           <table>
             <tbody>
-              {weak.map(({ chart, share, seen }) => (
-                <tr key={chart.id}>
+              {weak.map(({ id, name, link, share, seen }) => (
+                <tr key={id}>
                   <td>
-                    <a href={`#charts/${chart.id}`}>
-                      {chart.villain ? `${chart.hero} against a ${chart.villain} raise` : `${chart.hero} opens`}
-                    </a>
+                    <a href={link}>{name}</a>
                   </td>
                   <td>{percent(share)}</td>
                   <td>{seen} answers</td>

@@ -260,7 +260,7 @@ kbd {
 }
 .seat-bar {
   display: grid;
-  grid-template-columns: 3rem 1fr 3rem;
+  grid-template-columns: 4rem 1fr 3rem;
   gap: 10px;
   align-items: center;
 }
@@ -426,6 +426,42 @@ td + td {
 }
 .clubs {
   color: #14803c;
+}
+
+/* Board and chips, for the maths questions */
+.board-picture {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 18px 12px 12px;
+  border: 8px solid var(--rail);
+  border-radius: 28px;
+  background: var(--felt);
+}
+.cards {
+  display: flex;
+  gap: 6px;
+}
+.yours {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  color: #cfe5e8;
+  font-size: 0.9rem;
+}
+.chips-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 14px;
+}
+.to-call {
+  padding: 1px 10px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #1d1503;
+  font-weight: 700;
 }
 
 /* Drill */

@@ -21,12 +21,16 @@ Pushing to `main` deploys the live site. Poker work stays on the `poker` branch 
   - `deck.ts`: seeded shuffle, shared with blackjack's `src/engine/random.ts`
   - `evaluator.ts`: scores 5 to 7 cards; higher wins, equal ties
   - `equity.ts`: exact equity, chance to hit outs, pot odds
+  - `draws.ts`: reads a draw and lists its outs; deals hands of a chosen draw
   - `pots.ts`: side pots, split pots, odd chips
   - `hand.ts`: one hand; `startHand`, `legalActions`, `applyAction`
 - `bots/`: only `randomBot.ts`, a test placeholder. Real bots come in phase 4.
 - `content/`: `skills.ts` (skill list and lessons) and `ranges/` (preflop charts; `ranges/sources/README.md` has their origin and licenses)
+  - `maths.ts`: what the outs and pot odds drill asks about, as data
 - `coach/preflop.ts`: grades a preflop answer and writes the reason from chart data
+- `coach/maths.ts`: writes the outs and pot odds questions, answers and reasons
 - `training/`: which question comes next (`drill.ts`), spaced repetition, mastery and saved progress (`progress.ts`)
+- `ui/questions.tsx`: turns a spot from any skill into what the drill screen shows. Add new skills here.
 - `ui/`: the screens, with their own `styles.css`. Shares nothing with the blackjack screens.
 - `poker/index.html` (top folder) is the page; `src/poker/main.tsx` starts it
 
@@ -52,6 +56,12 @@ Wrong advice is worse than no advice.
 - Opening hands: an action is fine if either of the two charts ever takes it (agreed with the user).
 - Facing a raise: fine if the one chart ever takes it. On the border between calling and 3-betting, either is fine.
 - Only the first try at a spot in each session counts towards mastery, and only if some answer could have been wrong.
+
+## Maths questions and saved progress
+
+- Calling and folding are both fine when the chance and the price are within 2 percentage points (`CLOSE`).
+- Call-or-fold questions are always all-ins and state "assume you win only if you hit", so the maths is the whole answer.
+- Never rename a spot id: they are saved in people's browsers. A save made before a skill existed must still load.
 
 ## Table rules agreed with the user
 
