@@ -4,7 +4,11 @@ import { ChartCredit } from './Page';
 import { percent } from './words';
 
 export function HomePage({ progress }: { progress: Progress }) {
-  const firstMastered = masteryOf(progress.skills.open).mastered;
+  /** You can always practise, but a skill is only suggested once the one before it is mastered. */
+  const ready = (number: number) => {
+    const before = SKILLS.find((skill) => skill.number === number - 1)?.id;
+    return !before || masteryOf(progress.skills[before]).mastered;
+  };
   return (
     <div className="page">
       <header className="top home-top">
@@ -27,8 +31,8 @@ export function HomePage({ progress }: { progress: Progress }) {
                     <a className="button" href={`#lesson/${skill.id}`}>
                       Lesson
                     </a>
-                    <a className={skill.id === 'open' || firstMastered ? 'button primary' : 'button'} href={`#drill/${skill.id}`}>
-                      {skill.id === 'facing' && !firstMastered ? 'Skip ahead' : 'Practise'}
+                    <a className={ready(skill.number) ? 'button primary' : 'button'} href={`#drill/${skill.id}`}>
+                      {ready(skill.number) ? 'Practise' : 'Skip ahead'}
                     </a>
                   </div>
                 </div>

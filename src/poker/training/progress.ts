@@ -35,7 +35,11 @@ export const MASTERY_ATTEMPTS = 40;
 export const MASTERY_SHARE = 0.85;
 
 const newSkill = (): SkillProgress => ({ answered: 0, right: 0, spots: {}, recent: [] });
-export const newProgress = (): Progress => ({ version: 1, skills: { open: newSkill(), facing: newSkill() }, days: {} });
+export const newProgress = (): Progress => ({
+  version: 1,
+  skills: { open: newSkill(), facing: newSkill(), maths: newSkill() },
+  days: {},
+});
 
 /**
  * Records an answer and returns the new progress.
@@ -113,6 +117,7 @@ function parseProgress(data: unknown): Progress | null {
   const progress = newProgress();
   for (const id of Object.keys(progress.skills) as SkillId[]) {
     const skill = data.skills[id];
+    if (skill === undefined) continue; // saved before this skill was added
     if (!isObject(skill) || !isCount(skill.answered) || !isCount(skill.right) || !isObject(skill.spots)) return null;
     if (!Array.isArray(skill.recent) || skill.recent.some((r) => typeof r !== 'boolean')) return null;
     const spots: Record<string, SpotRecord> = {};
