@@ -1,0 +1,154 @@
+import { useState, type ChangeEvent } from 'react';
+import { CHARTS } from '../content/ranges';
+import { SKILLS } from '../content/skills';
+import { exportText, importText, type Progress } from '../training/progress';
+import { MasteryBar } from './HomePage';
+import { Page } from './Page';
+import { percent } from './words';
+
+const answersIn = (progress: Progress) => progress.skills.open.answered + progress.skills.facing.answered;
+
+/** Situations with enough answers to judge, weakest first. */
+function weakest(progress: Progress) {
+  const totals = new Map<string, { seen: number; right: number }>();
+  for (const skill of Object.values(progress.skills)) {
+    for (const [id, record] of Object.entries(skill.spots)) {
+      const chart = id.split(':')[0];
+      const total = totals.get(chart) ?? { seen: 0, right: 0 };
+      totals.set(chart, { seen: total.seen + record.seen, right: total.right + record.right });
+    }
+  }
+  return CHARTS.flatMap((chart) => {
+    const total = totals.get(chart.id);
+    return total && total.seen >= 5 ? [{ chart, ...total, share: total.right / total.seen }] : [];
+  })
+    .sort((a, b) => a.share - b.share)
+    .slice(0, 5);
+}
+
+export function ProgressPage({ progress, onImport }: { progress: Progress; onImport: (progress: Progress) => void }) {
+  const [pending, setPending] = useState<Progress | null>(null);
+  const [message, setMessage] = useState('');
+  const days = Object.entries(progress.days)
+    .sort(([a], [b]) => (a < b ? 1 : -1))
+    .slice(0, 7);
+  const weak = weakest(progress);
+
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([exportText(progress)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'poker-trainer-progress.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const choose = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = ''; // so the same file can be chosen again
+    if (!file) return;
+    const read = importText(await file.text());
+    setPending(read);
+    setMessage(read ? '' : 'That file isn’t a poker trainer export, or it is damaged. Nothing was changed.');
+  };
+
+  return (
+    <Page title="Progress">
+      {SKILLS.map(({ id, title }) => {
+        if (!id) return null;
+        const { answered, right } = progress.skills[id];
+        return (
+          <section key={id} className="point">
+            <h2>{title}</h2>
+            <MasteryBar id={id} progress={progress} />
+            {answered > 0 && (
+              <p className="muted">
+                {percent(right / answered)} of all {answered} answers right, repeats included.
+              </p>
+            )}
+          </section>
+        );
+      })}
+
+      <section className="point">
+        <h2>Weakest situations</h2>
+        {weak.length === 0 ? (
+          <p className="muted">Answer at least five questions in a situation to see it here.</p>
+        ) : (
+          <table>
+            <tbody>
+              {weak.map(({ chart, share, seen }) => (
+                <tr key={chart.id}>
+                  <td>
+                    <a href={`#charts/${chart.id}`}>
+                      {chart.villain ? `${chart.hero} against a ${chart.villain} raise` : `${chart.hero} opens`}
+                    </a>
+                  </td>
+                  <td>{percent(share)}</td>
+                  <td>{seen} answers</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      {days.length > 0 && (
+        <section className="point">
+          <h2>Last days practised</h2>
+          <table>
+            <tbody>
+              {days.map(([day, { answered, right }]) => (
+                <tr key={day}>
+                  <td>
+                    {new Date(`${day}T12:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}
+                  </td>
+                  <td>{percent(right / answered)}</td>
+                  <td>{answered} answers</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      <section className="point">
+        <h2>Back up or move</h2>
+        <p className="muted">Progress is saved in this browser only. Export it to keep a copy or move it to another device.</p>
+        <div className="row">
+          <button className="button" onClick={download}>
+            Export to a file
+          </button>
+          <label className="button">
+            Import a file
+            <input type="file" accept="application/json,.json" onChange={choose} />
+          </label>
+        </div>
+        <div aria-live="polite">
+          {message && <p>{message}</p>}
+          {pending && (
+            <div className="confirm">
+              <p>
+                Replace your {answersIn(progress)} answers with the {answersIn(pending)} in this file?
+              </p>
+              <div className="row">
+                <button className="button" onClick={() => setPending(null)}>
+                  Keep mine
+                </button>
+                <button
+                  className="button primary"
+                  onClick={() => {
+                    onImport(pending);
+                    setPending(null);
+                    setMessage('Progress imported.');
+                  }}
+                >
+                  Replace
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+    </Page>
+  );
+}

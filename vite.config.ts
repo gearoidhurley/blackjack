@@ -7,4 +7,6 @@ export default defineConfig({
   // Relative paths, so the built site works at https://<user>.github.io/<repo>/
   // whatever the repository is called.
   base: './',
+  // Two pages: blackjack at the top, and the poker trainer at /poker/.
+  build: { rollupOptions: { input: ['index.html', 'poker/index.html'] } },
 })

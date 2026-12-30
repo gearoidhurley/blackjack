@@ -6,7 +6,8 @@ Two browser apps share this repo: a finished **blackjack** game (live) and a **N
 
 - `npm test`: all tests, both apps
 - `npm run test:poker`: poker tests only, listed one by one
-- `npm run dev`: run the site locally (blackjack only so far)
+- `npm run dev`: run the site locally. Blackjack is at `/`, the poker trainer at `/poker/`
+- `node scripts/build-poker-ranges.mjs`: rebuild the preflop charts from their source files
 - `npm run build`: type-check and build
 - `npm run lint`: lint
 - `npx prettier --single-quote --print-width 130 --write <files>`: format (there is no prettier config)
@@ -23,9 +24,13 @@ Pushing to `main` deploys the live site. Poker work stays on the `poker` branch 
   - `pots.ts`: side pots, split pots, odd chips
   - `hand.ts`: one hand; `startHand`, `legalActions`, `applyAction`
 - `bots/`: only `randomBot.ts`, a test placeholder. Real bots come in phase 4.
-- Still to come: `coach/` (grading), `content/` (lessons, ranges, drills as data), `ui/`
+- `content/`: `skills.ts` (skill list and lessons) and `ranges/` (preflop charts; `ranges/sources/README.md` has their origin and licenses)
+- `coach/preflop.ts`: grades a preflop answer and writes the reason from chart data
+- `training/`: which question comes next (`drill.ts`), spaced repetition, mastery and saved progress (`progress.ts`)
+- `ui/`: the screens, with their own `styles.css`. Shares nothing with the blackjack screens.
+- `poker/index.html` (top folder) is the page; `src/poker/main.tsx` starts it
 
-`engine/`, `bots/` and `coach/` must never import from `ui/` (`boundaries.test.ts` checks this).
+`engine/`, `bots/`, `coach/` and `training/` must never import from `ui/` (`boundaries.test.ts` checks this).
 
 Blackjack is everything else in `src/`; its rules are in `src/engine/`.
 
@@ -40,6 +45,13 @@ Wrong advice is worse than no advice.
 - If two actions are close, mark both as fine.
 - Grade the decision, never the result.
 - The coach and bots only use what a real player could see. `HandState` holds every hidden card, so never pass it to them whole.
+
+## Preflop charts
+
+- Never edit `charts.json` by hand; it is generated. The Leakproof credit (CC BY 4.0) must stay visible in the app.
+- Opening hands: an action is fine if either of the two charts ever takes it (agreed with the user).
+- Facing a raise: fine if the one chart ever takes it. On the border between calling and 3-betting, either is fine.
+- Only the first try at a spot in each session counts towards mastery, and only if some answer could have been wrong.
 
 ## Table rules agreed with the user
 

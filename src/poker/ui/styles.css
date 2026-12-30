@@ -1,0 +1,569 @@
+/* Poker trainer. One look, for phones first; wider screens just get more room. */
+:root {
+  --page: #0e1420;
+  --panel: #18202f;
+  --line: #2c3750;
+  --ink: #eef1f7;
+  --muted: #a3aec4;
+  --felt: #14505c;
+  --rail: #0a2a33;
+  --accent: #f0b648;
+  --fold: #3a465f;
+  --call: #2f8f5b;
+  --raise: #c8553d;
+  --right: #6fd6a0;
+  --wrong: #ff9d8a;
+  color-scheme: dark;
+  color: var(--ink);
+  background: var(--page);
+  font:
+    16px/1.5 system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+h1,
+h2,
+p,
+ol,
+figure {
+  margin: 0;
+  padding: 0;
+}
+h1 {
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+h2 {
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+a {
+  color: var(--accent);
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.muted {
+  color: var(--muted);
+}
+
+.page {
+  max-width: 640px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+}
+.page main {
+  display: grid;
+  gap: 20px;
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 12px;
+}
+.home-top {
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.home-top h1 {
+  font-size: 1.6rem;
+}
+.home-top nav {
+  display: flex;
+  gap: 4px;
+}
+.home-top nav a,
+.back {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  text-decoration: none;
+}
+.back {
+  margin-left: -12px;
+  font-size: 1.4rem;
+  color: var(--ink);
+}
+
+/* Buttons */
+.row,
+.actions {
+  display: flex;
+  gap: 10px;
+}
+.button {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.button.primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: #1d1503;
+}
+.button.fold {
+  background: var(--fold);
+}
+.button.call {
+  border-color: transparent;
+  background: #23774a;
+}
+.button.raise {
+  border-color: transparent;
+  background: #b5452f;
+}
+.button input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.button:focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .button:hover {
+    filter: brightness(1.12);
+  }
+}
+kbd {
+  display: none;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.25);
+  font: 600 0.75rem/1.4 inherit;
+  font-family: inherit;
+}
+/* Only show keys where there is probably a keyboard. */
+@media (hover: hover) and (pointer: fine) {
+  kbd {
+    display: inline;
+  }
+}
+
+/* Home */
+.skills {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+}
+.skill {
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--panel);
+}
+.skill-number {
+  color: var(--accent);
+  font-weight: 700;
+}
+.skill-body {
+  display: grid;
+  flex: 1;
+  gap: 12px;
+}
+.skill.later {
+  padding: 4px 16px;
+  background: none;
+  color: var(--muted);
+}
+.skill.later .skill-number {
+  color: inherit;
+}
+.skill.later h2 {
+  flex: 1;
+  font-size: 1rem;
+  font-weight: 400;
+}
+.mastery p {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.bar,
+.track {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--line);
+}
+.bar span,
+.track span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+.mastery.done .bar span {
+  background: var(--right);
+}
+.credit {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* Lesson and progress */
+.idea {
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.point {
+  display: grid;
+  gap: 6px;
+}
+.point .row {
+  margin-top: 6px;
+}
+.seat-bars {
+  display: grid;
+  gap: 8px;
+}
+.seat-bars figcaption {
+  color: var(--muted);
+}
+.seat-bar {
+  display: grid;
+  grid-template-columns: 3rem 1fr 3rem;
+  gap: 10px;
+  align-items: center;
+}
+.seat-bar :last-child {
+  text-align: right;
+}
+.seat-bar .track {
+  height: 14px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+td {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+td + td {
+  text-align: right;
+}
+.confirm {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+/* Table */
+.table {
+  position: relative;
+  height: clamp(270px, 46dvh, 380px);
+}
+.felt {
+  position: absolute;
+  inset: 26px 18px 58px;
+  display: grid;
+  place-items: center;
+  border: 8px solid var(--rail);
+  border-radius: 999px;
+  background: var(--felt);
+}
+.pot {
+  color: #cfe5e8;
+  font-size: 0.95rem;
+}
+.seat {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  transform: translate(-50%, -50%);
+}
+.place-0 {
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.place-1 {
+  top: 66%;
+  left: 13%;
+}
+.place-2 {
+  top: 24%;
+  left: 13%;
+}
+.place-3 {
+  top: 11%;
+  left: 50%;
+}
+.place-4 {
+  top: 24%;
+  left: 87%;
+}
+.place-5 {
+  top: 66%;
+  left: 87%;
+}
+.seat-name {
+  position: relative;
+  min-width: 58px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+.seat.folded .seat-name {
+  border-style: dashed;
+  background: var(--page);
+  color: var(--muted);
+  font-weight: 400;
+}
+.seat.raised .seat-name {
+  border-color: var(--accent);
+}
+.place-0 .seat-name {
+  background: var(--ink);
+  color: var(--page);
+}
+.dealer {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  color: #111;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 20px;
+}
+.bet {
+  padding: 0 7px;
+  border-radius: 10px;
+  background: rgb(6 14 22 / 0.72);
+  color: #dbe3f0;
+  font-size: 0.8rem;
+}
+.seat.raised .bet {
+  background: var(--accent);
+  color: #1d1503;
+  font-weight: 700;
+}
+.place-0 .bet {
+  position: absolute;
+  bottom: 4px;
+  left: calc(50% + 38px);
+  white-space: nowrap;
+}
+.hole {
+  display: flex;
+  gap: 6px;
+}
+.card {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  width: clamp(54px, 9dvh, 68px);
+  aspect-ratio: 5 / 7;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.4);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+/* Four-colour deck */
+.spades {
+  color: #16181d;
+}
+.hearts {
+  color: #cf1f2e;
+}
+.diamonds {
+  color: #1560c4;
+}
+.clubs {
+  color: #14803c;
+}
+
+/* Drill */
+.drill {
+  display: grid;
+  gap: 14px;
+}
+.answer-area {
+  display: grid;
+  gap: 12px;
+}
+/* The buttons stay on screen even if the text above them is long. */
+.answer-area .actions {
+  position: sticky;
+  bottom: 0;
+  padding: 6px 0 max(6px, env(safe-area-inset-bottom));
+  background: var(--page);
+}
+/* Room for the longest feedback, so the buttons stay put. */
+.message {
+  display: grid;
+  align-content: center;
+  min-height: 8.5rem;
+}
+.question {
+  font-size: 1.15rem;
+  text-align: center;
+  text-wrap: balance;
+}
+.feedback {
+  display: grid;
+  gap: 4px;
+  padding: 10px 14px;
+  border-left: 4px solid;
+  border-radius: 8px;
+  background: var(--panel);
+}
+.feedback.right {
+  border-color: var(--right);
+}
+.feedback.right h2 {
+  color: var(--right);
+}
+.feedback.wrong {
+  border-color: var(--wrong);
+}
+.feedback.wrong h2 {
+  color: var(--wrong);
+}
+
+/* Charts */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  gap: 2px;
+}
+.cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  color: #fff;
+  font:
+    600 clamp(0.56rem, 2.5vw, 0.85rem) / 1 system-ui,
+    sans-serif;
+}
+button.cell {
+  cursor: pointer;
+}
+.cell.folds {
+  color: #c3ccdd;
+  font-weight: 400;
+}
+.cell.selected {
+  z-index: 1;
+  outline: 3px solid #fff;
+  outline-offset: 0;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.legend i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.picker {
+  display: grid;
+  gap: 4px;
+}
+.picker span {
+  color: var(--muted);
+}
+.picker select {
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+.hand-reason {
+  min-height: 4.5rem;
+}
+
+/* Short phones */
+@media (max-height: 700px) {
+  .drill {
+    gap: 8px;
+  }
+  .table {
+    height: 236px;
+  }
+  .card {
+    width: 46px;
+    font-size: 1.3rem;
+  }
+  .message {
+    min-height: 7rem;
+  }
+  .feedback {
+    padding: 8px 12px;
+    font-size: 0.95rem;
+    line-height: 1.4;
+  }
+}
+@media (max-width: 350px) {
+  .page h1 {
+    font-size: 1.1rem;
+  }
+}

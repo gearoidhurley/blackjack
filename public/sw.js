@@ -52,15 +52,17 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
+    // The poker trainer is a second page of this site, so it's saved separately.
+    const page = new URL(request.url).pathname.includes('/poker/') ? './poker/' : './';
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE);
         try {
           const response = await fetch(request);
-          if (response.ok) await cache.put('./', response.clone());
+          if (response.ok) await cache.put(page, response.clone());
           return response;
         } catch {
-          return (await cache.match('./')) ?? Response.error();
+          return (await cache.match(page)) ?? Response.error();
         }
       })(),
     );
