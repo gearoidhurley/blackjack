@@ -401,6 +401,10 @@ td + td {
   font-weight: 700;
   line-height: 1.1;
 }
+/* A river board has to fit five across, also on a narrow phone. */
+.board-picture .card {
+  width: min(clamp(54px, 9dvh, 68px), (100vw - 104px) / 5);
+}
 /* Four-colour deck */
 .spades {
   color: #16181d;
@@ -928,6 +932,9 @@ button.cell {
   .card {
     width: 46px;
     font-size: 1.3rem;
+  }
+  .board-picture .card {
+    width: min(46px, (100vw - 104px) / 5);
   }
   .message {
     min-height: 7rem;
