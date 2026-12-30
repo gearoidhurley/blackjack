@@ -88,7 +88,7 @@ export function BetChip({ amount, className = '', plus, onTap }: BetChipProps) {
   const chip = (
     <span className={`chip chip-${chips[0] ?? 1}`}>
       <span className="chip-face">
-        <span className={`chip-value ${text.length >= 6 ? 'longer' : text.length >= 4 ? 'long' : ''}`}>{text}</span>
+        <span className={`chip-value ${text.length >= 5 ? 'longer' : text.length >= 4 ? 'long' : ''}`}>{text}</span>
       </span>
     </span>
   );
