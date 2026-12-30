@@ -22,7 +22,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { key: 'R', label: 'Surrender', id: 'r' },
   { key: 'I', label: 'Take insurance', id: 'i' },
   { key: 'N', label: 'No insurance', id: 'n' },
-  { key: 'Space', label: 'Deal, or Rebet after a hand', id: 'space' },
+  { key: 'Space', label: 'Deal (the same bet again after a hand)', id: 'space' },
 ];
 
 const IDS = new Set(SHORTCUTS.map((s) => s.id));

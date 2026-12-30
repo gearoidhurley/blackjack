@@ -6,16 +6,17 @@ import { nextStreak, slowReveal, warmth } from './moments';
 describe('slow reveal', () => {
   const [ten, six, ace] = cards('K', '6', 'A');
   const base = { normalSpeed: true, up: six, bet: 10, minBet: 10, outcomes: ['win' as const] };
-  it('is for a big bet, or an ace or ten showing', () => {
+  it('is only for a big bet, whatever the dealer shows', () => {
     expect(slowReveal(base)).toBe(false);
-    expect(slowReveal({ ...base, bet: 50 })).toBe(true);
-    expect(slowReveal({ ...base, up: ten })).toBe(true);
-    expect(slowReveal({ ...base, up: ace })).toBe(true);
+    expect(slowReveal({ ...base, bet: 90 })).toBe(false);
+    expect(slowReveal({ ...base, bet: 100 })).toBe(true);
+    expect(slowReveal({ ...base, up: ten })).toBe(false);
+    expect(slowReveal({ ...base, up: ace })).toBe(false);
   });
   it('never when nothing rides on it, or with fast animations', () => {
-    expect(slowReveal({ ...base, up: ten, outcomes: ['bust'] })).toBe(false);
-    expect(slowReveal({ ...base, up: ten, outcomes: ['bust', 'lose'] })).toBe(true);
-    expect(slowReveal({ ...base, up: ten, normalSpeed: false })).toBe(false);
+    expect(slowReveal({ ...base, bet: 200, outcomes: ['bust'] })).toBe(false);
+    expect(slowReveal({ ...base, bet: 200, outcomes: ['bust', 'lose'] })).toBe(true);
+    expect(slowReveal({ ...base, bet: 200, normalSpeed: false })).toBe(false);
   });
 });
 

@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import type { CSSProperties, Ref } from 'react';
 import { chipBreakdown, chipLabel, type ChipValue } from '../chips';
 import { formatChips } from '../format';
 
@@ -72,29 +72,33 @@ export function SpotPile({ chips, pileRef }: { chips: ChipValue[]; pileRef: Ref<
   );
 }
 
-/**
- * Your own chips, in the table's corner: your bankroll as a few columns of
- * chips, biggest value first. Bet chips fly out of here and back into it.
- */
-export function ChipTray({ amount, trayRef }: { amount: number; trayRef: Ref<HTMLDivElement> }) {
-  const counts = new Map<ChipValue, number>();
-  for (const value of chipBreakdown(Math.max(0, Math.floor(amount))).chips) counts.set(value, (counts.get(value) ?? 0) + 1);
-  const columns = [...counts.entries()].slice(0, 4);
-  return (
-    <div className="chip-tray" title={`Your chips: ${formatChips(amount)}`}>
-      <div ref={trayRef} className="chip-tray-columns">
-        {columns.length === 0 && <span className="chip-tray-empty" />}
-        {columns.map(([value, count]) => (
-          <div key={value} className="chip-stack" style={{ height: 26 + (Math.min(count, 5) - 1) * 4 }}>
-            {Array.from({ length: Math.min(count, 5) }, (_, i) => (
-              <span key={i} className="chip-in-stack landed" style={{ bottom: i * 4 }}>
-                <Chip value={value} small />
-              </span>
-            ))}
-          </div>
-        ))}
-      </div>
-      <span className="chip-tray-label">Your chips</span>
-    </div>
+interface BetChipProps {
+  amount: number;
+  className?: string;
+  /** Winnings: written as "+25". */
+  plus?: boolean;
+  onTap?: () => void;
+}
+
+/** A bet as one big chip with the whole amount written on it, on top of a few more if the bet needs them. */
+export function BetChip({ amount, className = '', plus, onTap }: BetChipProps) {
+  const { chips } = chipBreakdown(amount);
+  const text = `${plus ? '+' : ''}${formatChips(amount)}`;
+  const style = { '--under': Math.min(chips.length - 1, 4) } as CSSProperties;
+  const chip = (
+    <span className={`chip chip-${chips[0] ?? 1}`}>
+      <span className="chip-face">
+        <span className={`chip-value ${text.length >= 6 ? 'longer' : text.length >= 4 ? 'long' : ''}`}>{text}</span>
+      </span>
+    </span>
+  );
+  return onTap ? (
+    <button type="button" className={`bet-chip ${className}`} style={style} onClick={onTap} aria-label={`Bet ${text}. Tap to change it`}>
+      {chip}
+    </button>
+  ) : (
+    <span className={`bet-chip ${className}`} style={style}>
+      {chip}
+    </span>
   );
 }

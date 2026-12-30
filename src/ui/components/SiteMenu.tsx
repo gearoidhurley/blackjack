@@ -1,14 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { currentDevice, isAppleMobile } from '../installHint';
 import { hashFor, PAGES, type Page } from '../pages';
 import { InstallSteps } from './InstallHint';
 
+interface Props {
+  current: Page;
+  /** At the table: a small ••• button, with these extras (count, history, settings…) above the list of pages. */
+  extras?: (close: () => void) => ReactNode;
+}
+
 /**
- * The page title doubles as the menu: tap "≡ Blackjack" (or "≡ Drills"…) to
+ * The page title doubles as the menu: tap "≡ Drills" (or ••• at the table) to
  * switch between the table, the drills and the simulator.
  */
-export function SiteMenu({ current }: { current: Page }) {
+export function SiteMenu({ current, extras }: Props) {
   const [open, setOpen] = useState(false);
   // iPhone/iPad in the browser (not opened from the home screen): how to install.
   const [showInstall] = useState(() => {
@@ -29,24 +35,31 @@ export function SiteMenu({ current }: { current: Page }) {
   return (
     <>
       <button
-        className="site-menu-button"
+        className={extras ? 'dots-button' : 'site-menu-button'}
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-label={`${title}: open menu`}
       >
-        <span className="site-menu-icon" aria-hidden="true">
-          ≡
-        </span>
-        {title}
+        {extras ? (
+          <span aria-hidden="true">•••</span>
+        ) : (
+          <>
+            <span className="site-menu-icon" aria-hidden="true">
+              ≡
+            </span>
+            {title}
+          </>
+        )}
       </button>
       {createPortal(
         <dialog
           ref={dialog}
-          className="site-menu"
+          className={`site-menu ${extras ? 'from-right' : ''}`}
           aria-label="Menu"
           onClose={() => setOpen(false)}
           onClick={(e) => e.target === dialog.current && setOpen(false)}
         >
+          {extras && <div className="menu-extras">{extras(() => setOpen(false))}</div>}
           <nav>
             <ul>
               {PAGES.map((p) => (
