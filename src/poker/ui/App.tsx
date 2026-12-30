@@ -8,6 +8,7 @@ import { HomePage } from './HomePage';
 import { LessonPage } from './LessonPage';
 import { PlayPage } from './PlayPage';
 import { ProgressPage } from './ProgressPage';
+import { ReviewPage } from './ReviewPage';
 import { useRoute } from './route';
 
 /** Today's date where you are, such as 2026-12-30. */
@@ -40,6 +41,8 @@ export function App() {
       return <ProgressPage progress={progress} onImport={save} />;
     case 'play':
       return <PlayPage />;
+    case 'review':
+      return <ReviewPage handAt={route.handAt} />;
     default:
       return <HomePage progress={progress} />;
   }

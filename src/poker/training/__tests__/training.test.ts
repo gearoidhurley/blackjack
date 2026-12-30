@@ -83,19 +83,20 @@ describe('saved progress', () => {
     const saved = new Map<string, string>();
     saveProgress(some, { setItem: (k, v) => void saved.set(k, v), removeItem: (k) => void saved.delete(k) });
     expect(loadProgress({ getItem: (k) => saved.get(k) ?? null })).toEqual(some);
-    expect(importText(exportText(some))).toEqual(some);
+    expect(importText(exportText(some, []))).toEqual({ progress: some, hands: [] });
   });
   it('starts fresh when the save is damaged', () => {
     expect(loadProgress({ getItem: () => '{oops' })).toEqual(newProgress());
     expect(loadProgress(undefined)).toEqual(newProgress());
   });
   it('keeps progress saved before the maths skill existed', () => {
-    const old = JSON.parse(exportText(some));
+    const old = JSON.parse(exportText(some, []));
     delete old.skills.maths;
-    expect(importText(JSON.stringify(old))).toEqual(some);
+    delete old.hands; // hands weren't exported then either
+    expect(importText(JSON.stringify(old))).toEqual({ progress: some, hands: null });
   });
   it('refuses files that are not an export', () => {
-    for (const bad of ['', 'hello', '[]', '{}', '{"version":1}', exportText(some).replace('"box": 0', '"box": 99')]) {
+    for (const bad of ['', 'hello', '[]', '{}', '{"version":1}', exportText(some, []).replace('"box": 0', '"box": 99')]) {
       expect(importText(bad)).toBeNull();
     }
   });

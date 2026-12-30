@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { randomAction } from '../../bots/randomBot';
 import { seededRng } from '../../engine/deck';
 import { applyAction, legalActions } from '../../engine/hand';
-import { botAction, dealHand, finishWithoutYou, loadHands, replay, saveHand, toSaved, YOU } from '../table';
+import { BOTS, botAction, dealHand, finishWithoutYou, loadHands, replay, saveHand, toSaved, YOU } from '../table';
 
 function fakeStorage() {
   const saved = new Map<string, string>();
@@ -41,7 +41,7 @@ it('finishes the hand after you fold', () => {
 
 it('keeps the latest 500 hands and skips damaged ones', () => {
   const storage = fakeStorage();
-  const hand = { at: 1, seed: 1, button: 0, bots: [], actions: 'f f f f f' };
+  const hand = { at: 1, seed: 1, button: 0, bots: BOTS.map((b) => b.style), actions: 'f f f f f' };
   storage.setItem(
     'poker-trainer-hands',
     JSON.stringify({ hands: [...Array(499).fill(hand), { junk: true }, { ...hand, actions: 'x' }] }),

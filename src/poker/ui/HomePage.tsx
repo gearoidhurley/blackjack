@@ -15,13 +15,14 @@ export function HomePage({ progress }: { progress: Progress }) {
         <h1>Poker trainer</h1>
         <nav>
           <a href="#charts">Charts</a>
+          <a href="#review">Review</a>
           <a href="#progress">Progress</a>
         </nav>
       </header>
       <main>
         <a className="play-card" href="#play">
           <strong>Play hands</strong>
-          <span>Full hands against five opponents with different styles</span>
+          <span>Full hands against five opponents, with a coach</span>
         </a>
         <ol className="skills">
           {SKILLS.map((skill) =>

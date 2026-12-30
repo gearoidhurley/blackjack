@@ -1,5 +1,6 @@
 // What you have practised: saved in the browser, and exported to a file.
 import type { SkillId } from '../content/skills';
+import { readHands, type SavedHand } from './table';
 import { readJsonObject, writeJson, type ReadStorage, type WriteStorage } from '../../storage';
 
 /** Spaced repetition: a right answer moves a spot up a box, a wrong one back to box 0. */
@@ -97,12 +98,18 @@ export const loadProgress = (storage: ReadStorage | undefined): Progress =>
   parseProgress(readJsonObject(KEY, storage)) ?? newProgress();
 export const saveProgress = (progress: Progress, storage: WriteStorage | undefined) => writeJson(KEY, progress, storage);
 
-export const exportText = (progress: Progress) => JSON.stringify({ app: 'poker-trainer', ...progress }, null, 1);
+export const exportText = (progress: Progress, hands: SavedHand[]) =>
+  JSON.stringify({ app: 'poker-trainer', ...progress, hands }, null, 1);
 
-/** Reads an exported file. Null if it isn't one, or is damaged. */
-export function importText(text: string): Progress | null {
+/**
+ * Reads an exported file. Null if it isn't one, or is damaged. Files from before
+ * played hands were included have `hands: null`.
+ */
+export function importText(text: string): { progress: Progress; hands: SavedHand[] | null } | null {
   try {
-    return parseProgress(JSON.parse(text));
+    const data = JSON.parse(text);
+    const progress = parseProgress(data);
+    return progress && { progress, hands: Array.isArray(data.hands) ? readHands(data.hands) : null };
   } catch {
     return null;
   }

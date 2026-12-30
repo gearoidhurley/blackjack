@@ -737,6 +737,151 @@ button.cell {
   cursor: pointer;
 }
 
+/* Coach */
+.verdict-good {
+  --verdict: var(--right);
+}
+.verdict-ok {
+  --verdict: #d9dfeb;
+}
+.verdict-mistake {
+  --verdict: var(--accent);
+}
+.verdict-blunder {
+  --verdict: var(--wrong);
+}
+.feedback[class*='verdict-'] {
+  border-color: var(--verdict);
+}
+.feedback[class*='verdict-'] h2,
+.verdict,
+.jumps strong {
+  color: var(--verdict);
+}
+.cost {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+.play-message span {
+  color: var(--muted);
+}
+.play-message .verdict {
+  color: var(--verdict);
+  font-size: 0.95rem;
+}
+.review-link {
+  justify-self: center;
+  padding: 8px;
+}
+.coach-modes {
+  display: grid;
+  gap: 6px;
+}
+.button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.assumed summary {
+  min-height: 32px;
+  color: var(--accent);
+  line-height: 32px;
+  cursor: pointer;
+}
+.assumed .muted {
+  font-size: 0.85rem;
+}
+.range {
+  display: grid;
+  gap: 6px;
+  max-width: 330px;
+  margin-bottom: 12px;
+}
+.grid.small {
+  gap: 1px;
+}
+.grid.small .cell {
+  border-radius: 2px;
+  font-size: 0.56rem;
+  font-weight: 500;
+}
+.hand-list,
+.leaks {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hand-list a {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  text-decoration: none;
+}
+.hand-list .hole {
+  gap: 3px;
+}
+.hand-list .card {
+  width: 30px;
+  border-radius: 4px;
+  font-size: 0.95rem;
+}
+.hand-list .when {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.hand-list .verdict {
+  font-weight: 600;
+  text-align: right;
+}
+.leaks li {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--panel);
+}
+.stats th {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+  text-align: right;
+}
+.stats th:first-child {
+  text-align: left;
+}
+.stats td:not(:first-child) {
+  text-align: right;
+}
+.jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.jumps .button {
+  flex: 1 1 52px;
+  flex-direction: column;
+  gap: 0;
+  min-height: 44px;
+  padding: 4px 6px;
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+.review .play-table {
+  height: 340px;
+}
+.review .message {
+  min-height: 0;
+}
+
 /* Short phones */
 @media (max-height: 700px) {
   .drill {
